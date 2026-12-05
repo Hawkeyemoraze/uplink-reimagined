@@ -225,7 +225,11 @@ Lock-only pay rates match today's tool (30 / 44 / 74 %) within a few points.
   attack (`RiDaemonSay`, topics `c7x.*`). Rule triggers for the daemon's own scripting are not part
   of this feature.
 - **Achievements**: Negotiator, Name and shame, Data broker, Marked money, Fire fighter (`c7.json`).
-- **Not built**: the trading watchdog check (needs the stock and options trading work, which has
-  not landed). `RiExtGet().cases` and `RiMarketGet().ApplyShock` are the hooks it would use.
+- **Trading watchdog**: every shock a case causes is a player shock (`ApplyShock` with `byPlayer`:
+  the lock, a paid ransom, a published leak, a sale to a rival), so `market/trading_game.cpp` already
+  marks puts on the victim and calls and shares in its rivals by how early they were opened, and the
+  Financial Conduct Commission reviews the gain (`docs/reimagined/TRADING.md`). Nothing extra is
+  needed in the rules; the opening mail warns the player who holds a position in the victim, and the
+  `ransom` smoke test checks that a put bought before the lock is marked.
 - **Save**: block `C7.extort.npc` v1 (days since the last attack, running attacks), and
   `C7.extort.resp` is now v2 (adds the machines whose restore the player sped up).

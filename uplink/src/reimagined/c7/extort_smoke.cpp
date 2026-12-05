@@ -43,6 +43,8 @@
 #include "reimagined/c7/extortion.h"
 #include "reimagined/c7/extortgame.h"
 #include "reimagined/c8/exchange.h"
+#include "reimagined/market/trading.h"
+#include "reimagined/market/trading_game.h"
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
 #include "world/message.h"
@@ -330,7 +332,20 @@ int Responses ( std::string &shot, std::string &error )
     delete all;
     if ( !other ) { error = "no second system to lock"; return -1; }
     int fedsBefore = RiHeatGet ( "feds" );
+
+    // the trading watchdog: a put bought before the lock is marked by the market shock the lock causes
+    int cost = 0;
+    int traded = RiTradeBuyOption ( other->companyname, RI_TRADE_PUT, 2, 0, 1, &cost );
+    RiTrading &trading = RiTradingGet ();
+    if ( traded != RI_TRADE_OK ) RiSmokeLog ( "responses: no put bought on %s (%s), skipping the watchdog check", other->companyname, RiTradeResultText ( traded ) );
     if ( RiExtLock ( other->ip, 3.0f, false ) != RI_C7_OK ) { error = "the second lock failed"; return -1; }
+    if ( traded == RI_TRADE_OK ) {
+        double taint = 0;
+        for ( int i = 0; i < trading.NumOptions (); ++i )
+            if ( trading.GetOption ( i )->company == other->companyname ) taint += trading.GetOption ( i )->taint;
+        if ( taint <= 0.0 ) { error = "a put bought before the lock was not marked for the regulator"; return -1; }
+        RiSmokeLog ( "responses: the put on %s is marked (taint %.2f)", other->companyname, taint );
+    }
     RiExtCase &c = RiExtGet ().cases.back ();
     c.feds = true; c.marked = true; c.refuseAtOpen = false; c.irHour = c.hours + 1; c.payMod = 100;
     if ( c.demand < 5000 ) c.demand = 5000;

@@ -32,6 +32,8 @@
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_ids.h"
+#include "reimagined/market/trading.h"
+#include "reimagined/market/trading_game.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/c8rules.h"
@@ -476,6 +478,14 @@ int RiExtLock ( const char *ip, float version, bool partial )
                "Delete the log on {3} before the case closes, or the attack is traced to you." ),
                UtArg ( t.roundHours ), UtArg ( c.deadline ), comp->name );
     body += part;
+    // The Financial Conduct Commission reads the calendar: positions opened before this lock are
+    // marked by the market shock above (market/trading_game.cpp), so say so.
+    if ( RiTradingGet ().NotionalUsed ( comp->companyname ) > 0.0 || RiTradingGet ().LotShares ( comp->companyname ) > 0 ) {
+        UtFormat ( part, sizeof ( part ), UT ( "reimagined.c7x.open_trading",
+                   "\n\nWarning: you hold positions in {1}. The Financial Conduct Commission compares the dates of your trades with the dates of your attacks, and profit it ties to this one will be treated as dirty money." ),
+                   c.company.c_str () );
+        body += part;
+    }
     Mail ( subject, body.c_str () );
     if ( c.feds ) FedsCalled ( c );
     return RI_C7_OK;
