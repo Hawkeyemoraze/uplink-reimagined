@@ -223,9 +223,21 @@ else()
     target_compile_options(ri_c5_tests PRIVATE -Wall -Wextra)
 endif()
 
+add_executable(ri_legibility_tests
+    test_legibility.cpp
+    ${RI_SRC}/reimagined/legibility/legrules.cpp
+)
+target_include_directories(ri_legibility_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_legibility_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_legibility_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
 add_test(NAME ri_c1_tests COMMAND ri_c1_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME ri_legibility_tests COMMAND ri_legibility_tests)
 add_test(NAME ri_trading_tests COMMAND ri_trading_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_c3ai_tests COMMAND ri_c3ai_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
