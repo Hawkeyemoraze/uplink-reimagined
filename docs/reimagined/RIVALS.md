@@ -123,4 +123,5 @@ RI_PACING_MONTHS=12 tools/ci/smoke-linux.sh build/linux/bin build/smoke pacing
 * `reimagined/core/ids.h`: append-only slot 33 reservation.
 * `reimagined/market/market_pacing.cpp`: daily rival progression and report lines.
 * `world/player.cpp`: one marked line scales the next trace-hop interval by `RiRivalsTraceRisk()`.
+* `reimagined/defense/defense_game.cpp`: one marked guard makes the existing Monitor report button obey the named-roster exposure rule.
 * `data/achievements/rivals.json`, `data/manual/rivals.json`, `docs/OWNERSHIP.md`, and the standalone test registration.
