@@ -35,6 +35,8 @@
 #include "reimagined/defense/defense_ids.h"
 #include "reimagined/defense/defense_game.h"
 #include "reimagined/market/market_monitor.h"
+#include "reimagined/legibility/legibility_game.h"
+#include "reimagined/legibility/radar_interface.h"
 #include "reimagined/market/market_pacing.h"
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/security/puzzlescreen.h"
@@ -463,6 +465,13 @@ void StepFeatures ( int )
 		Log ( "B5 living market soak OK" );
 	}
 
+	// Batch 2: world digest, consequence receipts and the threat radar.
+	{
+		std::string legReport;
+		CHECK ( RiLegibilitySelfTest ( legReport ), "legibility: %s", legReport.c_str () );
+		Log ( "Batch 2 digest, receipts and radar OK" );
+	}
+
 	// A3: Hardcore flag lives in the profile and must survive the real save/load.
 	app->GetOptions ()->SetOptionValue ( (char *) "game_hardcore", 1 );      // the login-screen option, latched at the first save
 
@@ -533,6 +542,11 @@ void StepFeatures2 ( int )
 	} else if ( s_featStage == 4 ) {
 		CHECK ( CaptureScreen ( "feat-market.bmp" ), "market monitor looks blank" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+		RiRadarSmokeShowcase ( true );                      // Batch 2: the threat radar on a busy made-up world
+		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_RADAR, "threat radar did not open" );
+	} else if ( s_featStage == 5 ) {
+		CHECK ( CaptureScreen ( "feat-radar.bmp" ), "threat radar looks blank" );
+		RiRadarSmokeShowcase ( false );
 
 		// C1: rival attacks and gateway defence. Rules through the real game, then the monitor mid-attack.
 		std::string defenseReport;
