@@ -35,6 +35,7 @@
 #include "world/generator/recordgenerator.h"
 
 #include "reimagined/localization/localization.h"		// ReImagined (A6)
+#include "reimagined/opening/opening.h"                 // ReImagined: C6 background on agent info
 
 #include "mmgr.h"
 
@@ -117,6 +118,12 @@ void StatusInterface::Create ()
 		EclRegisterButtonCallbacks ( "status_legal", text_draw, NULL, NULL, NULL );
 		EclRegisterCaptionChange ( "status_legal", crimrec ? crimrec : (char *) "None" );
 
+		EclRegisterButton ( screenw - panelwidth + 5, paneltop + 285, panelwidth - 15, 20, "", "", "status_background" );	// ReImagined (C6)
+		EclRegisterButtonCallbacks ( "status_background", text_draw, NULL, NULL, NULL );
+		char background [256];
+		UtFormat ( background, sizeof ( background ), UT ( "reimagined.c6.status_background", "Background: {1}" ), RiOpeningBackgroundTitle ().c_str () );
+		EclRegisterCaptionChange ( "status_background", background );
+
 
         //
         // Awards
@@ -167,6 +174,7 @@ void StatusInterface::Remove ()
 		
 		EclRemoveButton ( "status_legaltitle" );
 		EclRemoveButton ( "status_legal" );
+		EclRemoveButton ( "status_background" );	// ReImagined: C6
 
         for ( int i = 0; i < 16; ++i ) {
 

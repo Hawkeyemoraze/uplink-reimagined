@@ -1,0 +1,64 @@
+// C6 opening day. Offered three game minutes after a new agent accepts the interactive tutorial.
+// Declining or choosing the classic tutorial leaves the ordinary sandbox untouched.
+{
+    "format": 1,
+    "storyline": {
+        "id": "opening", "start": "new_game",
+        "missions": [
+            { "id": "route", "title": "Day one: a quiet connection", "employer": "Uplink", "contact": "internal@Uplink.net",
+              "payment": 300, "difficulty": 1, "min_rating": 0, "bbs": true,
+              "details": "A guided first contract. Read this listing, then accept it to receive three practice systems.",
+              "full_details": "Open Uplink Internal Services and read the contract board before accepting this job.\n\nConnect through Training Range Relay Alpha and Relay Beta, ending at Training Range Gate. The route must contain both relays. Nothing on the range traces you; real systems use the trace speed of your chosen difficulty.",
+              "complete": { "all": [ { "connected_to": "Training Range Gate" }, { "route_through": "Training Range Relay Alpha" }, { "route_through": "Training Range Relay Beta" } ] },
+              "fail_when": { "not": { "server_exists": { "server": "Training Range Gate" } } },
+              "on_accept": [ { "server": { "id": "c6_training_relay_a", "link": true } }, { "server": { "id": "c6_training_relay_b", "link": true } }, { "server": { "id": "c6_training_gate", "link": true } } ],
+              "done_subject": "Day one: route confirmed", "done_body": "A clean route. Payment: 300c. The next lesson is waiting in your mission list.",
+              "fail_subject": "Day one ended", "fail_body": "The practice systems are not available in this world. The opening contract chain has been cancelled; the ordinary contract board remains open." },
+            { "id": "practice", "title": "Day one: keys and copies", "employer": "Uplink", "contact": "internal@Uplink.net",
+              "payment": 400, "difficulty": 1,
+              "details": "Break into a practice system and copy a file.",
+              "full_details": "Connect to Training Range Gate, open its login screen and use Password Breaker on the password box. You may instead use trainee / training, which is printed on the welcome screen.\n\nOpen Files and copy Training note to your gateway. File Copier is the normal tool. If you already have the file, that counts.",
+              "complete": { "all": [ { "logged_in": "Training Range Gate" }, { "file_on_gateway": { "title": "Training note" } } ] },
+              "fail_when": { "not": { "server_exists": { "server": "Training Range Gate" } } },
+              "on_accept": [ { "server": { "id": "c6_training_gate", "link": true } } ],
+              "done_subject": "Day one: package received", "done_body": "That is the whole loop: access, take the file, get out. Payment: 400c. Next, learn to move money.",
+              "fail_subject": "Day one ended", "fail_body": "The practice target is not available in this world. The opening contract chain has been cancelled; you can continue in the sandbox." },
+            { "id": "finance", "title": "Day one: moving money", "employer": "Uplink", "contact": "internal@Uplink.net",
+              "payment": 500, "difficulty": 1,
+              "details": "Make a bank transfer and inspect your finances.",
+              "full_details": "Connect to Uplink International Bank and make any valid transfer of at least 1c. The transfer account screen shows source, destination and amount. Your own Finances screen shows your balance and recent transactions.\n\nAny successful transfer you have already made counts too.",
+              "complete": { "stat": { "key": "c6.bank_transfers", "min": 1 } },
+              "done_subject": "Day one: transfer confirmed", "done_body": "Money movement is now on your record. Payment: 500c. Your last opening job is against a real company.",
+              "links": [ "Uplink International Bank" ] },
+            { "id": "real", "title": "Day one: your first real job", "employer": "Uplink", "contact": "internal@Uplink.net",
+              "payment": 800, "difficulty": 2,
+              "details": "Copy a client list from a real low-security company, then buy an upgrade.",
+              "full_details": "This is no longer practice. Connect to {var:target} ({var:target.ip}), part of {var:target.company}. Its security follows the world and difficulty you chose; use a routed connection and watch for a trace.\n\nCopy Day one client list to your gateway. Then open Uplink's software or hardware shop and buy any first upgrade. An earlier purchase counts. Payment: 800c.",
+              "complete": { "all": [ { "file_on_gateway": { "title": "Day one client list" } }, { "stat": { "key": "c6.upgrades_bought", "min": 1 } } ] },
+              "fail_when": { "not": { "server_exists": { "server": "{var:target.ip}" } } },
+              "on_done": [ { "stat": "c6.opening_real_hack" }, { "stat": "c6.opening_completed" } ],
+              "done_subject": "Day one complete", "done_body": "A real system, a real file and a better gateway. You know the job now. The ordinary board is yours.",
+              "fail_subject": "Day one ended", "fail_body": "The client system has disappeared from this world. The opening chain has been cancelled cleanly; no further opening contracts will arrive." }
+        ],
+        "beats": [
+            { "id": "offer", "delay": "+3m", "when": { "flag": "c6.opening_opted_in" },
+              "do": [ { "mail": "opening.welcome" }, { "mission": "route" } ] },
+            { "id": "practice", "after": { "mission": "route" },
+              "do": [ { "mission": "practice" } ] },
+            { "id": "finance", "after": { "mission": "practice" },
+              "do": [ { "mail": "opening.finance" }, { "mission": "finance" } ] },
+            { "id": "real", "after": { "mission": "finance" },
+              "do": [ { "pick_server": { "var": "target", "types": [ "internal" ], "security_max": 2 } },
+                      { "file": { "server": "{var:target.ip}", "title": "Day one client list", "size": 1 } },
+                      { "link": "{var:target.ip}" }, { "mail": "opening.real" }, { "mission": "real" } ] }
+        ]
+    },
+    "mails": [
+        { "id": "opening.welcome", "from": "internal@Uplink.net", "subject": "Your first day",
+          "body": [ "Welcome, {player}.", "A short contract called Day one: a quiet connection is now on the Uplink contract board. Four small jobs will take you through the whole workflow.", "Open Uplink Internal Services, read the contract and accept it when you are ready." ] },
+        { "id": "opening.finance", "from": "internal@Uplink.net", "subject": "Day one: the finance screen",
+          "body": [ "Contracts pay into your bank account. The next job asks for one valid transfer; use the bank's account screen, then check the result under Finances.", "Transfers leave records on both accounts. That matters when the money is not yours." ] },
+        { "id": "opening.real", "from": "internal@Uplink.net", "subject": "Day one: outside the range",
+          "body": [ "Your target is {var:target} at {var:target.ip}. This is a real company system, not the Training Range.", "Take the client list, cover your tracks as needed, and spend some of your earnings on an upgrade. The job completes when both are done." ] }
+    ]
+}

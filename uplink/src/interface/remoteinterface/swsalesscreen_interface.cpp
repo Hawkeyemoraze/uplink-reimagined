@@ -36,6 +36,7 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
 #include "reimagined/localization/localization.h"	// ReImagined (C6)
+#include "reimagined/opening/opening.h"              // ReImagined: C6 opening-day purchase counter
 #include "reimagined/tutorial/manual_interface.h"	// ReImagined (C6)
 #include "mmgr.h"
 
@@ -321,6 +322,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 			//
 
 			game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost * -1, "Uplink Corporation Software sales" );
+			RiOpeningOnSoftwarePurchase ();				// ReImagined: C6 opening-day purchase counter
 
 			EclRegisterCaptionChange ( "swsales_details", UT("remote.swsalesscreen.item_purchased", "Item purchased") );		// ReImagined (D1-bulk)
 

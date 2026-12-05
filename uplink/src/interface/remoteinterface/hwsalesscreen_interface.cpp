@@ -38,6 +38,7 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/opening/opening.h"              // ReImagined: C6 opening-day purchase counter
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
 #include "mmgr.h"
 
@@ -375,6 +376,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 		// Item purchased
 
 		game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost * -1, "Uplink hardware sales" );
+		RiOpeningOnHardwarePurchase ();					// ReImagined: C6 opening-day purchase counter
 
 		// Schedule an Install Hardware Event
 

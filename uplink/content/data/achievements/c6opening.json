@@ -1,0 +1,9 @@
+// C6 opening-day achievements. Counters are lifetime profile stats.
+{
+    "format": 1,
+    "achievements": [
+        { "id": "c6.day_one", "stat": "c6.opening_completed", "min": 1, "title": "Day one", "description": "Complete the opening contract chain." },
+        { "id": "c6.prepared", "stat": "c6.backgrounds_chosen", "min": 1, "title": "Prepared", "description": "Create an agent with a starting background." },
+        { "id": "c6.first_real_job", "stat": "c6.opening_real_hack", "min": 1, "title": "Outside the range", "description": "Finish the opening chain's real-company contract." }
+    ]
+}

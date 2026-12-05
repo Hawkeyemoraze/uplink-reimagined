@@ -20,6 +20,8 @@
 #include "world/scheduler/eventscheduler.h"
 #include "world/scheduler/bankrobberyevent.h"
 
+#include "reimagined/opening/opening.h"                 // ReImagined: C6 opening-day transfer counter
+
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -118,6 +120,7 @@ bool BankAccount::TransferMoney ( char *source_ip, char *source_accno,
 		target_log->SetData3 ( source_acc->name );
 		target_acc->log.AddLog ( target_log );
 
+		RiOpeningOnBankTransfer ( person, amount );		// ReImagined: C6 state-based opening contract condition
 		return true;
 
 	}

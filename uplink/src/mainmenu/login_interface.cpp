@@ -38,6 +38,7 @@
 #include "reimagined/saveslots/slotfiles.h"            // ReImagined: A3
 #include "reimagined/ngplus/ngplus.h"                  // ReImagined: B3 New Game+
 #include "reimagined/difficulty/difficulty_game.h"      // ReImagined: C6
+#include "reimagined/opening/opening.h"                 // ReImagined: C6 opening-day backgrounds
 
 #include "mmgr.h"
 
@@ -442,6 +443,7 @@ void LoginInterface::Create ()
 		UpdateHardcoreCaption ();
 		RiNgPanelCreate ( buttonsX - 95, buttonsY - 50, LargeTextBoxDraw );		// ReImagined (B3): New Game+ choice, shown once an ending is on record
 		RiDiffPanelCreate ( buttonsX - 95, buttonsY - 75, LargeTextBoxDraw );	// ReImagined (C6): difficulty choice for new agents
+		RiOpeningPanelCreate ( buttonsX - 95, buttonsY - 100, LargeTextBoxDraw );	// ReImagined (C6): optional starting background
 
 		EclRegisterButton ( buttonsX - 95, buttonsY + 165, 130, 20, UT("reimagined.a3.saves", "Saves"), UT("reimagined.a3.saves_tip", "Save slots and automatic backups of the agent named above"), "ri_a3_saves" );
 		EclRegisterButtonCallbacks ( "ri_a3_saves", LargeTextBoxDraw, SavesClick, button_click, button_highlight );
@@ -546,6 +548,7 @@ void LoginInterface::Remove ()
 		EclRemoveButton ( "ri_a3_hardcore" );		// ReImagined: A3
 		RiNgPanelRemove ();							// ReImagined: B3
 		RiDiffPanelRemove ();						// ReImagined: C6
+		RiOpeningPanelRemove ();					// ReImagined: C6 opening
 		EclRemoveButton ( "ri_a3_saves" );
 		RiSlotPanelClose ();
 		

@@ -37,6 +37,7 @@
 #include "reimagined/security/securityv2.h"          // ReImagined: B2 Security v2
 #include "reimagined/ngplus/ngplus.h"                // ReImagined: B3 New Game+
 #include "reimagined/difficulty/difficulty_game.h"    // ReImagined: C6
+#include "reimagined/opening/opening.h"               // ReImagined: C6 opening day
 #include "reimagined/puzzles/c5game.h"               // ReImagined: C5 puzzle hacks
 #include "reimagined/c8/stuffing.h"                  // ReImagined: C8 user DBs
 #include "reimagined/c7/extortgame.h"                // ReImagined: C7 extortion
@@ -125,6 +126,7 @@ void Game::NewGame ()
 	RiSecurityV2OnNewGame ();							// ReImagined: B2 Security v2 systems are placed in new games only
 	RiNgOnNewGame ();									// ReImagined (B3): New Game+ level and world overlay, new profiles only
 	RiDiffOnNewGame ();									// ReImagined (C6): the difficulty chosen at agent creation is latched, and new systems follow it
+	RiOpeningOnNewGame ();								// ReImagined (C6): latch the optional starting background
 	RiC5OnNewGame ();									// ReImagined: C5 classic-mission puzzles follow the option at agent creation
 	RiC8OnNewGame ();									// ReImagined (C8): user DBs on company file servers, new profiles only
 	RiExtOnNewGame ();									// ReImagined (C7 extortion): the five-stage ransom case, new profiles only
