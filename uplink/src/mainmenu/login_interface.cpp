@@ -183,7 +183,13 @@ void LoginInterface::RetireAgentClick ( Button *button )
 void LoginInterface::ProceedClick ( Button *button )
 {
 
-	UplinkAssert ( EclGetButton ( "userid_name" ) );	
+	// ReImagined: a double-click, or Enter plus a click, used to queue this twice. The second
+	// App::LoadGame call ran its own EclReset while the first one's login-error message box was
+	// still up, tearing the box's buttons out from under it (its own remove_msgbox never ran),
+	// which left the box drawn but dead: Close no longer did anything.
+	if ( app->GetMainMenu ()->InScreen () == MAINMENU_LOADING ) return;
+
+	UplinkAssert ( EclGetButton ( "userid_name" ) );
 	char username [256];
 	UplinkStrncpy ( username, EclGetButton ( "userid_name" )->caption, sizeof ( username ) );
 

@@ -35,10 +35,38 @@
 
 #include "mmgr.h"
 
+#include <map>
+#include <string>
+
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
+
+// ReImagined: a text/password box starts with instructional placeholder text ("Fill
+// this in"). Clicking it gave no cursor and no selection, so typing spliced into the
+// middle of that text instead of replacing it. Remembering each box's starting text
+// lets the first click clear it away, same as a normal "empty until you type" field;
+// once the player has typed anything the caption no longer matches and clicks behave
+// normally (position the cursor) from then on.
+static std::map<std::string, std::string> &PlaceholderTexts ()
+{
+	static std::map<std::string, std::string> texts;
+	return texts;
+}
+
+void DialogScreenInterface::EditableBoxClick ( Button *button )
+{
+
+	UplinkAssert ( button );
+
+	std::map<std::string, std::string>::iterator it = PlaceholderTexts ().find ( button->name );
+	if ( it != PlaceholderTexts ().end () && strcmp ( button->caption, it->second.c_str () ) == 0 )
+		button->SetCaption ( "" );
+
+	button_click ( button );
+
+}
 
 void DialogScreenInterface::PasswordBoxDraw ( Button *button, bool highlighted, bool clicked )
 {
@@ -248,13 +276,15 @@ void DialogScreenInterface::Create ( ComputerScreen *newcs )
 												break;
 
 				case WIDGET_TEXTBOX		:		EclRegisterButton ( dsw->x, dsw->y, dsw->width, dsw->height, dsw->GetCaption (), dsw->GetTooltip (), name );
-												EclRegisterButtonCallbacks ( name, textbutton_draw, NULL, button_click, button_highlight );		
+												EclRegisterButtonCallbacks ( name, textbutton_draw, NULL, EditableBoxClick, button_highlight );
 												EclMakeButtonEditable ( name );
+												if ( dsw->GetCaption ()[0] ) PlaceholderTexts () [name] = dsw->GetCaption ();
 												break;
 
 				case WIDGET_PASSWORDBOX :       EclRegisterButton ( dsw->x, dsw->y, dsw->width, dsw->height, dsw->GetCaption (), dsw->GetTooltip (), name );
-												EclRegisterButtonCallbacks ( name, PasswordBoxDraw, NULL, button_click, button_highlight );
+												EclRegisterButtonCallbacks ( name, PasswordBoxDraw, NULL, EditableBoxClick, button_highlight );
 												EclMakeButtonEditable ( name );
+												if ( dsw->GetCaption ()[0] ) PlaceholderTexts () [name] = dsw->GetCaption ();
 												break;
 
 				case WIDGET_NEXTPAGE    :		EclRegisterButton ( dsw->x, dsw->y, dsw->width, dsw->height, dsw->GetCaption (), dsw->GetTooltip (), nameip );

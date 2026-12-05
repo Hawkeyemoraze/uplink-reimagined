@@ -26,6 +26,7 @@ class DialogScreenInterface : public RemoteInterfaceScreen
 protected:
 
 	static void PasswordBoxDraw		( Button *button, bool highlighted, bool clicked );
+	static void EditableBoxClick		( Button *button );
 
 	static void NextPageClick		( Button *button );
 	static void ScriptButtonClick	( Button *button );
