@@ -31,6 +31,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/genericscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -404,10 +405,10 @@ void FileServerScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "fileserverscreen_subtitle" );
 		EclRegisterButtonCallbacks ( "fileserverscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
 
-		EclRegisterButton ( 15, 120, 144, 15, "Filename", "", "fileserverscreen_filenametitle" );
-		EclRegisterButton ( 162, 120, 96, 15, "Size", "", "fileserverscreen_sizetitle" );
-		EclRegisterButton ( 261, 120, 76, 15, "Encryption", "", "fileserverscreen_encryption" );
-		EclRegisterButton ( 340, 120, 75, 15, "Compression", "", "fileserverscreen_compression" );
+		EclRegisterButton ( 15, 120, 144, 15, UT("remote.fileserverscreen.filename", "Filename"), "", "fileserverscreen_filenametitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 162, 120, 96, 15, UT("remote.fileserverscreen.size", "Size"), "", "fileserverscreen_sizetitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 261, 120, 76, 15, UT("remote.fileserverscreen.encryption", "Encryption"), "", "fileserverscreen_encryption" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 340, 120, 75, 15, UT("remote.fileserverscreen.compression", "Compression"), "", "fileserverscreen_compression" );		// ReImagined (D1-bulk)
 
 
 		// Create the file entries
@@ -416,7 +417,7 @@ void FileServerScreenInterface::Create ( ComputerScreen *newcs )
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", i );
-			EclRegisterButton ( 15, 140 + i * 15, 400, 14, "", "Select this file", name );
+			EclRegisterButton ( 15, 140 + i * 15, 400, 14, "", UT("remote.fileserverscreen.select_this_file_tip", "Select this file"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, FileDraw, FileClick, button_click, button_highlight );
 
 		}
@@ -434,13 +435,13 @@ void FileServerScreenInterface::Create ( ComputerScreen *newcs )
 			CreateScrollBar ( nbRowsDisplayDataBank );
 
 			/*
-			EclRegisterButton ( 420, 140, 15, 15, "^", "Scroll up", "fileserverscreen_scrollup" );
+			EclRegisterButton ( 420, 140, 15, 15, "^", UT("remote.fileserverscreen.scroll_up_tip", "Scroll up"), "fileserverscreen_scrollup" );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( "fileserverscreen_scrollup", "up.tif", "up_h.tif", "up_c.tif" );
 			EclRegisterButtonCallback ( "fileserverscreen_scrollup", ScrollUpClick );
 
 			EclRegisterButton ( 420, 157, 15, 13 * 15 - 4, "", "fileserverscreen_scrollbar" );
 
-			EclRegisterButton ( 420, 140 + 14 * 15, 15, 15, "v", "Scroll down", "fileserverscreen_scrolldown" );
+			EclRegisterButton ( 420, 140 + 14 * 15, 15, 15, "v", UT("remote.fileserverscreen.scroll_down_tip", "Scroll down"), "fileserverscreen_scrolldown" );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( "fileserverscreen_scrolldown", "down.tif", "down_h.tif", "down_c.tif" );
 			EclRegisterButtonCallback ( "fileserverscreen_scrolldown", ScrollDownClick );
 			*/
@@ -451,7 +452,7 @@ void FileServerScreenInterface::Create ( ComputerScreen *newcs )
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
 		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
-		EclRegisterButton ( 421, 121, 13, 13, "", "Close the File Server Screen", name );
+		EclRegisterButton ( 421, 121, 13, 13, "", UT("remote.fileserverscreen.close_the_file_server_screen_tip", "Close the File Server Screen"), name );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( name, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( name, CloseClick );
 		

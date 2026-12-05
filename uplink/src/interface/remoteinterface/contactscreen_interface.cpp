@@ -28,6 +28,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/contactscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -276,11 +277,11 @@ void ContactScreenInterface::AddQuestion ( char *question, int index )
 	int x = ( index < 5 ? 20 : 230 );
 	int y = ( index < 5 ? 300 + index * 20 : 300 + (index-5) * 20 );
 
-	EclRegisterButton ( x, y, 16, 16, question, "Click to ask this question", name1 );
+	EclRegisterButton ( x, y, 16, 16, question, UT("remote.contactscreen.click_to_ask_this_question_tip", "Click to ask this question"), name1 );		// ReImagined (D1-bulk)
 	button_assignbitmaps ( name1, "menuscreenoption.tif", "menuscreenoption_h.tif", "menuscreenoption_c.tif" );
 	EclRegisterButtonCallback ( name1, QuestionClick );
 
-	EclRegisterButton ( x + 15, y, 185, 15, question, "Click to ask this question", name2 );
+	EclRegisterButton ( x + 15, y, 185, 15, question, UT("remote.contactscreen.click_to_ask_this_question_tip", "Click to ask this question"), name2 );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallbacks ( name2, QuestionDraw, QuestionClick, button_click, button_highlight );
 
 }
@@ -567,7 +568,7 @@ void ContactScreenInterface::Create ( ComputerScreen *newcs )
 
 	if ( !IsVisible () ) {
 
-		EclRegisterButton ( 20, 30, 405, 15, "Secure Communication Channel open", "", "contact_title" );
+		EclRegisterButton ( 20, 30, 405, 15, UT("remote.contactscreen.secure_communication_channel_ope", "Secure Communication Channel open"), "", "contact_title" );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 20, 45, 405, NUMLINES * 15 + 10, "", "", "contact_border" );
 		EclRegisterButtonCallbacks ( "contact_border", BorderDraw, NULL, NULL, NULL );
@@ -586,10 +587,10 @@ void ContactScreenInterface::Create ( ComputerScreen *newcs )
 		int ybottom = 50 + NUMLINES * 15 + 6;
 
 /*
-		EclRegisterButton ( 20, ybottom, 355, 15, "Type your message here", "", "contact_typehere" );
+		EclRegisterButton ( 20, ybottom, 355, 15, UT("remote.contactscreen.type_your_message_here", "Type your message here"), "", "contact_typehere" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "contact_typehere", TypeHereDraw, NULL, button_click, button_highlight );
 
-		EclRegisterButton ( 375, ybottom, 50, 15, "Post", "Click here to post your message", "contact_post" );
+		EclRegisterButton ( 375, ybottom, 50, 15, UT("remote.contactscreen.post", "Post"), UT("remote.contactscreen.click_here_to_post_your_tip", "Click here to post your message"), "contact_post" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "contact_post", PostClick );
 
 		EclMakeButtonEditable ( "contact_typehere" );

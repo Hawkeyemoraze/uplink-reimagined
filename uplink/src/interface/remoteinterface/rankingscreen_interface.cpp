@@ -26,6 +26,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/rankingscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -267,7 +268,7 @@ void RankingScreenInterface::Create ( ComputerScreen *newcs )
 		// Exit button
 		//
 
-		EclRegisterButton ( 355, 387, 70, 15, "Exit", "Close the screen and return to the main menu", "ranking_exit" );
+		EclRegisterButton ( 355, 387, 70, 15, UT("remote.rankingscreen.exit", "Exit"), UT("remote.rankingscreen.close_the_screen_and_return_tip", "Close the screen and return to the main menu"), "ranking_exit" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "ranking_exit", ExitClick );
 
 	}

@@ -19,6 +19,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/loansscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -206,25 +207,25 @@ void LoansScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Account Name
 
-		EclRegisterButton ( 70, 150, 100, 15, "Account Name", "Shows the name your account is in", "loansscreen_accountname_title" );
+		EclRegisterButton ( 70, 150, 100, 15, UT("remote.loansscreen.account_name", "Account Name"), UT("remote.loansscreen.shows_the_name_your_account_tip", "Shows the name your account is in"), "loansscreen_accountname_title" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 190, 150, 100, 15, "Accessing...", "", "loansscreen_accountname" );
 		EclRegisterButtonCallbacks ( "loansscreen_accountname", textbutton_draw, NULL, NULL, NULL );
 
 		// Account number
 
-		EclRegisterButton ( 70, 175, 100, 15, "Account No.", "Shows your account number", "loansscreen_accountnumber_title" );
+		EclRegisterButton ( 70, 175, 100, 15, UT("remote.loansscreen.account_no", "Account No."), UT("remote.loansscreen.shows_your_account_number_tip", "Shows your account number"), "loansscreen_accountnumber_title" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 190, 175, 100, 15, "Accessing...", "", "loansscreen_accountnumber" );
 		EclRegisterButtonCallbacks ( "loansscreen_accountnumber", textbutton_draw, NULL, NULL, NULL );
 
 		// Balance
 
-		EclRegisterButton ( 70, 200, 100, 15, "Balance", "Shows your bank balance", "loansscreen_balance_title" );
+		EclRegisterButton ( 70, 200, 100, 15, UT("remote.loansscreen.balance", "Balance"), UT("remote.loansscreen.shows_your_bank_balance_tip", "Shows your bank balance"), "loansscreen_balance_title" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 190, 200, 100, 15, "Accessing...", "", "loansscreen_balance" );
 		EclRegisterButtonCallbacks ( "loansscreen_balance", textbutton_draw, NULL, NULL, NULL );
 
 		// Loan
 
-		EclRegisterButton ( 70, 225, 100, 15, "Loan", "Shows your the size of your loan", "loansscreen_loan_title" );
+		EclRegisterButton ( 70, 225, 100, 15, UT("remote.loansscreen.loan", "Loan"), UT("remote.loansscreen.shows_your_the_size_of_tip", "Shows your the size of your loan"), "loansscreen_loan_title" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 190, 225, 100, 15, "Accessing...", "", "loansscreen_loan" );
 		EclRegisterButtonCallbacks ( "loansscreen_loan", textbutton_draw, NULL, NULL, NULL );
 
@@ -274,19 +275,19 @@ void LoansScreenInterface::Create ( ComputerScreen *newcs )
 		}
 		else {
 
-			EclGetButton ( "loansscreen_accountname" )->SetCaption ( "Unknown" );
-			EclGetButton ( "loansscreen_accountnumber" )->SetCaption ( "Unknown" );
+			EclGetButton ( "loansscreen_accountname" )->SetCaption ( UT("remote.loansscreen.unknown", "Unknown") );		// ReImagined (D1-bulk)
+			EclGetButton ( "loansscreen_accountnumber" )->SetCaption ( UT("remote.loansscreen.unknown", "Unknown") );		// ReImagined (D1-bulk)
 
 		}
 
 		// Increase loan button
 
-		EclRegisterButton ( 150, 260, 100, 15, "Increase loan", "Click to take out a larger loan", "loansscreen_increaseloan" );
+		EclRegisterButton ( 150, 260, 100, 15, UT("remote.loansscreen.increase_loan", "Increase loan"), UT("remote.loansscreen.click_to_take_out_a_tip", "Click to take out a larger loan"), "loansscreen_increaseloan" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "loansscreen_increaseloan", IncreaseLoanClick );
 
 		// Pay off loan button
 
-		EclRegisterButton ( 150, 280, 100, 15, "Decrease loan", "Click to pay off some of the loan", "loansscreen_decreaseloan" );
+		EclRegisterButton ( 150, 280, 100, 15, UT("remote.loansscreen.decrease_loan", "Decrease loan"), UT("remote.loansscreen.click_to_pay_off_some_tip", "Click to pay off some of the loan"), "loansscreen_decreaseloan" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "loansscreen_decreaseloan", DecreaseLoanClick );
 
 		// Max available loan button
@@ -305,7 +306,7 @@ void LoansScreenInterface::Create ( ComputerScreen *newcs )
 		
 		// OK button
 
-		EclRegisterButton ( 150, 340, 100, 15, "OK", "Return to the account management screen", "loansscreen_close" );
+		EclRegisterButton ( 150, 340, 100, 15, UT("remote.loansscreen.ok", "OK"), UT("remote.loansscreen.return_to_the_account_management_tip", "Return to the account management screen"), "loansscreen_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "loansscreen_close", CloseClick ); 
 
 

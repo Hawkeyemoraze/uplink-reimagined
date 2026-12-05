@@ -18,6 +18,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/recordscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -138,20 +139,20 @@ void RecordScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Create the record scroll buttons
 
-		EclRegisterButton ( 20, 370, 50, 20, "Prev", "Scroll to the previous record", "recordscreen_scrollleft" );		
-		EclRegisterButton ( 75, 370, 50, 20, "Next", "Scroll to the next record", "recordscreen_scrollright" );
+		EclRegisterButton ( 20, 370, 50, 20, UT("remote.recordscreen.prev", "Prev"), UT("remote.recordscreen.scroll_to_the_previous_record_tip", "Scroll to the previous record"), "recordscreen_scrollleft" );				// ReImagined (D1-bulk)
+		EclRegisterButton ( 75, 370, 50, 20, UT("remote.recordscreen.next", "Next"), UT("remote.recordscreen.scroll_to_the_next_record_tip", "Scroll to the next record"), "recordscreen_scrollright" );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallback ( "recordscreen_scrollleft", ScrollLeftClick );
 		EclRegisterButtonCallback ( "recordscreen_scrollright", ScrollRightClick );
 
 		// Create the control buttons
 
-		EclRegisterButton ( 230, 370, 80, 20, "Commit", "Commit the changes you have made", "recordscreen_commit" );
+		EclRegisterButton ( 230, 370, 80, 20, UT("remote.recordscreen.commit", "Commit"), UT("remote.recordscreen.commit_the_changes_you_have_tip", "Commit the changes you have made"), "recordscreen_commit" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "recordscreen_commit", CommitClick );
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
 		UplinkSnprintf ( name, sizeof ( name ), "recordscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
-		EclRegisterButton ( 320, 370, 80, 20, "Close", "Close the records screen", name );
+		EclRegisterButton ( 320, 370, 80, 20, UT("remote.recordscreen.close", "Close"), UT("remote.recordscreen.close_the_records_screen_tip", "Close the records screen"), name );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( name, CloseClick );
 
 		// Log this access

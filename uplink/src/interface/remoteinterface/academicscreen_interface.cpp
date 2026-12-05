@@ -22,6 +22,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/academicscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -113,23 +114,23 @@ void AcademicScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Photo
 
-		EclRegisterButton ( 30, 130, 128, 160, "", "Shows the person's photograph", "academic_photo" );
+		EclRegisterButton ( 30, 130, 128, 160, "", UT("remote.academicscreen.shows_the_person_s_photograph_tip", "Shows the person's photograph"), "academic_photo" );		// ReImagined (D1-bulk)
 		button_assignbitmap ( "academic_photo", "photos/image0.tif" );
 
 		// Details
 
-		EclRegisterButton ( 180, 130, 200, 15, "Name", "", "academic_name" );
+		EclRegisterButton ( 180, 130, 200, 15, UT("remote.academicscreen.name", "Name"), "", "academic_name" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "academic_name", DetailsDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 180, 150, 200, 15, "College Qualifications", "", "academic_collegequalstitle" );
+		EclRegisterButton ( 180, 150, 200, 15, UT("remote.academicscreen.college_qualifications", "College Qualifications"), "", "academic_collegequalstitle" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 180, 165, 200, 105, "", "", "academic_collegequals" );
 		EclRegisterButtonCallbacks ( "academic_collegequals", DetailsDraw, NULL, NULL, button_highlight );
 
-		EclRegisterButton ( 180, 270, 200, 15, "Graduate Qualifications", "", "academic_uniqualstitle" );
+		EclRegisterButton ( 180, 270, 200, 15, UT("remote.academicscreen.graduate_qualifications", "Graduate Qualifications"), "", "academic_uniqualstitle" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 180, 285, 200, 30, "", "", "academic_uniquals" );
 		EclRegisterButtonCallbacks ( "academic_uniquals", DetailsDraw, NULL, NULL, button_highlight );
 
-		EclRegisterButton ( 180, 325, 200, 15, "Other Qualifications", "", "academic_otherqualstitle" );
+		EclRegisterButton ( 180, 325, 200, 15, UT("remote.academicscreen.other_qualifications", "Other Qualifications"), "", "academic_otherqualstitle" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 180, 340, 200, 30, "", "", "academic_otherquals" );
 		EclRegisterButtonCallbacks ( "academic_otherquals", DetailsDraw, NULL, NULL, button_highlight );
 
@@ -137,12 +138,12 @@ void AcademicScreenInterface::Create ( ComputerScreen *newcs )
 
 		if ( game->GetInterface ()->GetRemoteInterface ()->security_level <= 2 ) {
 
-			EclRegisterButton ( 30, 335, 128, 15, "Commit", "Commit all changes made", "academic_commit" );
+			EclRegisterButton ( 30, 335, 128, 15, UT("remote.academicscreen.commit", "Commit"), UT("remote.academicscreen.commit_all_changes_made_tip", "Commit all changes made"), "academic_commit" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "academic_commit", CommitClick );
 
 		}
 
-		EclRegisterButton ( 30, 355, 128, 15, "Done", "Close this screen", "academic_close" );
+		EclRegisterButton ( 30, 355, 128, 15, UT("remote.academicscreen.done", "Done"), UT("remote.academicscreen.close_this_screen_tip", "Close this screen"), "academic_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "academic_close", CloseClick );
 
 		EclMakeButtonEditable ( "academic_collegequals" );

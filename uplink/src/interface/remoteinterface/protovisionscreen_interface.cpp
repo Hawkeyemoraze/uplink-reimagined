@@ -26,6 +26,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/genericscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -68,7 +69,7 @@ void ProtovisionScreenInterface::NuclearWar ( Button *button )
 
 #ifdef DEMOGAME
     
-    EclRegisterCaptionChange ( button->name, "What, in the demo? ARE YOU SERIOUS?", 1000 );
+    EclRegisterCaptionChange ( button->name, UT("remote.protovisionscreen.what_in_the_demo_are", "What, in the demo? ARE YOU SERIOUS?"), 1000 );		// ReImagined (D1-bulk)
 
 #else
 
@@ -98,7 +99,7 @@ void ProtovisionScreenInterface::Create ()
 static void NuclearWarStart ()
 {
 
-    EclRegisterCaptionChange ( "protovisionscreen_nuclearwar", "Global Thermonuclear War", 1000 );    
+    EclRegisterCaptionChange ( "protovisionscreen_nuclearwar", UT("remote.protovisionscreen.global_thermonuclear_war", "Global Thermonuclear War"), 1000 );    		// ReImagined (D1-bulk)
 
 }
 
@@ -142,7 +143,7 @@ void ProtovisionScreenInterface::Create ( ComputerScreen *newcs )
 		int width = 80;
 		char name [128 + SIZE_VLOCATION_IP + 1];
 		UplinkSnprintf ( name, sizeof ( name ), "protovisionscreen_close %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
-		EclRegisterButton ( 320 - width/2, 370, width, 20, "Close", "Close this screen", name );
+		EclRegisterButton ( 320 - width/2, 370, width, 20, UT("remote.protovisionscreen.close", "Close"), UT("remote.protovisionscreen.close_this_screen_tip", "Close this screen"), name );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( name, Close );
 
 	}

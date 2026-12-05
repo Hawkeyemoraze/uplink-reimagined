@@ -38,6 +38,7 @@
 #include "world/computer/computerscreen/useridscreen.h"
 
 #include "reimagined/routes/routes_game.h"   // ReImagined: A4
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 void UserIDScreenInterface::BypassClick ( Button *button )
@@ -206,7 +207,7 @@ void UserIDScreenInterface::ProceedClick ( Button *button )
 
 	// If we get this far then the access code is not valid
 
-	EclRegisterCaptionChange ( "useridscreen_message", "Invalid Name or Code" );
+	EclRegisterCaptionChange ( "useridscreen_message", UT("remote.useridscreen.invalid_name_or_code", "Invalid Name or Code") );		// ReImagined (D1-bulk)
 
 }
 
@@ -328,16 +329,16 @@ void UserIDScreenInterface::Create ( ComputerScreen *newcs )
 		button_assignbitmap ( "useridscreen_image", "userid.tif" );
 		EclRegisterButtonCallbacks ( "useridscreen_image", imagebutton_draw, CodeButtonClick, button_click, button_highlight );
 
-		EclRegisterButton ( 227, 210, 148, 15, "", "Enter your userID here", "useridscreen_name" );
+		EclRegisterButton ( 227, 210, 148, 15, "", UT("remote.useridscreen.enter_your_userid_here_tip", "Enter your userID here"), "useridscreen_name" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "useridscreen_name", UserIDButtonDraw, CodeButtonClick, button_click, button_highlight );
 
-		EclRegisterButton ( 227, 236, 148, 15, "", "Enter your access code here", "useridscreen_code" );
+		EclRegisterButton ( 227, 236, 148, 15, "", UT("remote.useridscreen.enter_your_access_code_here_tip", "Enter your access code here"), "useridscreen_code" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "useridscreen_code", CodeButtonDraw, CodeButtonClick, button_click, button_highlight );
 
 		EclRegisterButton ( 168, 280, 120, 15, "", "", "useridscreen_message" );
 		EclRegisterButtonCallbacks ( "useridscreen_message", textbutton_draw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 308, 280, 80, 15, "Proceed", "Click here when done", "useridscreen_proceed" );
+		EclRegisterButton ( 308, 280, 80, 15, UT("remote.useridscreen.proceed", "Proceed"), UT("remote.useridscreen.click_here_when_done_tip", "Click here when done"), "useridscreen_proceed" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "useridscreen_proceed", "proceed.tif", "proceed_h.tif", "proceed_c.tif" );
 		EclRegisterButtonCallback ( "useridscreen_proceed", ProceedClick );
 
@@ -353,7 +354,7 @@ void UserIDScreenInterface::Create ( ComputerScreen *newcs )
 			DArray <char *> *codes = game->GetWorld ()->GetPlayer ()->codes.ConvertToDArray ();
 			DArray <char *> *ips   = game->GetWorld ()->GetPlayer ()->codes.ConvertIndexToDArray ();
 
-			EclRegisterButton ( 200, 310, 250, 15, "Known Access Codes", "", "useridscreen_codestitle" );
+			EclRegisterButton ( 200, 310, 250, 15, UT("remote.useridscreen.known_access_codes", "Known Access Codes"), "", "useridscreen_codestitle" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "useridscreen_codestitle", textbutton_draw, NULL, NULL, NULL );
 
 			int currentcode = 0;
@@ -364,7 +365,7 @@ void UserIDScreenInterface::Create ( ComputerScreen *newcs )
 
 						char name [64];
 						UplinkSnprintf ( name, sizeof ( name ), "useridscreen_code %d", currentcode );
-						EclRegisterButton ( 200, 330 + currentcode*15, 250, 15, codes->GetData (i), "Use this code", name );
+						EclRegisterButton ( 200, 330 + currentcode*15, 250, 15, codes->GetData (i), UT("remote.useridscreen.use_this_code_tip", "Use this code"), name );		// ReImagined (D1-bulk)
 						EclRegisterButtonCallbacks ( name, textbutton_draw, AccessCodeClick, button_click, button_highlight );
 						++currentcode;
 
@@ -381,7 +382,7 @@ void UserIDScreenInterface::Create ( ComputerScreen *newcs )
 
 #ifdef CHEATMODES_ENABLED
 		// Create a symbol for quick entry into this screen
-		EclRegisterButton ( 3, 20, 30, 15, "#", "Click here to bypass this screen (DEBUG MODE ONLY)", "useridscreen_bypass" );
+		EclRegisterButton ( 3, 20, 30, 15, "#", UT("remote.useridscreen.click_here_to_bypass_this_tip", "Click here to bypass this screen (DEBUG MODE ONLY)"), "useridscreen_bypass" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "useridscreen_bypass", textbutton_draw, BypassClick, button_click, button_highlight );
 #endif
 

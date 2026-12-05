@@ -29,6 +29,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/shareslistscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -375,9 +376,9 @@ void SharesListScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "shareslistscreen_subtitle" );
 		EclRegisterButtonCallbacks ( "shareslistscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
 
-		EclRegisterButton ( 30, 120, 176, 15, "Company name", "", "shareslistscreen_companytitle" );
-		EclRegisterButton ( 210, 120, 96, 15, "Price per share", "", "shareslistscreen_pricetitle" );
-		EclRegisterButton ( 310, 120, 70, 15, "Change (Qtr)", "", "shareslistscreen_changetitle" );
+		EclRegisterButton ( 30, 120, 176, 15, UT("remote.shareslistscreen.company_name", "Company name"), "", "shareslistscreen_companytitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 210, 120, 96, 15, UT("remote.shareslistscreen.price_per_share", "Price per share"), "", "shareslistscreen_pricetitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 310, 120, 70, 15, UT("remote.shareslistscreen.change_qtr", "Change (Qtr)"), "", "shareslistscreen_changetitle" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 390, 120, 15, 15, "", "", "shareslistscreen_topright" );
 
 		// Create the share entries
@@ -386,7 +387,7 @@ void SharesListScreenInterface::Create ( ComputerScreen *newcs )
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "shareslistscreen_share %d", li );
-			EclRegisterButton ( 30, 145 + li * 15, 350, 14, "", "View this share in more detail", name );
+			EclRegisterButton ( 30, 145 + li * 15, 350, 14, "", UT("remote.shareslistscreen.view_this_share_in_more_tip", "View this share in more detail"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, ShareDraw, ShareClick, ShareMouseDown, ShareMouseMove );
 
 		}
@@ -427,9 +428,9 @@ void SharesListScreenInterface::Create ( ComputerScreen *newcs )
 
 			// Create the scrollbar
 
-			EclRegisterButton ( 390, 145, 15, 15, "^", "Scroll upwards", "shareslistscreen_scrollup" );
+			EclRegisterButton ( 390, 145, 15, 15, "^", UT("remote.shareslistscreen.scroll_upwards_tip", "Scroll upwards"), "shareslistscreen_scrollup" );		// ReImagined (D1-bulk)
 			EclRegisterButton ( 390, 162, 15, 12 * 15 - 4, "", "", "shareslistscreen_scrollbar" );
-			EclRegisterButton ( 390, 145 + 13 * 15, 15, 15, "v", "Scroll downwards", "shareslistscreen_scrolldown" );
+			EclRegisterButton ( 390, 145 + 13 * 15, 15, 15, "v", UT("remote.shareslistscreen.scroll_downwards_tip", "Scroll downwards"), "shareslistscreen_scrolldown" );		// ReImagined (D1-bulk)
 
 			button_assignbitmaps ( "shareslistscreen_scrollup", "up.tif", "up_h.tif", "up_c.tif" );
 			button_assignbitmaps ( "shareslistscreen_scrolldown", "down.tif", "down_h.tif", "down_c.tif" );
@@ -438,10 +439,10 @@ void SharesListScreenInterface::Create ( ComputerScreen *newcs )
 
 			// Create the filter buttons
 
-			EclRegisterButton ( 30, 365, 120, 15, "Filter", "Click here to apply the filter", "shareslistscreen_filter" );
+			EclRegisterButton ( 30, 365, 120, 15, UT("remote.shareslistscreen.filter", "Filter"), UT("remote.shareslistscreen.click_here_to_apply_the_tip", "Click here to apply the filter"), "shareslistscreen_filter" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "shareslistscreen_filter", FilterClick );
 			
-			EclRegisterButton ( 155, 365, 200, 15, "", "Enter filter pattern here", "shareslistscreen_filtertext" );
+			EclRegisterButton ( 155, 365, 200, 15, "", UT("remote.shareslistscreen.enter_filter_pattern_here_tip", "Enter filter pattern here"), "shareslistscreen_filtertext" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "shareslistscreen_filtertext", FilterDraw, NULL, button_click, button_highlight );
 
             EclMakeButtonEditable ( "shareslistscreen_filtertext" );
@@ -452,7 +453,7 @@ void SharesListScreenInterface::Create ( ComputerScreen *newcs )
 
 		if ( GetComputerScreen ()->nextpage != -1 ) {
 
-			EclRegisterButton ( 360, 365, 45, 15, "Close", "Close this screen", "shareslistscreen_close" );
+			EclRegisterButton ( 360, 365, 45, 15, UT("remote.shareslistscreen.close", "Close"), UT("remote.shareslistscreen.close_this_screen_tip", "Close this screen"), "shareslistscreen_close" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "shareslistscreen_close", CloseClick );
 
 		}

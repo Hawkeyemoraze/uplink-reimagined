@@ -15,6 +15,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/companyinfoscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -158,27 +159,27 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
 
 		}
 
-		EclRegisterButton ( 40, 120, 300, 25, "Contact details", " ", "companyscreen_contactdetails" );
+		EclRegisterButton ( 40, 120, 300, 25, UT("remote.companyinfoscreen.contact_details", "Contact details"), " ", "companyscreen_contactdetails" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "companyscreen_contactdetails", DrawMainTitle, NULL, NULL, NULL );
 
-		EclRegisterButton ( 50, 150, 150, 15, "MANAGING DIRECTOR", " ", "companyscreen_mdtitle" );
+		EclRegisterButton ( 50, 150, 150, 15, UT("remote.companyinfoscreen.managing_director", "MANAGING DIRECTOR"), " ", "companyscreen_mdtitle" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 50, 170, 150, 15, company->boss, " ", "companyscreen_md" );
 		EclRegisterButton ( 50, 190, 250, 15, mdemail, " ", "companyscreen_mdemail" );
 		EclRegisterButton ( 50, 210, 150, 15, mdtel, " ", "companyscreen_mdtel" );
 
 		if ( boss && !game->GetWorld ()->GetPlayer ()->HasLink ( boss->phonenumber ) ) {
-			EclRegisterButton ( 35, 211, 13, 13, " ", "Add this phone number to your contact list", "companyscreen_mdadd" );
+			EclRegisterButton ( 35, 211, 13, 13, " ", UT("remote.companyinfoscreen.add_this_phone_number_to_tip", "Add this phone number to your contact list"), "companyscreen_mdadd" );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( "companyscreen_mdadd", "add.tif", "add_h.tif", "add_c.tif" );
 			EclRegisterButtonCallback ( "companyscreen_mdadd", MdAddClick );
 		}
 
-		EclRegisterButton ( 300, 150, 150, 15, "ADMINISTRATOR", " ", "companyscreen_admintitle" );
+		EclRegisterButton ( 300, 150, 150, 15, UT("remote.companyinfoscreen.administrator", "ADMINISTRATOR"), " ", "companyscreen_admintitle" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 300, 170, 150, 15, company->administrator, " ", "companyscreen_admin" );
 		EclRegisterButton ( 300, 190, 250, 15, adminemail, " ", "companyscreen_adminemail" );
 		EclRegisterButton ( 300, 210, 150, 15, admintel, " ", "companyscreen_admintel" );
 
 		if ( admin && !game->GetWorld ()->GetPlayer ()->HasLink ( admin->phonenumber ) ) {
-			EclRegisterButton ( 285, 211, 13, 13, " ", "Add this phone number to your contact list", "companyscreen_adminadd" );
+			EclRegisterButton ( 285, 211, 13, 13, " ", UT("remote.companyinfoscreen.add_this_phone_number_to_tip", "Add this phone number to your contact list"), "companyscreen_adminadd" );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( "companyscreen_adminadd", "add.tif", "add_h.tif", "add_c.tif" );
 			EclRegisterButtonCallback ( "companyscreen_adminadd", AdminAddClick );
 		}
@@ -195,7 +196,7 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
 
         if ( GetComputerScreen ()->nextpage != -1 ) {
 
-            EclRegisterButton ( 300, 250, 60, 15, "Back", "Return to the main menu", "companyscreen_back" );
+            EclRegisterButton ( 300, 250, 60, 15, UT("remote.companyinfoscreen.back", "Back"), UT("remote.companyinfoscreen.return_to_the_main_menu_tip", "Return to the main menu"), "companyscreen_back" );		// ReImagined (D1-bulk)
             EclRegisterButtonCallback ( "companyscreen_back", BackClick );
 
         }

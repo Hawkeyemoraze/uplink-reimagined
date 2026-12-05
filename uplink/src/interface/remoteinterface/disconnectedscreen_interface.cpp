@@ -23,6 +23,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -120,7 +121,7 @@ void DisconnectedScreenInterface::Create ( ComputerScreen *newcs )
 		int width = 100;
 		char name [128 + SIZE_VLOCATION_IP + 1];
 		UplinkSnprintf ( name, sizeof ( name ), "disconnectedscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
-		EclRegisterButton ( 320 - width/2, 380, width, 20, "OK", "Click to close this screen", name );
+		EclRegisterButton ( 320 - width/2, 380, width, 20, UT("remote.disconnectedscreen.ok", "OK"), UT("remote.disconnectedscreen.click_to_close_this_screen_tip", "Click to close this screen"), name );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( name, Click );
 
 	}

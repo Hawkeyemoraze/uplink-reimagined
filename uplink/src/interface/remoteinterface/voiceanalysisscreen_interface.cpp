@@ -25,6 +25,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/voiceanalysisscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -158,7 +159,7 @@ void VoiceAnalysisScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 50, 130, 400, 15, " ", " ", "voicescreen_instructions" );
 		EclRegisterButtonCallbacks ( "voicescreen_instructions", textbutton_draw, NULL, NULL, NULL );
 		// used to be "Please read the following sentence clearly into your microphone."
-		EclRegisterCaptionChange ( "voicescreen_instructions", "Please read the following sentence into your voice device.", 0 );
+		EclRegisterCaptionChange ( "voicescreen_instructions", UT("remote.voiceanalysisscreen.please_read_the_following_senten", "Please read the following sentence into your voice device."), 0 );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 50, 180, 380, 150, " ", " ", "voicescreen_background" );
 		EclRegisterButtonCallbacks ( "voicescreen_background", DrawBackground, NULL, NULL, NULL );
@@ -168,7 +169,7 @@ void VoiceAnalysisScreenInterface::Create ( ComputerScreen *newcs )
 
 		EclRegisterButton ( 185, 225, 250, 50, " ", " ", "voicescreen_sentence" );
 		EclRegisterButtonCallbacks ( "voicescreen_sentence", text_draw, NULL, NULL, NULL );
-		EclRegisterCaptionChange ( "voicescreen_sentence", "Hello.  I am the system administrator.\nMy voice is my passport.\nVerify me." );
+		EclRegisterCaptionChange ( "voicescreen_sentence", UT("remote.voiceanalysisscreen.hello_i_am_the_system", "Hello.  I am the system administrator.\nMy voice is my passport.\nVerify me.") );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 300, 300, 100, 20, " ", " ", "voicescreen_access" );
 		button_assignbitmap ( "voicescreen_access", "accessdenied.tif" );

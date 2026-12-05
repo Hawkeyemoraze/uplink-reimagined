@@ -12,6 +12,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/faithscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -74,8 +75,8 @@ void FaithScreenInterface::Create ( ComputerScreen *newcs )
 		UplinkSnprintf ( faith, sizeof ( faith ), "Version %1.1f", game->GetWorld ()->plotgenerator.GetVersion_Faith () );
 		UplinkSnprintf ( revelation, sizeof ( revelation ), "Version %1.1f", game->GetWorld ()->plotgenerator.GetVersion_Revelation () );
 
-		EclRegisterButton ( 100, 150, 100, 30, "Faith", "", "faithscreen_faithtitle" );
-		EclRegisterButton ( 100, 200, 100, 30, "Revelation", "", "faithscreen_revelationtitle" );
+		EclRegisterButton ( 100, 150, 100, 30, UT("remote.faithscreen.faith", "Faith"), "", "faithscreen_faithtitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 100, 200, 100, 30, UT("remote.faithscreen.revelation", "Revelation"), "", "faithscreen_revelationtitle" );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 250, 150, 200, 30, faith, "", "faithscreen_faith" );
 		EclRegisterButton ( 250, 200, 200, 30, revelation, "", "faithscreen_revelation" );
@@ -94,7 +95,7 @@ void FaithScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Create the close button
 
-		EclRegisterButton ( 421, 121, 13, 13, "", "Close the Faith Progress Screen", "faithscreen_close" );
+		EclRegisterButton ( 421, 121, 13, 13, "", UT("remote.faithscreen.close_the_faith_progress_screen_tip", "Close the Faith Progress Screen"), "faithscreen_close" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "faithscreen_close", "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( "faithscreen_close", CloseClick );
 		

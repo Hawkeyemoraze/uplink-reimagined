@@ -36,6 +36,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/codecardscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -341,10 +342,10 @@ void CodeCardScreenInterface::Create ( ComputerScreen *newcs )
         EclRegisterButton ( 100, 250, 200, 15, rowcolcaption, "codecard_rowcol" );
         EclRegisterButtonCallbacks ( "codecard_rowcol", textbutton_draw, NULL, NULL, NULL );
 
-        EclRegisterButton ( 300, 250, 100, 15, "", "Enter code here", "codecard_answer" );
+        EclRegisterButton ( 300, 250, 100, 15, "", UT("remote.codecardscreen.enter_code_here_tip", "Enter code here"), "codecard_answer" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "codecard_answer", CodeButtonDraw, NULL, button_click, button_highlight );
 
-        EclRegisterButton ( 250, 330, 80, 20, "OK", "Click here when done", "codecard_proceed" );
+        EclRegisterButton ( 250, 330, 80, 20, UT("remote.codecardscreen.ok", "OK"), UT("remote.codecardscreen.click_here_when_done_tip", "Click here when done"), "codecard_proceed" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "codecard_proceed", ProceedClick );
 
         EclMakeButtonEditable ( "codecard_answer" );

@@ -28,6 +28,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/consolescreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define		 NUMLINES		21
@@ -795,7 +796,7 @@ void ConsoleScreenInterface::Create ( ComputerScreen *newcs )
 
 	if ( !IsVisible () ) {
 
-		EclRegisterButton ( 20, 30, 405, 15, "Console", "", "console_title" );
+		EclRegisterButton ( 20, 30, 405, 15, UT("remote.consolescreen.console", "Console"), "", "console_title" );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 20, 45, 405, NUMLINES * 15 + 10, "", "", "console_border" );
 		EclRegisterButtonCallbacks ( "console_border", BorderDraw, NULL, NULL, NULL );
@@ -821,7 +822,7 @@ void ConsoleScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 20, ybottom, 355, 15, newcaption, "", "console_typehere" );
 		EclRegisterButtonCallbacks ( "console_typehere", TypeHereDraw, NULL, button_click, button_highlight );
 
-		EclRegisterButton ( 375, ybottom, 50, 15, "Post", "Click here to enter your command", "console_post" );
+		EclRegisterButton ( 375, ybottom, 50, 15, UT("remote.consolescreen.post", "Post"), UT("remote.consolescreen.click_here_to_enter_your_tip", "Click here to enter your command"), "console_post" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "console_post", PostClick );
 
 		EclMakeButtonEditable ( "console_typehere" );

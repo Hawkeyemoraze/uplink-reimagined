@@ -18,6 +18,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/messagescreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -105,7 +106,7 @@ void MessageScreenInterface::Create ( ComputerScreen *newcs )
 			Button *b = EclGetButton ( name );
 			UplinkAssert (b);
 
-			EclRegisterButton ( b->x - 120, b->y, 100, 20, "Mail this to me", "Click to send this information to yourself in an email", "messagescreen_mailme" );
+			EclRegisterButton ( b->x - 120, b->y, 100, 20, UT("remote.messagescreen.mail_this_to_me", "Mail this to me"), UT("remote.messagescreen.click_to_send_this_information_tip", "Click to send this information to yourself in an email"), "messagescreen_mailme" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "messagescreen_mailme", MailMeClick );
 
 		}

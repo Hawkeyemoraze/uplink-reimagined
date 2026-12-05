@@ -21,6 +21,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/sharesviewscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -282,14 +283,14 @@ void SharesViewScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Share value graph
 
-		EclRegisterButton ( 30, 120, 200, 15, "Share value graph", "", "sharesviewscreen_valuetitle" );
+		EclRegisterButton ( 30, 120, 200, 15, UT("remote.sharesviewscreen.share_value_graph", "Share value graph"), "", "sharesviewscreen_valuetitle" );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 30, 135, 200, 200, "", "", "sharesviewscreen_pricegraph" );
 		EclRegisterButtonCallbacks ( "sharesviewscreen_pricegraph", DrawPriceGraph, NULL, NULL, NULL );
 
 		// Share values (numeric)
 
-		EclRegisterButton ( 250, 120, 150, 15, "Share values", "", "sharesviewscreen_numberstitle" );
+		EclRegisterButton ( 250, 120, 150, 15, UT("remote.sharesviewscreen.share_values", "Share values"), "", "sharesviewscreen_numberstitle" );		// ReImagined (D1-bulk)
 
 		for ( int i = 0; i < 12; ++i ) {
 
@@ -297,8 +298,8 @@ void SharesViewScreenInterface::Create ( ComputerScreen *newcs )
 			char name [32];
 			UplinkSnprintf ( date, sizeof ( date ), "sharesviewscreen_date %d", i );
 			UplinkSnprintf ( name, sizeof ( name ), "sharesviewscreen_numbers %d", i );
-			EclRegisterButton ( 250, 135 + i * 17, 100, 15, "date", "", date );
-			EclRegisterButton ( 350, 135 + i * 17, 50, 15, "bla", "", name );
+			EclRegisterButton ( 250, 135 + i * 17, 100, 15, UT("remote.sharesviewscreen.date", "date"), "", date );		// ReImagined (D1-bulk)
+			EclRegisterButton ( 350, 135 + i * 17, 50, 15, UT("remote.sharesviewscreen.bla", "bla"), "", name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( date, textbutton_draw, NULL, NULL, NULL );
 			EclRegisterButtonCallbacks ( name, textbutton_draw, NULL, NULL, NULL );
 
@@ -308,10 +309,10 @@ void SharesViewScreenInterface::Create ( ComputerScreen *newcs )
 
         if ( game->GetInterface ()->GetRemoteInterface ()->security_level < 10 ) {
 
-		    EclRegisterButton ( 30, 350, 30, 15, "Buy", "Click to buy shares in this company", "sharesviewscreen_buy" );
+		    EclRegisterButton ( 30, 350, 30, 15, UT("remote.sharesviewscreen.buy", "Buy"), UT("remote.sharesviewscreen.click_to_buy_shares_in_tip", "Click to buy shares in this company"), "sharesviewscreen_buy" );		// ReImagined (D1-bulk)
 		    EclRegisterButtonCallback ( "sharesviewscreen_buy", BuyClick );
 
-		    EclRegisterButton ( 30, 365, 30, 15, "Sell", "Click to sell shares in this company", "sharesviewscreen_sell" );
+		    EclRegisterButton ( 30, 365, 30, 15, UT("remote.sharesviewscreen.sell", "Sell"), UT("remote.sharesviewscreen.click_to_sell_shares_in_tip", "Click to sell shares in this company"), "sharesviewscreen_sell" );		// ReImagined (D1-bulk)
 		    EclRegisterButtonCallback ( "sharesviewscreen_sell", SellClick );
 
 		    EclRegisterButton ( 70, 350, 150, 30, "", "", "sharesviewscreen_owned" );
@@ -326,7 +327,7 @@ void SharesViewScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Close button
 
-		EclRegisterButton ( 360, 365, 45, 15, "Close", "Return to the share listing", "sharesviewscreen_close" );
+		EclRegisterButton ( 360, 365, 45, 15, UT("remote.sharesviewscreen.close", "Close"), UT("remote.sharesviewscreen.return_to_the_share_listing_tip", "Return to the share listing"), "sharesviewscreen_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "sharesviewscreen_close", CloseClick );
 
 	}

@@ -25,6 +25,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/highsecurityscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -195,10 +196,10 @@ void HighSecurityScreenInterface::Create ( ComputerScreen *newcs )
 			UplinkSnprintf ( button, sizeof ( button ), "highsecurity_systembutton %d", i );
 			UplinkSnprintf ( status, sizeof ( status ), "highsecurity_systemstatus %d", i );
 
-			EclRegisterButton ( 30, 140 + i * 40, 300, 25, mso->caption, "Click here to access this system", title );
+			EclRegisterButton ( 30, 140 + i * 40, 300, 25, mso->caption, UT("remote.highsecurityscreen.click_here_to_access_this_tip", "Click here to access this system"), title );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( title, SystemTitleDraw, SystemClick, button_click, button_highlight );			
 
-			EclRegisterButton ( 335, 140 + i * 40, 100, 20, "", "Click here to access this system", status );
+			EclRegisterButton ( 335, 140 + i * 40, 100, 20, "", UT("remote.highsecurityscreen.click_here_to_access_this_tip", "Click here to access this system"), status );		// ReImagined (D1-bulk)
 			
 			if ( mso->security == 10 )
 				button_assignbitmap ( status, "accessdenied.tif" );
@@ -208,13 +209,13 @@ void HighSecurityScreenInterface::Create ( ComputerScreen *newcs )
 
 			EclRegisterButtonCallback ( status, SystemClick );
 
-			EclRegisterButton ( 335, 350, 80, 15, " ", "Click here when done", "highsecurity_proceed" );
+			EclRegisterButton ( 335, 350, 80, 15, " ", UT("remote.highsecurityscreen.click_here_when_done_tip", "Click here when done"), "highsecurity_proceed" );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( "highsecurity_proceed", "proceed.tif", "proceed_h.tif", "proceed_c.tif" );
 			EclRegisterButtonCallback ( "highsecurity_proceed", ProceedClick );
 
 #ifdef CHEATMODES_ENABLED
 		// Create a symbol for quick entry into this screen
-		EclRegisterButton ( 3, 20, 30, 15, "#", "Click here to bypass this screen (DEBUG MODE ONLY)", "highsecurity_bypass" );
+		EclRegisterButton ( 3, 20, 30, 15, "#", UT("remote.highsecurityscreen.click_here_to_bypass_this_tip", "Click here to bypass this screen (DEBUG MODE ONLY)"), "highsecurity_bypass" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "highsecurity_bypass", textbutton_draw, BypassClick, button_click, button_highlight );
 #endif		
 

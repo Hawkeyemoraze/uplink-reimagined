@@ -34,6 +34,7 @@
 #include "world/company/companyuplink.h"
 #include "world/generator/missiongenerator.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -72,7 +73,7 @@ void BBSScreenInterface::ClickBBSButton ( Button *button )
 			EclRegisterCaptionChange ( "bbs_details", cu->GetMission (index)->GetDetails (), 2000 );
 
 		else
-			EclRegisterCaptionChange ( "bbs_details", "You do not have a sufficient Uplink Rating to view this message.", 2000 );
+			EclRegisterCaptionChange ( "bbs_details", UT("remote.bbsscreen.you_do_not_have_a", "You do not have a sufficient Uplink Rating to view this message."), 2000 );		// ReImagined (D1-bulk)
 
 	}
 	
@@ -312,7 +313,7 @@ void BBSScreenInterface::ContactClick ( Button *button )
 		}
 		else {
 
-			EclRegisterCaptionChange ( "bbs_details", "You do not have a sufficient Uplink Rating to contact this employer." );
+			EclRegisterCaptionChange ( "bbs_details", UT("remote.bbsscreen.you_do_not_have_a_2", "You do not have a sufficient Uplink Rating to contact this employer.") );		// ReImagined (D1-bulk)
 
 		}
 
@@ -358,14 +359,14 @@ void BBSScreenInterface::Create ( ComputerScreen *newcs )
 		UplinkAssert ( newcs );
 		cs = newcs;
 
-		EclRegisterButton ( 20, 30, 100, 15, "Date", "This column shows the date the message was submitted", "bbs_date" );
-		EclRegisterButton ( 125, 30, 22 + SY(388) - 125 + 15, 15, "Subject", "This column shows the subject of the message", "bbs_subject" );
+		EclRegisterButton ( 20, 30, 100, 15, UT("remote.bbsscreen.date", "Date"), UT("remote.bbsscreen.this_column_shows_the_date_tip", "This column shows the date the message was submitted"), "bbs_date" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 125, 30, 22 + SY(388) - 125 + 15, 15, UT("remote.bbsscreen.subject", "Subject"), UT("remote.bbsscreen.this_column_shows_the_subject_tip", "This column shows the subject of the message"), "bbs_subject" );		// ReImagined (D1-bulk)
 
 		for ( int i = 0; i < NumItemsOnScreen(); ++i ) {
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "BBmessage %d", i );
-			EclRegisterButton ( 20, i * 20 + 50, SY(388), 17, "", "Read this Bulletin Board message", name );
+			EclRegisterButton ( 20, i * 20 + 50, SY(388), 17, "", UT("remote.bbsscreen.read_this_bulletin_board_message_tip", "Read this Bulletin Board message"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, DrawBBSButton, ClickBBSButton, MousedownBBSButton, HighlightBBSButton ); 
 						
 		}
@@ -376,13 +377,13 @@ void BBSScreenInterface::Create ( ComputerScreen *newcs )
         EclRegisterButton ( 20, baseY, SY(388) - 55, 110, "", "", "bbs_details" );
 		EclRegisterButtonCallbacks ( "bbs_details", DrawDetails, NULL, NULL, NULL );
 
-		EclRegisterButton ( baseX, baseY, 70, 15, "Accept", "Accept this mission", "bbs_accept" );
+		EclRegisterButton ( baseX, baseY, 70, 15, UT("remote.bbsscreen.accept", "Accept"), UT("remote.bbsscreen.accept_this_mission_tip", "Accept this mission"), "bbs_accept" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "bbs_accept", AcceptClick );
 
-		EclRegisterButton ( baseX, baseY + 20, 70, 15, "Contact", "Contact the employer of this mission", "bbs_contact" );
+		EclRegisterButton ( baseX, baseY + 20, 70, 15, UT("remote.bbsscreen.contact", "Contact"), UT("remote.bbsscreen.contact_the_employer_of_this_tip", "Contact the employer of this mission"), "bbs_contact" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "bbs_contact", ContactClick );
 
-		EclRegisterButton ( baseX, baseY + 110 - 15, 70, 15, "Exit BBS", "Close the BBS screen and return to the main menu", "bbs_exit" );
+		EclRegisterButton ( baseX, baseY + 110 - 15, 70, 15, UT("remote.bbsscreen.exit_bbs", "Exit BBS"), UT("remote.bbsscreen.close_the_bbs_screen_and_tip", "Close the BBS screen and return to the main menu"), "bbs_exit" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "bbs_exit", ExitClick );
 
     	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );

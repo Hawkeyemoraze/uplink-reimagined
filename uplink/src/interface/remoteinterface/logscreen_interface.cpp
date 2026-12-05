@@ -32,6 +32,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/logscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -286,8 +287,8 @@ void LogScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "logscreen_subtitle" );
 		EclRegisterButtonCallbacks ( "logscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
 
-		EclRegisterButton ( 15, 120, 96, 15, "Date", "", "logscreen_datetitle" );
-		EclRegisterButton ( 115, 120, 300, 15, "Action", "", "logscreen_actiontitle" );
+		EclRegisterButton ( 15, 120, 96, 15, UT("remote.logscreen.date", "Date"), "", "logscreen_datetitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 115, 120, 300, 15, UT("remote.logscreen.action", "Action"), "", "logscreen_actiontitle" );		// ReImagined (D1-bulk)
 		
 		// Create the log entries
 
@@ -295,7 +296,7 @@ void LogScreenInterface::Create ( ComputerScreen *newcs )
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "logscreen_log %d", i );
-			EclRegisterButton ( 15, 140 + i * 15, 400, 14, "", "Select this log", name );
+			EclRegisterButton ( 15, 140 + i * 15, 400, 14, "", UT("remote.logscreen.select_this_log_tip", "Select this log"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, LogDraw, LogClick, button_click, button_highlight );
 
 		}
@@ -312,13 +313,13 @@ void LogScreenInterface::Create ( ComputerScreen *newcs )
 			CreateScrollBar ( nbLogs );
 
 			/*
-			EclRegisterButton ( 420, 140, 15, 15, "^", "Scroll up", "logscreen_scrollup" );
+			EclRegisterButton ( 420, 140, 15, 15, "^", UT("remote.logscreen.scroll_up_tip", "Scroll up"), "logscreen_scrollup" );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( "logscreen_scrollup", "up.tif", "up_h.tif", "up_c.tif" );
 			EclRegisterButtonCallback ( "logscreen_scrollup", ScrollUpClick );
 
 			EclRegisterButton ( 420, 157, 15, 13 * 15 - 4, "", "logscreen_scrollbar" );
 
-			EclRegisterButton ( 420, 140 + 14 * 15, 15, 15, "v", "Scroll down", "logscreen_scrolldown" );
+			EclRegisterButton ( 420, 140 + 14 * 15, 15, 15, "v", UT("remote.logscreen.scroll_down_tip", "Scroll down"), "logscreen_scrolldown" );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( "logscreen_scrolldown", "down.tif", "down_h.tif", "down_c.tif" );
 			EclRegisterButtonCallback ( "logscreen_scrolldown", ScrollDownClick );
 			*/
@@ -327,7 +328,7 @@ void LogScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Create the close button
 
-		EclRegisterButton ( 421, 121, 13, 13, "", "Close the Log Screen", "logscreen_close" );
+		EclRegisterButton ( 421, 121, 13, 13, "", UT("remote.logscreen.close_the_log_screen_tip", "Close the Log Screen"), "logscreen_close" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "logscreen_close", "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( "logscreen_close", CloseClick );
 

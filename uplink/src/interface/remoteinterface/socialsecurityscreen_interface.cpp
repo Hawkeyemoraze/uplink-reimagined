@@ -22,6 +22,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/socialsecurityscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -114,29 +115,29 @@ void SocialSecurityScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Photo
 
-		EclRegisterButton ( 30, 130, 128, 160, "", "Shows the person's photograph", "ss_photo" );
+		EclRegisterButton ( 30, 130, 128, 160, "", UT("remote.socialsecurityscreen.shows_the_person_s_photograph_tip", "Shows the person's photograph"), "ss_photo" );		// ReImagined (D1-bulk)
 		button_assignbitmap ( "ss_photo", "photos/image0.tif" );
 
 		// Details
 
-		EclRegisterButton ( 180, 130, 200, 15, "Name", "", "ss_nametitle" );
-		EclRegisterButton ( 180, 145, 200, 15, "logging on...", "", "ss_name" );
+		EclRegisterButton ( 180, 130, 200, 15, UT("remote.socialsecurityscreen.name", "Name"), "", "ss_nametitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 180, 145, 200, 15, UT("remote.socialsecurityscreen.logging_on", "logging on..."), "", "ss_name" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "ss_name", DetailsDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 180, 170, 200, 15, "Social Security Number", "", "ss_numtitle" );
-		EclRegisterButton ( 180, 185, 200, 15, "logging on...", "", "ss_num" );
+		EclRegisterButton ( 180, 170, 200, 15, UT("remote.socialsecurityscreen.social_security_number", "Social Security Number"), "", "ss_numtitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 180, 185, 200, 15, UT("remote.socialsecurityscreen.logging_on", "logging on..."), "", "ss_num" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "ss_num", DetailsDraw, NULL, button_click, button_highlight );
 
-		EclRegisterButton ( 180, 210, 200, 15, "Date of Birth", "", "ss_dobtitle" );
-		EclRegisterButton ( 180, 225, 200, 15, "logging on...", "", "ss_dob" );
+		EclRegisterButton ( 180, 210, 200, 15, UT("remote.socialsecurityscreen.date_of_birth", "Date of Birth"), "", "ss_dobtitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 180, 225, 200, 15, UT("remote.socialsecurityscreen.logging_on", "logging on..."), "", "ss_dob" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "ss_dob", DetailsDraw, NULL, button_click, button_highlight );
 
 		EclRegisterButton ( 180, 250, 200, 15, "Marital Status", "", "ss_maritaltitle" );
-		EclRegisterButton ( 180, 265, 200, 15, "logging on...", "", "ss_marital" );
+		EclRegisterButton ( 180, 265, 200, 15, UT("remote.socialsecurityscreen.logging_on", "logging on..."), "", "ss_marital" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "ss_marital", DetailsDraw, NULL, button_click, button_highlight );
 
 		EclRegisterButton ( 180, 290, 200, 15, "Personal Status", "", "ss_personaltitle" );
-		EclRegisterButton ( 180, 305, 200, 15, "logging on...", "", "ss_personal" );
+		EclRegisterButton ( 180, 305, 200, 15, UT("remote.socialsecurityscreen.logging_on", "logging on..."), "", "ss_personal" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "ss_personal", DetailsDraw, NULL, button_click, button_highlight );
 
 		EclMakeButtonEditable ( "ss_num" );
@@ -148,12 +149,12 @@ void SocialSecurityScreenInterface::Create ( ComputerScreen *newcs )
 
 		if ( game->GetInterface ()->GetRemoteInterface ()->security_level <= 2 ) {
 
-			EclRegisterButton ( 30, 335, 128, 15, "Commit", "Commit all changes made", "ss_commit" );
+			EclRegisterButton ( 30, 335, 128, 15, UT("remote.socialsecurityscreen.commit", "Commit"), UT("remote.socialsecurityscreen.commit_all_changes_made_tip", "Commit all changes made"), "ss_commit" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "ss_commit", CommitClick );
 
 		}
 
-		EclRegisterButton ( 30, 355, 128, 15, "Done", "Close this screen", "ss_close" );
+		EclRegisterButton ( 30, 355, 128, 15, UT("remote.socialsecurityscreen.done", "Done"), UT("remote.socialsecurityscreen.close_this_screen_tip", "Close this screen"), "ss_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "ss_close", CloseClick );
 
 	}

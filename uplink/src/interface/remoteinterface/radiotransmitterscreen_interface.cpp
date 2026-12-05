@@ -28,6 +28,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/radiotransmitterscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 int RadioTransmitterScreenInterface::frequencyGhz = 160;
@@ -165,7 +166,7 @@ void RadioTransmitterScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "radioscreen_subtitle" );
 		EclRegisterButtonCallbacks ( "radioscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
 
-        EclRegisterButton ( 100, 120, 300, 100, "Wireless LAN transmitter online\nReady to establish Uplink.", " ", "radioscreen_text" );
+        EclRegisterButton ( 100, 120, 300, 100, UT("remote.radiotransmitterscreen.wireless_lan_transmitter_online_", "Wireless LAN transmitter online\nReady to establish Uplink."), " ", "radioscreen_text" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "radioscreen_text", textbutton_draw, NULL, NULL, NULL );
 
         //
@@ -174,27 +175,27 @@ void RadioTransmitterScreenInterface::Create ( ComputerScreen *newcs )
         EclRegisterButton ( 160, 220, 220, 140, " ", " ", "radioscreen_background" );
         EclRegisterButtonCallbacks ( "radioscreen_background", BackgroundDraw, NULL, NULL, NULL );
 
-        EclRegisterButton ( 170, 223, 220, 30, "Transmitter Frequency", " ", "radioscreen_bigtext" );
+        EclRegisterButton ( 170, 223, 220, 30, UT("remote.radiotransmitterscreen.transmitter_frequency", "Transmitter Frequency"), " ", "radioscreen_bigtext" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "radioscreen_bigtext", DrawMainTitle, NULL, NULL, NULL );
 
-        EclRegisterButton ( 220, 260, 100, 20, " ", "Enter desired frequency here", "radioscreen_frequency" );
+        EclRegisterButton ( 220, 260, 100, 20, " ", UT("remote.radiotransmitterscreen.enter_desired_frequency_here_tip", "Enter desired frequency here"), "radioscreen_frequency" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "radioscreen_frequency", FrequencyDraw, NULL, NULL, NULL );
         EclMakeButtonEditable ( "radioscreen_frequency" );
 
-        EclRegisterButton ( 200, 260, 20, 20, "<", "Scan lower frequencies", "radioscreen_down" );
-        EclRegisterButton ( 180, 260, 20, 20, "<<", "Scan much lower frequencies", "radioscreen_bigdown" );
-        EclRegisterButton ( 320, 260, 20, 20, ">", "Scan higher frequencies", "radioscreen_up" );
-        EclRegisterButton ( 340, 260, 20, 20, ">>", "Scan much higher frequencies", "radioscreen_bigup" );
+        EclRegisterButton ( 200, 260, 20, 20, "<", UT("remote.radiotransmitterscreen.scan_lower_frequencies_tip", "Scan lower frequencies"), "radioscreen_down" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 180, 260, 20, 20, "<<", UT("remote.radiotransmitterscreen.scan_much_lower_frequencies_tip", "Scan much lower frequencies"), "radioscreen_bigdown" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 320, 260, 20, 20, ">", UT("remote.radiotransmitterscreen.scan_higher_frequencies_tip", "Scan higher frequencies"), "radioscreen_up" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 340, 260, 20, 20, ">>", UT("remote.radiotransmitterscreen.scan_much_higher_frequencies_tip", "Scan much higher frequencies"), "radioscreen_bigup" );		// ReImagined (D1-bulk)
         
         EclRegisterButtonCallback ( "radioscreen_bigdown", BigDownClick );
         EclRegisterButtonCallback ( "radioscreen_down", DownClick );
         EclRegisterButtonCallback ( "radioscreen_bigup", BigUpClick );
         EclRegisterButtonCallback ( "radioscreen_up", UpClick );
 
-        EclRegisterButton ( 180, 300, 180, 15, "Establish uplink", "Click to establish the radio link", "radioscreen_connect" );
+        EclRegisterButton ( 180, 300, 180, 15, UT("remote.radiotransmitterscreen.establish_uplink", "Establish uplink"), UT("remote.radiotransmitterscreen.click_to_establish_the_radio_tip", "Click to establish the radio link"), "radioscreen_connect" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "radioscreen_connect", ConnectClick );
         
-        EclRegisterButton ( 180, 320, 180, 15, "Not Connected", " ", "radioscreen_statustext" );
+        EclRegisterButton ( 180, 320, 180, 15, UT("remote.radiotransmitterscreen.not_connected", "Not Connected"), " ", "radioscreen_statustext" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "radioscreen_statustext", textbutton_draw, NULL, NULL, NULL );
         
     }
@@ -302,6 +303,6 @@ void RadioTransmitterScreenInterface::Connect ()
     //
     // If we get here then our connection attempt failed
 
-    EclRegisterCaptionChange ( "radioscreen_statustext", "Not Connected", 0 );
+    EclRegisterCaptionChange ( "radioscreen_statustext", UT("remote.radiotransmitterscreen.not_connected", "Not Connected"), 0 );		// ReImagined (D1-bulk)
 
 }

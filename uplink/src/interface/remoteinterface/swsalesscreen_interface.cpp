@@ -34,6 +34,7 @@
 #include "world/company/sale.h"
 #include "world/company/companyuplink.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 // === Initialise static variables ============================================
@@ -268,7 +269,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 
 					SgPlaySound ( RsArchiveFileOpen ( "sounds/failure.wav" ), "sounds/failure.wav" );			
 
-					EclRegisterCaptionChange ( "swsales_details", "You require a HUD_ConnectionAnalysis upgrade before purchasing any bypasser." );
+					EclRegisterCaptionChange ( "swsales_details", UT("remote.swsalesscreen.you_require_a_hud_connectionanal", "You require a HUD_ConnectionAnalysis upgrade before purchasing any bypasser.") );		// ReImagined (D1-bulk)
 					return;					
 
 				}
@@ -291,7 +292,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 
                     SgPlaySound ( RsArchiveFileOpen ( "sounds/failure.wav" ), "sounds/failure.wav" );
 
-                    EclRegisterCaptionChange ( "swsales_details", "You require a HUD_LanView upgrade before purchasing any LAN tools." );
+                    EclRegisterCaptionChange ( "swsales_details", UT("remote.swsalesscreen.you_require_a_hud_lanview", "You require a HUD_LanView upgrade before purchasing any LAN tools.") );		// ReImagined (D1-bulk)
                     return;
 
                 }
@@ -314,7 +315,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 
 			game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost * -1, "Uplink Corporation Software sales" );
 
-			EclRegisterCaptionChange ( "swsales_details", "Item purchased" );
+			EclRegisterCaptionChange ( "swsales_details", UT("remote.swsalesscreen.item_purchased", "Item purchased") );		// ReImagined (D1-bulk)
 
 			// Force refresh of each button
 
@@ -335,7 +336,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 
 			SgPlaySound ( RsArchiveFileOpen ( "sounds/failure.wav" ), "sounds/failure.wav" );			
 
-			EclRegisterCaptionChange ( "swsales_details", "You do not have enough memory to store this program." );
+			EclRegisterCaptionChange ( "swsales_details", UT("remote.swsalesscreen.you_do_not_have_enough", "You do not have enough memory to store this program.") );		// ReImagined (D1-bulk)
 
 		}
 		else {
@@ -345,7 +346,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 
 			SgPlaySound ( RsArchiveFileOpen ( "sounds/failure.wav" ), "sounds/failure.wav" );			
 
-			EclRegisterCaptionChange ( "swsales_details", "You do not have enough credits to purchase this program." );
+			EclRegisterCaptionChange ( "swsales_details", UT("remote.swsalesscreen.you_do_not_have_enough_2", "You do not have enough credits to purchase this program.") );		// ReImagined (D1-bulk)
 
 		}
 
@@ -437,17 +438,17 @@ void SWSalesScreenInterface::Create ( ComputerScreen *newcs )
 		UplinkAssert ( newcs );
 		cs = newcs;
 
-		EclRegisterButton ( 20, 30, 237, 15, "Name", "This column shows the name of the item for sale", "swsales_name" );
-		EclRegisterButton ( 260, 30, 22, 15, "Ver",	 "This column shows the version number of the software", "swsales_version" );
-		EclRegisterButton ( 285, 30, 60, 15, "Cost", "This column shows the cost of the item in credits", "swsales_cost" );
-		EclRegisterButton ( 350, 30, 57, 15, "Size", "This column shows the space required for this item", "swsales_requires" );
+		EclRegisterButton ( 20, 30, 237, 15, UT("remote.swsalesscreen.name", "Name"), UT("remote.swsalesscreen.this_column_shows_the_name_tip", "This column shows the name of the item for sale"), "swsales_name" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 260, 30, 22, 15, UT("remote.swsalesscreen.ver", "Ver"),	 UT("remote.swsalesscreen.this_column_shows_the_version_tip", "This column shows the version number of the software"), "swsales_version" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 285, 30, 60, 15, UT("remote.swsalesscreen.cost", "Cost"), UT("remote.swsalesscreen.this_column_shows_the_cost_tip", "This column shows the cost of the item in credits"), "swsales_cost" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 350, 30, 57, 15, UT("remote.swsalesscreen.size", "Size"), UT("remote.swsalesscreen.this_column_shows_the_space_tip", "This column shows the space required for this item"), "swsales_requires" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 412, 30, 20 + SY(390) - 395, 15, "", "", "swsales_padding" );
 
 		for ( int i = 0; i < NumItemsOnScreen(); ++i ) {
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "SWsale %d", i );
-			EclRegisterButton ( 20, i * 20 + 50, SY(390), 17, "", "View details on this item", name );
+			EclRegisterButton ( 20, i * 20 + 50, SY(390), 17, "", UT("remote.swsalesscreen.view_details_on_this_item_tip", "View details on this item"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, DrawSWButton, ClickSWButton, MousedownSWButton, HighlightSWButton ); 
 						
 		}
@@ -458,16 +459,16 @@ void SWSalesScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 20, baseY, SY(388) - 55, 110, "", "", "swsales_details" );
 		EclRegisterButtonCallbacks ( "swsales_details", DrawDetails, NULL, NULL, NULL );
 
-		EclRegisterButton ( baseX, baseY, 72, 15, "Purchase", "Purchase this item", "swsales_accept" );
+		EclRegisterButton ( baseX, baseY, 72, 15, UT("remote.swsalesscreen.purchase", "Purchase"), UT("remote.swsalesscreen.purchase_this_item_tip", "Purchase this item"), "swsales_accept" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "swsales_accept", AcceptClick );
 
-		EclRegisterButton ( baseX, baseY + 20, 72, 15, "Next Version", "View the next version", "swsales_nextver" );
+		EclRegisterButton ( baseX, baseY + 20, 72, 15, UT("remote.swsalesscreen.next_version", "Next Version"), UT("remote.swsalesscreen.view_the_next_version_tip", "View the next version"), "swsales_nextver" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "swsales_nextver", NextVersionClick );
 
-		EclRegisterButton ( baseX, baseY + 40, 72, 15, "Prev Version", "View the previous version", "swsales_prevver" );
+		EclRegisterButton ( baseX, baseY + 40, 72, 15, UT("remote.swsalesscreen.prev_version", "Prev Version"), UT("remote.swsalesscreen.view_the_previous_version_tip", "View the previous version"), "swsales_prevver" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "swsales_prevver", PrevVersionClick );
 
-		EclRegisterButton ( baseX, baseY + 110 - 15, 72, 15, "Exit Market", "Close the screen and return to the main menu", "swsales_exit" );
+		EclRegisterButton ( baseX, baseY + 110 - 15, 72, 15, UT("remote.swsalesscreen.exit_market", "Exit Market"), UT("remote.swsalesscreen.close_the_screen_and_return_tip", "Close the screen and return to the main menu"), "swsales_exit" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "swsales_exit", ExitClick );
 
     	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );

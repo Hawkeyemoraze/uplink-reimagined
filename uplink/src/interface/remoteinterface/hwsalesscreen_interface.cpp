@@ -36,6 +36,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/hwsalesscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -272,7 +273,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 
 		if ( game->GetWorld ()->GetPlayer ()->GetBalance () < sv->cost ) {
 
-			EclRegisterCaptionChange ( "hwsales_details", "You do not have enough credits to purchase this device." );
+			EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.you_do_not_have_enough", "You do not have enough credits to purchase this device.") );		// ReImagined (D1-bulk)
 			return;
 
 		}
@@ -289,7 +290,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 			UplinkAssert (gd);
 
 			if ( gateway->memorysize + sv->data > gd->maxmemory * 8 ) {
-				EclRegisterCaptionChange ( "hwsales_details", "You cannot fit this amount of memory in your gateway." );
+				EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.you_cannot_fit_this_amount", "You cannot fit this amount of memory in your gateway.") );		// ReImagined (D1-bulk)
 				return;
 			}
 
@@ -303,7 +304,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 		if ( sale->swhwTYPE == GATEWAYUPGRADETYPE_TASKMGR ) {
 
 			if ( game->GetWorld ()->GetPlayer ()->gateway.GetTaskManagerTier () >= sv->data ) {
-				EclRegisterCaptionChange ( "hwsales_details", "Your Task Manager Scheduler is already this good or better." );
+				EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.your_task_manager_scheduler_is", "Your Task Manager Scheduler is already this good or better.") );		// ReImagined (D1-bulk)
 				return;
 			}
 
@@ -317,7 +318,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 			UplinkAssert (gd);
 
 			if ( gateway->GetNumSecurity () + 1 > gd->maxsecurity ) {
-				EclRegisterCaptionChange ( "hwsales_details", "You cannot fit this security device in your gateway." );
+				EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.you_cannot_fit_this_security", "You cannot fit this security device in your gateway.") );		// ReImagined (D1-bulk)
 				return;
 			}
 
@@ -331,7 +332,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 				}
 
 				if ( alldatasize >= db->GetSize () ) {
-					EclRegisterCaptionChange ( "hwsales_details", "You cannot fit this security device in your gateway, you need at least 1Gq of free memory for the driver." );
+					EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.you_cannot_fit_this_security_2", "You cannot fit this security device in your gateway, you need at least 1Gq of free memory for the driver.") );		// ReImagined (D1-bulk)
 					return;
 				}
 			}
@@ -350,7 +351,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 			UplinkAssert (gd);
         
             if ( gd->bandwidth < sv->data ) {
-                EclRegisterCaptionChange ( "hwsales_details", "Your gateway does not have sufficient bandwidth to run a modem of that speed." );
+                EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.your_gateway_does_not_have", "Your gateway does not have sufficient bandwidth to run a modem of that speed.") );		// ReImagined (D1-bulk)
                 return;
             }
             
@@ -459,50 +460,50 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 
 		// Processors
 
-		EclRegisterButton ( 80, 180, 32, 32, " ", "Show new Processors", "hwsales_showmenu 1" );
+		EclRegisterButton ( 80, 180, 32, 32, " ", UT("remote.hwsalesscreen.show_new_processors_tip", "Show new Processors"), "hwsales_showmenu 1" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 1", "upgrades/cpu.tif", "upgrades/cpu_h.tif", "upgrades/cpu_c.tif" );
-		EclRegisterButton ( 115, 180, 100, 15, "Processors", " ", "hwsales_caption 1" );
+		EclRegisterButton ( 115, 180, 100, 15, UT("remote.hwsalesscreen.processors", "Processors"), " ", "hwsales_caption 1" );		// ReImagined (D1-bulk)
 
 		// Modems
 
-		EclRegisterButton ( 80, 230, 32, 32, " ", "Show new Modems", "hwsales_showmenu 2" );
+		EclRegisterButton ( 80, 230, 32, 32, " ", UT("remote.hwsalesscreen.show_new_modems_tip", "Show new Modems"), "hwsales_showmenu 2" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 2", "upgrades/modem.tif", "upgrades/modem_h.tif", "upgrades/modem_c.tif" );
-		EclRegisterButton ( 115, 230, 100, 15, "Modems", " ", "hwsales_caption 2" );
+		EclRegisterButton ( 115, 230, 100, 15, UT("remote.hwsalesscreen.modems", "Modems"), " ", "hwsales_caption 2" );		// ReImagined (D1-bulk)
 
 		// ReImagined (A7): Task Manager Scheduler tiers (hardware type 7), in the old Cooling slot
 
-		EclRegisterButton ( 80, 280, 32, 32, " ", "Show Task Manager upgrades", "hwsales_showmenu 7" );
+		EclRegisterButton ( 80, 280, 32, 32, " ", UT("remote.hwsalesscreen.show_task_manager_upgrades_tip", "Show Task Manager upgrades"), "hwsales_showmenu 7" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 7", "upgrades/cpu.tif", "upgrades/cpu_h.tif", "upgrades/cpu_c.tif" );
-		EclRegisterButton ( 115, 280, 100, 15, "Task Manager", " ", "hwsales_caption 7" );
+		EclRegisterButton ( 115, 280, 100, 15, UT("remote.hwsalesscreen.task_manager", "Task Manager"), " ", "hwsales_caption 7" );		// ReImagined (D1-bulk)
 
 		// Cooling
 /*
-		EclRegisterButton ( 80, 280, 32, 32, " ", "Show Cooling equipment", "hwsales_showmenu 3" );
+		EclRegisterButton ( 80, 280, 32, 32, " ", UT("remote.hwsalesscreen.show_cooling_equipment_tip", "Show Cooling equipment"), "hwsales_showmenu 3" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 3", "upgrades/cooling.tif", "upgrades/cooling_h.tif", "upgrades/cooling_c.tif" );
-		EclRegisterButton ( 115, 280, 100, 15, "Cooling", " ", "hwsales_caption 3" );
+		EclRegisterButton ( 115, 280, 100, 15, UT("remote.hwsalesscreen.cooling", "Cooling"), " ", "hwsales_caption 3" );		// ReImagined (D1-bulk)
 */
 		// Memory
 
-		EclRegisterButton ( 280, 180, 32, 32, " ", "Show Memory upgrades", "hwsales_showmenu 4" );
+		EclRegisterButton ( 280, 180, 32, 32, " ", UT("remote.hwsalesscreen.show_memory_upgrades_tip", "Show Memory upgrades"), "hwsales_showmenu 4" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 4", "upgrades/memory.tif", "upgrades/memory_h.tif", "upgrades/memory_c.tif" );
-		EclRegisterButton ( 315, 180, 100, 15, "Memory", " ", "hwsales_caption 4" );
+		EclRegisterButton ( 315, 180, 100, 15, UT("remote.hwsalesscreen.memory", "Memory"), " ", "hwsales_caption 4" );		// ReImagined (D1-bulk)
 
 		// Security
 
-		EclRegisterButton ( 280, 230, 32, 32, " ", "Show Security upgrades", "hwsales_showmenu 5" );
+		EclRegisterButton ( 280, 230, 32, 32, " ", UT("remote.hwsalesscreen.show_security_upgrades_tip", "Show Security upgrades"), "hwsales_showmenu 5" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 5", "upgrades/security.tif", "upgrades/security_h.tif", "upgrades/security_c.tif" );
-		EclRegisterButton ( 315, 230, 100, 15, "Security", " ", "hwsales_caption 5" );
+		EclRegisterButton ( 315, 230, 100, 15, UT("remote.hwsalesscreen.security", "Security"), " ", "hwsales_caption 5" );		// ReImagined (D1-bulk)
 
 		// Power
 /*
-		EclRegisterButton ( 280, 280, 32, 32, " ", "Show power supplies", "hwsales_showmenu 6" );
+		EclRegisterButton ( 280, 280, 32, 32, " ", UT("remote.hwsalesscreen.show_power_supplies_tip", "Show power supplies"), "hwsales_showmenu 6" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 6", "upgrades/power.tif", "upgrades/power_h.tif", "upgrades/power_c.tif" );
-		EclRegisterButton ( 315, 280, 100, 15, "Power", " ", "hwsales_caption 6" );
+		EclRegisterButton ( 315, 280, 100, 15, UT("remote.hwsalesscreen.power", "Power"), " ", "hwsales_caption 6" );		// ReImagined (D1-bulk)
 */
 
-		EclRegisterButton ( 280, 320, 32, 32, " ", "Return to the main menu", "hwsales_exit" );
+		EclRegisterButton ( 280, 320, 32, 32, " ", UT("remote.hwsalesscreen.return_to_the_main_menu_tip", "Return to the main menu"), "hwsales_exit" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_exit", "upgrades/exit.tif", "upgrades/exit_h.tif", "upgrades/exit_c.tif" );
-		EclRegisterButton ( 315, 320, 100, 15, "Exit", " ", "hwsales_exitcaption" );
+		EclRegisterButton ( 315, 320, 100, 15, UT("remote.hwsalesscreen.exit", "Exit"), " ", "hwsales_exitcaption" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "hwsales_exit", ExitClick );
 		EclRegisterButtonCallbacks ( "hwsales_exitcaption", DrawMainTitle, NULL, NULL, NULL );
 
@@ -553,15 +554,15 @@ void HWSalesScreenInterface::CreateSalesMenu ( ComputerScreen *newcs )
 		// 
 		
 	
-		EclRegisterButton ( 20, 30, 328, 15, "Name", "This column shows the name of the item for sale", "hwsales_name" );
-		EclRegisterButton ( 350, 30, 60, 15, "Cost", "This column shows the cost of the item in credits", "hwsales_cost" );
+		EclRegisterButton ( 20, 30, 328, 15, UT("remote.hwsalesscreen.name", "Name"), UT("remote.hwsalesscreen.this_column_shows_the_name_tip", "This column shows the name of the item for sale"), "hwsales_name" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 350, 30, 60, 15, UT("remote.hwsalesscreen.cost", "Cost"), UT("remote.hwsalesscreen.this_column_shows_the_cost_tip", "This column shows the cost of the item in credits"), "hwsales_cost" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 412, 30, 15, 15, "", "", "hwsales_padding" );
 
 		for ( int i = 0; i < 12; ++i ) {
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "HWsale %d", i );
-			EclRegisterButton ( 20, i * 20 + 50, 390, 17, "", "View details on this item", name );
+			EclRegisterButton ( 20, i * 20 + 50, 390, 17, "", UT("remote.hwsalesscreen.view_details_on_this_item_tip", "View details on this item"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, DrawHWButton, ClickHWButton, MousedownHWButton, HighlightHWButton ); 
 						
 		}
@@ -569,16 +570,16 @@ void HWSalesScreenInterface::CreateSalesMenu ( ComputerScreen *newcs )
 		EclRegisterButton ( 20, 290, 330, 110, "", "", "hwsales_details" );
 		EclRegisterButtonCallbacks ( "hwsales_details", DrawDetails, NULL, NULL, NULL );
 
-		EclRegisterButton ( 355, 290, 72, 15, "Purchase", "Purchase this item", "hwsales_accept" );
+		EclRegisterButton ( 355, 290, 72, 15, UT("remote.hwsalesscreen.purchase", "Purchase"), UT("remote.hwsalesscreen.purchase_this_item_tip", "Purchase this item"), "hwsales_accept" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "hwsales_accept", AcceptClick );
-		EclRegisterButton ( 355, 387, 72, 15, "Exit Market", "Close the screen and return to the hardware menu", "hwsales_exit" );
+		EclRegisterButton ( 355, 387, 72, 15, UT("remote.hwsalesscreen.exit_market", "Exit Market"), UT("remote.hwsalesscreen.close_the_screen_and_return_tip", "Close the screen and return to the hardware menu"), "hwsales_exit" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "hwsales_exit", ExitClick );
 
-		EclRegisterButton ( 412, 50, 15, 15, "^", "Scroll upwards", "hwsales_scrollup" );
+		EclRegisterButton ( 412, 50, 15, 15, "^", UT("remote.hwsalesscreen.scroll_upwards_tip", "Scroll upwards"), "hwsales_scrollup" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_scrollup", "up.tif", "up_h.tif", "up_c.tif" );
 		EclRegisterButtonCallback ( "hwsales_scrollup", ScrollUpClick );
 
-		EclRegisterButton ( 412, 270, 15, 15, "v", "Scroll downwards", "hwsales_scrolldown" );
+		EclRegisterButton ( 412, 270, 15, 15, "v", UT("remote.hwsalesscreen.scroll_downwards_tip", "Scroll downwards"), "hwsales_scrolldown" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_scrolldown", "down.tif", "down_h.tif", "down_c.tif" );
 		EclRegisterButtonCallback ( "hwsales_scrolldown", ScrollDownClick );
 

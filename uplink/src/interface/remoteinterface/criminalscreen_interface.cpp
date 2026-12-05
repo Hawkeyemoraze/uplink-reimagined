@@ -23,6 +23,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/criminalscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 CriminalScreenInterface::CriminalScreenInterface ()
@@ -248,10 +249,10 @@ void CriminalScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "criminalscreen_subtitle" );
 		EclRegisterButtonCallbacks ( "criminalscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
 
-		EclRegisterButton ( 30, 130, 128, 160, "", "Shows the person's photograph", "criminal_photo" );
+		EclRegisterButton ( 30, 130, 128, 160, "", UT("remote.criminalscreen.shows_the_person_s_photograph_tip", "Shows the person's photograph"), "criminal_photo" );		// ReImagined (D1-bulk)
 		button_assignbitmap ( "criminal_photo", "photos/image0.tif" );
 
-        EclRegisterButton ( 180, 130, 210, 15, "Name", " ", "criminal_nametitle" );
+        EclRegisterButton ( 180, 130, 210, 15, UT("remote.criminalscreen.name", "Name"), " ", "criminal_nametitle" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "criminal_nametitle", button_draw, NULL, NULL, NULL );
 
         EclRegisterButton ( 190, 146, 190, 38, " ", " ", "criminal_name" );
@@ -262,7 +263,7 @@ void CriminalScreenInterface::Create ( ComputerScreen *newcs )
 
 		// History text box
 
-		EclRegisterButton ( 180, 200, 210, 15, "Criminal History", "", "criminal_historytitle" );
+		EclRegisterButton ( 180, 200, 210, 15, UT("remote.criminalscreen.criminal_history", "Criminal History"), "", "criminal_historytitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "criminal_historytitle", button_draw, NULL, NULL, NULL );
 
 		EclRegisterButton ( 180, 215, 210, 140, "", "", "criminal_history" );
@@ -270,23 +271,23 @@ void CriminalScreenInterface::Create ( ComputerScreen *newcs )
 
 		if ( game->GetInterface ()->GetRemoteInterface ()->security_level <= 2 ) {
 
-			EclRegisterButton ( 180, 354, 180, 16, "", "Enter new convictions here", "criminal_newconvictiontext" );
+			EclRegisterButton ( 180, 354, 180, 16, "", UT("remote.criminalscreen.enter_new_convictions_here_tip", "Enter new convictions here"), "criminal_newconvictiontext" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "criminal_newconvictiontext", HistoryDraw, NULL, NULL, button_highlight );
 
-			EclRegisterButton ( 360, 355, 30, 15, "Add", "Click to add this conviction", "criminal_newconvictionadd" );
+			EclRegisterButton ( 360, 355, 30, 15, UT("remote.criminalscreen.add", "Add"), UT("remote.criminalscreen.click_to_add_this_conviction_tip", "Click to add this conviction"), "criminal_newconvictionadd" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "criminal_newconvictionadd", AddConvictionClick );
 
 			// Control buttons
 
-			EclRegisterButton ( 30, 315, 128, 15, "Clear history", "Click here to clear this man's record", "criminal_clear" );
+			EclRegisterButton ( 30, 315, 128, 15, UT("remote.criminalscreen.clear_history", "Clear history"), UT("remote.criminalscreen.click_here_to_clear_this_tip", "Click here to clear this man's record"), "criminal_clear" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "criminal_clear", ClearClick );
 
-			EclRegisterButton ( 30, 335, 128, 15, "Authorise Arrest", "Click here to authorise this man's arrest", "criminal_arrest" );
+			EclRegisterButton ( 30, 335, 128, 15, UT("remote.criminalscreen.authorise_arrest", "Authorise Arrest"), UT("remote.criminalscreen.click_here_to_authorise_this_tip", "Click here to authorise this man's arrest"), "criminal_arrest" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "criminal_arrest", ArrestClick );
 
 		}
 
-		EclRegisterButton ( 30, 355, 128, 15, "Done", "Close this screen", "criminal_close" );
+		EclRegisterButton ( 30, 355, 128, 15, UT("remote.criminalscreen.done", "Done"), UT("remote.criminalscreen.close_this_screen_tip", "Close this screen"), "criminal_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "criminal_close", CloseClick );
 
         EclMakeButtonEditable ( "criminal_newconvictiontext" );

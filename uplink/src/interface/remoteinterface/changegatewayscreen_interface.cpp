@@ -31,6 +31,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/changegatewayscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -397,7 +398,7 @@ void ChangeGatewayScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "changegateway_subtitle" );
 		EclRegisterButtonCallbacks ( "changegateway_subtitle", DrawSubTitle, NULL, NULL, NULL );
 
-		EclRegisterButton ( 20, 120, 220, 15, "Gateway Name and Cost", " ", "changegateway_title" );
+		EclRegisterButton ( 20, 120, 220, 15, UT("remote.changegatewayscreen.gateway_name_and_cost", "Gateway Name and Cost"), " ", "changegateway_title" );		// ReImagined (D1-bulk)
 
 		// One button for each gateway
 
@@ -413,9 +414,9 @@ void ChangeGatewayScreenInterface::Create ( ComputerScreen *newcs )
 			UplinkSnprintf ( bname, sizeof ( bname ), "changegateway_title %d", i );
 
 			if ( gd )
-				EclRegisterButton ( 20, 140 + i * 20, 220, 15, gd->name, "View this gateway", bname );
+				EclRegisterButton ( 20, 140 + i * 20, 220, 15, gd->name, UT("remote.changegatewayscreen.view_this_gateway_tip", "View this gateway"), bname );		// ReImagined (D1-bulk)
 			else
-				EclRegisterButton ( 20, 140 + i * 20, 220, 15, "", "View this gateway", bname );
+				EclRegisterButton ( 20, 140 + i * 20, 220, 15, "", UT("remote.changegatewayscreen.view_this_gateway_tip", "View this gateway"), bname );		// ReImagined (D1-bulk)
 			
 			EclRegisterButtonCallbacks ( bname, GatewayButtonDraw, GatewayButtonClick, button_click, button_highlight );
 
@@ -449,10 +450,10 @@ void ChangeGatewayScreenInterface::Create ( ComputerScreen *newcs )
 
 		int lowY = 140 + numRows * 20;
 
-		EclRegisterButton ( 20, lowY + 10, 220, 15, "Upgrade", "Click to change your gateway for this one", "changegateway_buy" );
+		EclRegisterButton ( 20, lowY + 10, 220, 15, UT("remote.changegatewayscreen.upgrade", "Upgrade"), UT("remote.changegatewayscreen.click_to_change_your_gateway_tip", "Click to change your gateway for this one"), "changegateway_buy" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "changegateway_buy", BuyClick );
 
-		EclRegisterButton ( 20, lowY + 30, 220, 15, "Close", "Return to the main menu", "changegateway_close" );
+		EclRegisterButton ( 20, lowY + 30, 220, 15, UT("remote.changegatewayscreen.close", "Close"), UT("remote.changegatewayscreen.return_to_the_main_menu_tip", "Return to the main menu"), "changegateway_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "changegateway_close", CloseClick );
 
 
@@ -488,10 +489,10 @@ void ChangeGatewayScreenInterface::CreateAreYouSure ()
 
 	// Proceed and cancel
 
-	EclRegisterButton ( 130, 380, 100, 15, "Proceed", "Click to go ahead with the exchange", "changegateway_buy" );
+	EclRegisterButton ( 130, 380, 100, 15, UT("remote.changegatewayscreen.proceed", "Proceed"), UT("remote.changegatewayscreen.click_to_go_ahead_with_tip", "Click to go ahead with the exchange"), "changegateway_buy" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "changegateway_buy", BuyConfirmClick );
 
-	EclRegisterButton ( 300, 380, 100, 15, "Cancel", "Cancel the exchange", "changegateway_close" );
+	EclRegisterButton ( 300, 380, 100, 15, UT("remote.changegatewayscreen.cancel", "Cancel"), UT("remote.changegatewayscreen.cancel_the_exchange_tip", "Cancel the exchange"), "changegateway_close" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "changegateway_close", BuyCancelClick );
 
 	// Information

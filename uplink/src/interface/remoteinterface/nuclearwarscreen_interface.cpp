@@ -32,6 +32,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/nuclearwarscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -326,7 +327,7 @@ void NuclearWarScreenInterface::Create ( ComputerScreen *newcs )
 
         // Exit button
 
-        EclRegisterButton ( 540, 465, 100, 15, "Close", "How about a nice game of chess?", "nuclearwar_close" );
+        EclRegisterButton ( 540, 465, 100, 15, UT("remote.nuclearwarscreen.close", "Close"), UT("remote.nuclearwarscreen.how_about_a_nice_game_tip", "How about a nice game of chess?"), "nuclearwar_close" );
         EclRegisterButtonCallback ( "nuclearwar_close", CloseClick );
 
         // Bring some buttons forward

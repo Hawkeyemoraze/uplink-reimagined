@@ -33,6 +33,7 @@
 #include "world/company/news.h"
 #include "world/company/companyuplink.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 // === Initialise static variables ============================================
@@ -331,14 +332,14 @@ void NewsScreenInterface::Create ( ComputerScreen *newcs )
         int numRows = SY(260) / 40;
         int itemWidth = SX(390);
 
-		EclRegisterButton ( 20, 34, 104, 15, "Date", "This column shows the date the story was posted", "news_date" );
-		EclRegisterButton ( 125, 34, itemWidth - 105 + 15, 15, "Subject", "This column shows the subject of the story", "news_subject" );
+		EclRegisterButton ( 20, 34, 104, 15, UT("remote.newsscreen.date", "Date"), UT("remote.newsscreen.this_column_shows_the_date_tip", "This column shows the date the story was posted"), "news_date" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 125, 34, itemWidth - 105 + 15, 15, UT("remote.newsscreen.subject", "Subject"), UT("remote.newsscreen.this_column_shows_the_subject_tip", "This column shows the subject of the story"), "news_subject" );		// ReImagined (D1-bulk)
 
 		for ( int i = 0; i < numRows; ++i ) {
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "news_story %d", i );
-			EclRegisterButton ( 20, i * 40 + 50, itemWidth, 39, "", "Read this News story", name );
+			EclRegisterButton ( 20, i * 40 + 50, itemWidth, 39, "", UT("remote.newsscreen.read_this_news_story_tip", "Read this News story"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, DrawNewsButton, ClickNewsButton, MousedownNewsButton, HighlightNewsButton ); 
 						
 		}
@@ -346,7 +347,7 @@ void NewsScreenInterface::Create ( ComputerScreen *newcs )
 		create_stextbox ( 20, 50 + numRows * 40, itemWidth + 16, SY(105), "", "news_details" );
 		EclRegisterButtonCallbacks ( "news_details box", DrawDetails, NULL, NULL, NULL);
 
-		EclRegisterButton ( 20 + itemWidth + 16 - SX(70), 51 + numRows * 40 + SY(105), SX(70), 15, "Exit News", "Close the News screen and return to the main menu", "news_exit" );
+		EclRegisterButton ( 20 + itemWidth + 16 - SX(70), 51 + numRows * 40 + SY(105), SX(70), 15, UT("remote.newsscreen.exit_news", "Exit News"), UT("remote.newsscreen.close_the_news_screen_and_tip", "Close the News screen and return to the main menu"), "news_exit" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "news_exit", ExitClick );
 
     	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );

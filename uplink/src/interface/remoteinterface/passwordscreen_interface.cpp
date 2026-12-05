@@ -34,6 +34,7 @@
 #include "world/computer/computerscreen/passwordscreen.h"
 
 #include "reimagined/routes/routes_game.h"   // ReImagined: A4
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -189,7 +190,7 @@ void PasswordScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 168, 185, 220, 110, "", "", "passwordscreen_message" );
 		button_assignbitmap ( "passwordscreen_message", "passwordscreen.tif" );
 
-		EclRegisterButton ( 206, 251, 145, 14, "", "Target this password box", "passwordscreen_password" );
+		EclRegisterButton ( 206, 251, 145, 14, "", UT("remote.passwordscreen.target_this_password_box_tip", "Target this password box"), "passwordscreen_password" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "passwordscreen_password", CodeButtonDraw, PasswordClick, button_click, button_highlight );
 		
 		EclMakeButtonEditable ( "passwordscreen_password" );
@@ -200,10 +201,10 @@ void PasswordScreenInterface::Create ( ComputerScreen *newcs )
 
 		if ( btree ) {
 
-			EclRegisterButton ( 200, 310, 250, 15, "Known Access Codes", "", "passwordscreen_codestitle" );
+			EclRegisterButton ( 200, 310, 250, 15, UT("remote.passwordscreen.known_access_codes", "Known Access Codes"), "", "passwordscreen_codestitle" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "passwordscreen_codestitle", textbutton_draw, NULL, NULL, NULL );
 
-			EclRegisterButton ( 200, 330, 250, 15, btree->data, "Use this code", "passwordscreen_codes" );
+			EclRegisterButton ( 200, 330, 250, 15, btree->data, UT("remote.passwordscreen.use_this_code_tip", "Use this code"), "passwordscreen_codes" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "passwordscreen_codes", textbutton_draw, AccessCodeClick, button_click, button_highlight );
 
 		}
@@ -212,7 +213,7 @@ void PasswordScreenInterface::Create ( ComputerScreen *newcs )
 
 #ifdef CHEATMODES_ENABLED
 		// Create a symbol for quick entry into this screen
-		EclRegisterButton ( 3, 20, 30, 15, "#", "Click here to bypass this screen (DEBUG MODE ONLY)", "passwordscreen_bypass" );
+		EclRegisterButton ( 3, 20, 30, 15, "#", UT("remote.passwordscreen.click_here_to_bypass_this_tip", "Click here to bypass this screen (DEBUG MODE ONLY)"), "passwordscreen_bypass" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "passwordscreen_bypass", textbutton_draw, BypassClick, button_click, button_highlight );
 #endif						
 		

@@ -35,6 +35,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/linksscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -400,13 +401,13 @@ static void UpdateTooltip ( Button *button, VLocation *vl )
 {
 
 	if ( vl->colored )
-		button->SetTooltip ( "Toggle the visibility of this link on the map" );
+		button->SetTooltip ( UT("remote.linksscreen.toggle_the_visibility_of_this", "Toggle the visibility of this link on the map") );
 
 	else if ( vl->displayed )
-		button->SetTooltip ( "Toggle the color of this link on the map" );
+		button->SetTooltip ( UT("remote.linksscreen.toggle_the_color_of_this", "Toggle the color of this link on the map") );
 
 	else
-		button->SetTooltip ( "Toggle the visibility and the color of this link on the map" );
+		button->SetTooltip ( UT("remote.linksscreen.toggle_the_visibility_and_the", "Toggle the visibility and the color of this link on the map") );
 
 }
 
@@ -719,7 +720,7 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %d", li );
-			EclRegisterButton ( 30, 145 + li * 15, SY(375), 14, "", "Connect to this computer", name );
+			EclRegisterButton ( 30, 145 + li * 15, SY(375), 14, "", UT("remote.linksscreen.connect_to_this_computer_tip", "Connect to this computer"), name );
 			EclRegisterButtonCallbacks ( name, LinkDraw, LinkClick, LinkMouseDown, LinkMouseMove );
 
 			if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PLAYERLINKS ) {
@@ -727,7 +728,7 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 				// Give the player the option to delete any link
 
 				UplinkSnprintf ( name, sizeof ( name ), "linksscreen_deletelink %d", li );
-				EclRegisterButton ( 15, 145 + li * 15, 13, 13, "", "Delete this link", name );
+				EclRegisterButton ( 15, 145 + li * 15, 13, 13, "", UT("remote.linksscreen.delete_this_link_tip", "Delete this link"), name );
 				button_assignbitmaps ( name, iclose_tif, iclose_h_tif, iclose_c_tif );
 				EclRegisterButtonCallbacks ( name, DeleteLinkDraw, DeleteLinkClick, button_click, button_highlight );
 
@@ -744,7 +745,7 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 				// Give the player the option to add this link to his collection
 
 				UplinkSnprintf ( name, sizeof ( name ), "linksscreen_addlink %d", li );
-				EclRegisterButton ( 15, 145 + li * 15, 13, 13, "", "Store this link", name );
+				EclRegisterButton ( 15, 145 + li * 15, 13, 13, "", UT("remote.linksscreen.store_this_link_tip", "Store this link"), name );
 				button_assignbitmaps ( name, iadd_tif, iadd_h_tif, iadd_c_tif );
 				EclRegisterButtonCallbacks ( name, AddLinkDraw, AddLinkClick, button_click, button_highlight );
 
@@ -814,13 +815,13 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 
 			// Create the filter buttons
 
-			EclRegisterButton ( 15, 150 + NumLinksOnScreen() * 15, 135, 15, "Filter", "Click here to apply the filter", "linksscreen_filter" );
+			EclRegisterButton ( 15, 150 + NumLinksOnScreen() * 15, 135, 15, UT("remote.linksscreen.filter", "Filter"), UT("remote.linksscreen.click_here_to_apply_the_tip", "Click here to apply the filter"), "linksscreen_filter" );
 			EclRegisterButtonCallback ( "linksscreen_filter", FilterClick );
 			
 			int width = (65 + SY(375)) - 155;
             if ( GetComputerScreen ()->nextpage != -1 ) width -= 50;
 
-            EclRegisterButton ( 155, 150 + NumLinksOnScreen() * 15, width, 15, "", "Enter filter pattern here", "linksscreen_filtertext" );
+            EclRegisterButton ( 155, 150 + NumLinksOnScreen() * 15, width, 15, "", UT("remote.linksscreen.enter_filter_pattern_here_tip", "Enter filter pattern here"), "linksscreen_filtertext" );
 			EclRegisterButtonCallbacks ( "linksscreen_filtertext", FilterDraw, NULL, button_click, button_highlight );
 			EclMakeButtonEditable ( "linksscreen_filtertext" );
 
@@ -831,7 +832,7 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 		if ( GetComputerScreen ()->nextpage != -1 ) {
 
             int width = (65 + SY(375)) - 205;
-            EclRegisterButton ( 160 + width, 150 + NumLinksOnScreen() * 15, 45, 15, "Close", "Close this screen", "linksscreen_close" );
+            EclRegisterButton ( 160 + width, 150 + NumLinksOnScreen() * 15, 45, 15, UT("remote.linksscreen.close", "Close"), UT("remote.linksscreen.close_this_screen_tip", "Close this screen"), "linksscreen_close" );
 			EclRegisterButtonCallback ( "linksscreen_close", CloseClick );
 
 		}
@@ -844,8 +845,8 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 
 			int xpos = 15;
 			int width = 150 - xpos;
-			EclRegisterButton ( xpos, 125, width, 15, "IP Address", "Shows the IP address of the location", "linksscreen_iptitle" );
-			EclRegisterButton ( 155, 125, (48 + SY(375)) - 155, 15, "Location name", "Shows the computer name at that location", "linksscreen_comptitle" );
+			EclRegisterButton ( xpos, 125, width, 15, UT("remote.linksscreen.ip_address", "IP Address"), UT("remote.linksscreen.shows_the_ip_address_of_tip", "Shows the IP address of the location"), "linksscreen_iptitle" );
+			EclRegisterButton ( 155, 125, (48 + SY(375)) - 155, 15, UT("remote.linksscreen.location_name", "Location name"), UT("remote.linksscreen.shows_the_computer_name_at_tip", "Shows the computer name at that location"), "linksscreen_comptitle" );
 
 		}
 

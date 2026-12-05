@@ -24,6 +24,7 @@
 #include "interface/remoteinterface/cypherscreen_interface.h"
 #include "interface/taskmanager/taskmanager.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -258,13 +259,13 @@ void CypherScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 50, 130, 380, 250, " ", " ", "cypherscreen_cypher" );
 		EclRegisterButtonCallbacks ( "cypherscreen_cypher", DrawCypher, ClickCypher, button_click, button_highlight );
 
-		EclRegisterButton ( 350, 380, 80, 15, "Proceed", "Click here when done", "cypherscreen_proceed" );
+		EclRegisterButton ( 350, 380, 80, 15, UT("remote.cypherscreen.proceed", "Proceed"), UT("remote.cypherscreen.click_here_when_done_tip", "Click here when done"), "cypherscreen_proceed" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "cypherscreen_proceed", "proceed.tif", "proceed_h.tif", "proceed_c.tif" );
 		EclRegisterButtonCallback ( "cypherscreen_proceed", ProceedClick );
 		
 #ifdef CHEATMODES_ENABLED
 		// Create a symbol for quick entry into this screen
-		EclRegisterButton ( 3, 20, 30, 15, "#", "Click here to bypass this screen (DEBUG MODE ONLY)", "cypherscreen_bypass" );
+		EclRegisterButton ( 3, 20, 30, 15, "#", UT("remote.cypherscreen.click_here_to_bypass_this_tip", "Click here to bypass this screen (DEBUG MODE ONLY)"), "cypherscreen_bypass" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "cypherscreen_bypass", textbutton_draw, BypassClick, button_click, button_highlight );
 #endif						
 

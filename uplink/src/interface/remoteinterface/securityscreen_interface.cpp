@@ -23,6 +23,7 @@
 #include "world/computer/securitysystem.h"
 #include "world/computer/computerscreen/genericscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 time_t SecurityScreenInterface::lastupdate = 0;
@@ -135,7 +136,7 @@ void SecurityScreenInterface::Create ( ComputerScreen *newcs )
 
 		if ( comp->security.NumSystems () == 0 ) {
 
-			EclRegisterButton ( 200, 100, 200, 20, "No security systems installed", "", "securityscreen_none" );
+			EclRegisterButton ( 200, 100, 200, 20, UT("remote.securityscreen.no_security_systems_installed", "No security systems installed"), "", "securityscreen_none" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "securityscreen_none", textbutton_draw, NULL, NULL, NULL );
 
 		}
@@ -158,9 +159,9 @@ void SecurityScreenInterface::Create ( ComputerScreen *newcs )
 					char leveltext [8];
 					UplinkSnprintf ( leveltext, sizeof ( leveltext ), "level %d", ss->level );
 
-					EclRegisterButton ( 50, 140 + i * 40, 150, 25, ss->GetName (), "Click here to toggle its status", title );
-					EclRegisterButton ( 200, 140 + i * 40, 100, 25, leveltext, "Click here to toggle its status", level );
-					EclRegisterButton ( 300, 140 + i * 40, 100, 25, "", "Click here to toggle its status", status );
+					EclRegisterButton ( 50, 140 + i * 40, 150, 25, ss->GetName (), UT("remote.securityscreen.click_here_to_toggle_its_tip", "Click here to toggle its status"), title );		// ReImagined (D1-bulk)
+					EclRegisterButton ( 200, 140 + i * 40, 100, 25, leveltext, UT("remote.securityscreen.click_here_to_toggle_its_tip", "Click here to toggle its status"), level );		// ReImagined (D1-bulk)
+					EclRegisterButton ( 300, 140 + i * 40, 100, 25, "", UT("remote.securityscreen.click_here_to_toggle_its_tip", "Click here to toggle its status"), status );		// ReImagined (D1-bulk)
 					
 					EclRegisterButtonCallbacks ( title, SystemTitleDraw, StatusClick, button_click, button_highlight );
 					EclRegisterButtonCallbacks ( level, SystemTitleDraw, StatusClick, button_click, button_highlight );
@@ -174,7 +175,7 @@ void SecurityScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Create the close button
 
-		EclRegisterButton ( 320, 370, 80, 20, "Close", "Close the security screen", "securityscreen_close" );
+		EclRegisterButton ( 320, 370, 80, 20, UT("remote.securityscreen.close", "Close"), UT("remote.securityscreen.close_the_security_screen_tip", "Close the security screen"), "securityscreen_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "securityscreen_close", CloseClick );
 
 	}
