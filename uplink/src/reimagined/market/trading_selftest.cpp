@@ -101,8 +101,8 @@ bool RiTradingSelfTest ( std::string &report )
     if ( ok && ( RiTradeCoverShort ( trading.GetShort ( 0 )->id ) != RI_TRADE_OK || trading.NumShorts () != 0 ) ) FAIL ( "covering a short failed" );
     if ( ok && ( RiTradeAddShareOrder ( first, RI_ORDER_BUY, 5, market.Find ( first )->price * 0.95 ) != RI_TRADE_OK || trading.NumOrders () != 1 ) ) FAIL ( "adding a standing order failed" );
     if ( ok && !trading.RemoveOrder ( trading.GetOrder ( 0 )->id ) ) FAIL ( "cancelling a standing order failed" );
-    if ( ok && ( RiTradeShares ( RI_TRADE_INDEX, 3 ) != RI_TRADE_OK || RiTradeSharesOwned ( RI_TRADE_INDEX ) != 3 || trading.LotShares ( RI_TRADE_INDEX ) != 3 ) ) FAIL ( "buying UPLX failed" );
-    if ( ok && ( RiTradeShares ( RI_TRADE_INDEX, -3 ) != RI_TRADE_OK || RiTradeSharesOwned ( RI_TRADE_INDEX ) != 0 || trading.LotShares ( RI_TRADE_INDEX ) != 0 ) ) FAIL ( "closing UPLX failed" );
+    if ( ok && ( RiTradeOptionRoom ( RI_TRADE_INDEX ) < 1 || RiTradeBuyOption ( RI_TRADE_INDEX, RI_TRADE_CALL, 2, 0, 1, &cost ) != RI_TRADE_OK || trading.NumOptions () != 1 ) ) FAIL ( "buying a UPLX option failed" );
+    if ( ok && ( RiTradeCloseOption ( trading.GetOption ( 0 )->id ) != RI_TRADE_OK || trading.NumOptions () != 0 ) ) FAIL ( "closing a UPLX option failed" );
 
     // FCC access, fabrication and NPC inflation. The server itself is lazy-created
     // by the normal connection flow; this test does not permanently alter the world.

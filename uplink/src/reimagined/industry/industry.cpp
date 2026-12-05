@@ -682,16 +682,19 @@ bool RiIndustrySelfTest ( std::string &report )
         if ( !Find ( g_company [c].c_str () ) ) { snprintf ( buf, sizeof ( buf ), "company %s: unknown industry \"%s\"\n", c.c_str (), g_company [c].c_str () ); report += buf; ok = false; }
         if ( !game->GetWorld ()->GetCompany ( (char *) c.c_str () ) ) { snprintf ( buf, sizeof ( buf ), "company %s: not in this world\n", c.c_str () ); report += buf; ok = false; }
     }
-    // A scandal builds all its stages: the first is posted now, the rest wait.
-    for ( size_t i = 0; i < g_companyOrder.size (); ++i ) {
+    // A multi-stage scandal posts its first stage now and leaves the rest queued.
+    // Some valid scandal templates have only one stage, so try another company
+    // instead of letting the random template choice make this self test flaky.
+    bool queued = false;
+    for ( size_t i = 0; i < g_companyOrder.size () && !queued; ++i ) {
         if ( !game->GetWorld ()->GetCompany ( (char *) g_companyOrder [i].c_str () ) || CompanyArcRunning ( g_companyOrder [i] ) ) continue;
         size_t before = g_pending.size ();
-        if ( !RiIndustryForceScandal ( g_companyOrder [i].c_str () ) || g_pending.size () <= before ) {
-            snprintf ( buf, sizeof ( buf ), "scandal for %s did not queue its later stages\n", g_companyOrder [i].c_str () ); report += buf; ok = false;
+        if ( RiIndustryForceScandal ( g_companyOrder [i].c_str () ) && g_pending.size () > before ) {
+            snprintf ( buf, sizeof ( buf ), "scandal for %s: %d stages waiting. ", g_companyOrder [i].c_str (), (int) ( g_pending.size () - before ) ); report += buf;
+            queued = true;
         }
-        else { snprintf ( buf, sizeof ( buf ), "scandal for %s: %d stages waiting. ", g_companyOrder [i].c_str (), (int) ( g_pending.size () - before ) ); report += buf; }
-        break;
     }
+    if ( !queued ) { report += "no multi-stage scandal queued its later stages\n"; ok = false; }
     if ( g_common.scandals.empty () || g_common.aftermath.empty () ) { report += "no common scandals or aftermath\n"; ok = false; }
     snprintf ( buf, sizeof ( buf ), "%d industries, %d companies with one\n", (int) g_industries.size (), (int) g_company.size () );
     report += buf;
