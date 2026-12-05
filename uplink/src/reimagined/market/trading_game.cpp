@@ -268,7 +268,13 @@ int RiTradeMaxSharesAffordable ( const char *company )
     RiMktCompany *c = player ? RiMarketGet ().Find ( company ) : NULL;
     if ( !c || c->price <= 0 ) return 0;
     int qty = (int) ( player->GetBalance () / ( c->price * ( 1.0 + RiTradingGet ().tuning.brokerFee ) ) );
-    while ( qty > 0 && qty * RiTradeShareFill ( company, qty ) + RiTradeShareFee ( company, qty ) > player->GetBalance () ) --qty;
+    while ( qty > 0 ) {
+        int price = (int) floor ( RiTradeShareFill ( company, qty ) + 0.5 );
+        if ( price < 1 ) return 0;
+        int fee = RiTradeShareFee ( company, qty );
+        if ( qty <= 2000000000 / price && qty * price + fee <= player->GetBalance () ) break;
+        --qty;
+    }
     return qty;
 }
 
