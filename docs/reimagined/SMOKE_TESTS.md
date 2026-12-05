@@ -129,6 +129,28 @@ RI_REGISTER_DEMO ( kScript );
 the screen opened: expose a small function from your screen's `.cpp` that selects a page (see
 `RiMarketMonitorDemoPage`). Names are lower case letters, digits, `-` and `_`.
 
+## Scripted playtests on Windows (one command)
+
+`tools\playtest.bat` is the whole loop on a Windows PC: it fetches the latest main build into the play folder
+(`tools\update\update.ps1`), plays a suite of the smoke modes above in the real `uplink.exe` (new agent, tutorial and
+opening, missions, trading and market demos, ransomware desk, hardware buy, economy, save / log out / load), then
+writes `report.html`, `report.md` and `results.json` with every screenshot as PNG into
+`<play folder>\playtest-results\<timestamp>\`, and opens the report. Each mode gets its own throwaway profile
+(`UPLINK_USER_DIR`), so your own saves in `%APPDATA%\UplinkReImagined` are never touched. A mode fails on a non-zero exit
+code; it is flagged WARN if its `debug.log` holds `CHECK FAILED`, an assert, an exception or an ERROR line. Exit code 0
+means everything passed.
+
+```
+tools\playtest.bat                           # standard suite
+tools\playtest.bat -Suite quick              # menu, saveload, tutorial, opening
+tools\playtest.bat -Suite full               # every mode
+tools\playtest.bat -Modes demo,ransom -Demo trade,portfolio -SkipUpdate
+tools\playtest.bat -Seed 101                 # reproduce a world
+```
+
+New play sessions are added as smoke modes or demo scripts (see *Extending* and *Demo mode*); put the mode name in a
+suite in `tools/playtest/playtest.ps1` to include it.
+
 ## Seed sweeps
 
 `UPLINK_SEED=<n>` (smoke harness only) seeds the random number generator just before the
