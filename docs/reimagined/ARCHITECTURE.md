@@ -19,7 +19,7 @@ code, fixed-size `char[]` buffers everywhere).
 | `contrib/` | Third-party code. Only `tcp4u.331`, `irclib`, `unrar/sha1.cpp` are still compiled; the rest (old SDL, gltt, FreeType 1, libtiff 3.7…) is legacy, replaced by vcpkg. |
 | `uplink/bin/` | Dev CD runtime: the `.dat` data archives (+ old 32-bit DLLs, unused now). |
 | `Installer/` | NSIS installer scripts and a second copy of the data. |
-| `tools/language/` | `translate.pl` and `strings.txt` (string extraction, see §6). |
+| `tools/language/` | `translate.pl` and `strings.txt` (string extraction, see `LOCALIZATION.md`). |
 | `tools/` | Installer scripts, encrypt tool, slashsort (legacy). |
 | `other/` | Game bibles 1 to 4, `revelation.doc` (plot breakdown by Act/Scene). Read these before touching the story. |
 | `docs/` | Original Dev CD HTML docs. `docs/reimagined/` holds the new docs. |
@@ -246,39 +246,12 @@ effects volume at all. A9 adds both.
 
 ---
 
-## 6. Feature → code map (where each brief item lands)
+## 6. Feature to code map
 
-| Feature | Primary files | Also touches |
-|---|---|---|
-| **A1** UI scaling | `lib/gucci/gucci_sdl.cpp` (logical size, HiDPI, FBO/viewport), `lib/gucci/gucci.cpp` (glyph scaling), `lib/gucci/image.cpp`, `app/opengl.cpp` (mouse mapping) | Every direct `glScissor/glLineWidth/glReadPixels/glDrawPixels` site in §5.2 |
-| **A2** Copy/paste, text editing | `app/opengl.cpp` (`keyboard`, `textbutton_keypress`), `lib/gucci/gucci_sdl.cpp` (Ctrl/arrow keys, clipboard), `lib/eclipse` (caret, selection state) | `app/opengl_interface.cpp` (text box drawing) |
-| **A3** Save slots | `app/app.cpp` (Save/Load/paths), `mainmenu/login_interface.cpp`, `game/game.cpp`, `mainmenu/disavowed_interface.cpp`/`obituary` (permadeath) | `options/options.cpp` |
-| **A4** Routes and passwords | `world/connection.cpp`, `world/agent.cpp` (`codes`, `links`), `interface/localinterface/worldmap/` | Save format (new fields) |
-| **A5** Notepad, mission tracker | new local screen in `interface/localinterface/`, `localinterface.h` (`SCREEN_*`), `hud_interface.cpp` | `world/player.cpp` (save notes) |
-| **A6** Legibility | `hud_interface.cpp` (clock/date), `status_interface.cpp`, `finance_interface.cpp` | strings |
-| **A7** Task manager v2 | `lib/vanbakel`, `interface/taskmanager/taskmanager.cpp`, `uplinktask.cpp` | `data.cpp` HARDWARE table, `hw_interface.cpp` |
-| **A8** Window behaviour | `lib/eclipse` (hit-testing, z-order), `localinterface*.cpp` | `remoteinterfacescreen.cpp` |
-| **A9** Music controls | `lib/soundgarden/*`, `uplink.cpp` (`Init_Music`), new options screen in `mainmenu/` | `options/options.cpp` |
-| **A10** Achievements, stats | `world/generator/plotgenerator.cpp` (`specialmissionscompleted`), `world/rating.cpp`, new screen | profile-wide stats file (outside the save) |
-| **A11** Dead-weight software | `interface/taskmanager/{dictionaryhacker,firewalldisable,proxydisable}.cpp`, `world/computer/security*.cpp` | `data.cpp` SOFTWARE table |
-| **A12** Map | `interface/localinterface/worldmap/*` | `data.cpp` gateway locations, `world.dat` |
-| **B1** New server types | `world/generator/worldgenerator.cpp`, `world/computer/*`, new `remoteinterface/*screen_interface.cpp` + `SCREEN_*` | `serialise.h` OIDs, `data.h` fixed IPs |
-| **B2** Security v2 minigames | `world/computer/securitysystem.*`, new remote screens, `computerscreen/` | OIDs, save format |
-| **B3** Story, second branch, NG+ | `world/generator/plotgenerator.cpp`, `game/scriptlibrary.cpp`, `world/scheduler/runplotsceneevent.cpp` | `missiongenerator.cpp`, news |
-| **B4** Random events | `world/scheduler/*` (new events), `newsgenerator.cpp`, `world/message.cpp` | OIDs |
-| **B5** Reactive world | `consequencegenerator.cpp`, `newsgenerator.cpp`, `world/company/company.cpp` (stock, bankruptcy) | `missiongenerator.cpp` |
-| **B6** Mission twists | `world/generator/missiongenerator.cpp`, `world/company/mission.*` | `data.h` mission tables |
-| **B7** Easter eggs | `worldgenerator.cpp`, `remoteinterface/protovisionscreen_interface.cpp`-style screens | |
-| **B8** DNS mechanics | new tool in `interface/taskmanager/`, `worldgenerator.cpp` (DNS servers), `missiongenerator.cpp` | GCD screens (`criminalscreen`, `recordscreen`) |
-| **C1** Defensive gameplay | `world/scheduler/*`, `consequencegenerator.cpp`, `world/computer/gateway.cpp`, new local screen | `data.cpp` hardware, B4/B5 |
-| **C3** Modern toolset | `interface/taskmanager/*` (new tools), `world/connection.cpp` (MITM), `sendmail_interface.cpp` (phishing), `phonedialler.cpp` | `data.cpp` SOFTWARE/HARDWARE |
-| **C3-AI** Script Daemon | new subsystem: chat panel (local screen), command executor driving `TaskManager`, `Connection` | hooks into news/plot events |
-| **C5** One-off puzzle hacks | new remote screens, `plotgenerator.cpp` | |
-| **C6** Difficulty, tutorial | `data.h/.cpp` (multipliers), `interface/taskmanager/tutorial.cpp`, `mainmenu/` (new game options) | trace (`connection.cpp`), payments (`missiongenerator.cpp`) |
-| **D1** Localization | string table loader (new), every UI/generator file, `lib/gucci/gucci.cpp` (UTF-8 text) | buffer sizes, string-as-key sites |
-| **D2** Mod loader | `bungle`/`RsArchiveFileOpen` (mount `mods/`), new data loaders replacing parts of `worldgenerator.cpp`, `data.cpp`, `missiongenerator.cpp`, `langenerator.cpp` | Everything content-related |
-| **D3** Hi-res map | `worldmap/*`, `graphics.dat`/`world.dat` override | A12, A1 |
-| **D4** Modern audio | `lib/soundgarden/*` | A9 |
+The original per-feature planning table (A1-D4 to primary files) is superseded by the hotspot table below
+and by `WORK_ORDER.md` (which tasks own which files). For a built feature, read its own doc in
+`docs/reimagined/` (e.g. `HARDWARE.md`, `MARKET.md`, `DEFENSE.md`); each lists its code under
+`uplink/src/reimagined/`.
 
 ---
 
@@ -305,13 +278,5 @@ the "foundation" tasks below exist to defuse them first.
 | `options/options.cpp` | Option defaults | A1, A3, A9, C6, D1 | Append-only; one line per option |
 | Every UI string | Text literals everywhere | D1 vs. everything | Do D1's *mechanism* early, then require new code to use it; bulk extraction in a quiet window |
 
-Rules of thumb for parallel threads:
-1. New code goes in **new files** wherever possible (new screen = new
-   `*_interface.cpp`; new tool = new `taskmanager/*.cpp`); hotspot edits stay to a
-   few registration lines.
-2. Use the **reserved id ranges** (OIDs, `SCREEN_*`, event types) from F0-3.
-3. New saved data goes in the **extension chunk**, never in the middle of an
-   existing `Save()`.
-4. New player-visible strings go through the D1 string function from the day it
-   exists.
-5. Mark every edit of an original file with a `ReImagined:` comment.
+Rules of thumb: put new code in new files, keep hotspot edits to a few registration lines, and follow the
+conventions in `CLAUDE.md` and the working agreements in `WORK_ORDER.md`.

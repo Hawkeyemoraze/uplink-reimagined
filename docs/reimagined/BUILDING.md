@@ -122,55 +122,12 @@ tools/ci/smoke-linux.sh build/linux/bin build/smoke menu saveload   # run smoke 
 Without `--build` it only installs packages; then `cmake --preset linux && cmake --build --preset linux`.
 Smoke modes are listed in `SMOKE_TESTS.md`. Use `SEEDS`/`UPLINK_SEED` to reproduce world-specific crashes.
 
-## What has been verified, and what hasn't
+## Notes
 
-Verified in the prep thread (Ubuntu 24.04, GCC 13, x64):
-- the full game and all libraries compile and link with this CMake setup;
-- the game boots, renders the intro and registration screens (text via FTGL,
-  TIFF images), mouse clicks and keyboard typing (including Backspace and Shift)
-  work through the SDL2 layer;
-- the original MikMod `.uni` soundtrack is decoded and mixed via libmikmod;
-- every Windows-only source file passes a MinGW-w64 x64 syntax check, except the
-  two that use MSVC-only `__try/__except` (`uplink.cpp`, `ExceptionHandler.cpp`),
-  which MSVC handles.
-
-**Not yet verified:** an actual MSVC build on Windows 11. The first Windows build
-is the first task in `WORK_ORDER.md`. Expect a handful of small MSVC-specific
-fixes; please paste any errors into the project thread.
-
-Known 64-bit risk to check early: save files are written with raw `fwrite` of
-C types. Windows x64 keeps `int` and `long` at 32 bits, so saves should be
-compatible, but create an agent, save, quit and reload once to confirm.
-
----
-
-# Putting the tree in a private GitHub repository
-
-The license forbids distributing the source (see `LICENSE_SUMMARY.md`), so the
-repo **must be private**, and you should not add collaborators.
-
-1. Go to <https://github.com/new>.
-   - Repository name: `uplink-reimagined` (any name works)
-   - Visibility: **Private**
-   - Leave *Add a README*, *.gitignore* and *license* **unticked** (the tree has its own).
-   - Click **Create repository**.
-2. In PowerShell, inside the unzipped tree:
-   ```powershell
-   cd "C:\Documents\Uplink Project\uplink-reimagined"
-   git init -b main
-   git config core.autocrlf false        # keep the Dev CD's original line endings
-   git add .
-   git commit -m "Import Uplink Dev CD source (v10.0) with modern CMake/SDL2 build"
-   git remote add origin https://github.com/YOUR-USERNAME/uplink-reimagined.git
-   git push -u origin main
-   ```
-   The push is about 250 MB; the largest file (`world.dat`) is 14 MB, well under
-   GitHub's 100 MB per-file limit, so Git LFS isn't needed.
-3. Check it on GitHub: the repo page should show a **Private** badge. Under
-   *Settings → General* leave visibility private, and don't enable GitHub Pages.
-   (Forks of a private repo stay private, but don't fork it to other accounts.)
-4. So later project threads can work on the code, attach the repo to the Claude
-   project in the project settings (Resources section).
+- Windows x64 (MSVC) and Linux (GCC) both build in CI; see `SMOKE_TESTS.md` for the smoke modes.
+- Save files use raw `fwrite` of C types. `int`/`long` are 32 bits on Windows x64, so saves stay compatible.
+- The source license forbids distribution: keep the GitHub repo **private**, add no collaborators, and don't
+  fork it to other accounts (`LICENSE_SUMMARY.md`). Use `core.autocrlf false` to keep the original line endings.
 
 ## Playing without rebuilding (prebuilt updates)
 
