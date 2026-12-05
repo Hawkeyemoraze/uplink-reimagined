@@ -30,6 +30,7 @@
 #include "reimagined/c8/dirtymoney.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/events/worldevents.h"
+#include "reimagined/economy/econ_game.h"       // ReImagined (Batch 4): economy pacing
 
 static int g_events [RI_MEV_COUNT];
 
@@ -137,6 +138,7 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
     Line ( lines, "market pacing: %d month(s), %d listed companies, %d destroyed system(s) a month, start %s",
            months, market.NumCompanies (), hacks, world->date.GetLongString () );
 
+    RiEconPacingBegin ( lines );        // ReImagined (Batch 4): sinks, fronts and the fixer
     int totalNews = 0, totalMails = 0, totalAdmin = 0, totalLiquidated = 0, worstDay = 0;
     double indexStart = market.Index ();
     unsigned int pick = 12345;
@@ -182,6 +184,7 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
                 }
             }
             RiWorldEventsDaily ();
+            RiEconPacingDay ( ( month - 1 ) * 30 + day );      // ReImagined (Batch 4)
             if ( hacks > 0 && !targets.empty () ) {
                 // spread the month's attacks over its days
                 int due = ( hacks * ( day + 1 ) ) / 30 - ( hacks * day ) / 30;
@@ -272,6 +275,8 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
         if ( plays >= 6 && mailsFromRegulator == 0 ) { error = "the regulator never noticed blatant insider trading"; return false; }
         if ( plays >= 6 && gross <= 0 )              { error = "betting on your own hack lost money"; return false; }
     }
+
+    if ( !RiEconPacingReport ( lines, error ) ) return false;      // ReImagined (Batch 4)
 
     // Sanity limits. Deliberately wide: they catch a dead or a runaway world, not taste.
     char b [200];

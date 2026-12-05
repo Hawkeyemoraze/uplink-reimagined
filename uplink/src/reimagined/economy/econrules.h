@@ -158,6 +158,7 @@ struct RiEconTuning
     // balance (pacing smoke)
     int    pacingMidIncome;             // a mid-game player's weekly contract income
     int    pacingMidPower;              // ... and their weekly power bill (HARDWARE.md, ZION at quarter load)
+    int    pacingRichIncome;            // a late-game player's weekly income
 
     std::vector<std::string> warnings;
 

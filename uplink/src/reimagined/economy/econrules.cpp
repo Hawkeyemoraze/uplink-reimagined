@@ -91,6 +91,7 @@ void RiEconTuningDefaults ( RiEconTuning &t )
 
     t.pacingMidIncome = 12000;
     t.pacingMidPower = 424;
+    t.pacingRichIncome = 50000;
 
     t.warnings.clear ();
 }
@@ -352,6 +353,7 @@ void RiEconTuningMerge ( RiEconTuning &t, const RiJson &root, const std::string 
     if ( const RiJson *p = root.Get ( "pacing" ) ) {
         t.pacingMidIncome = (int) Num ( *p, "mid_weekly_income", t.pacingMidIncome );
         t.pacingMidPower  = (int) Num ( *p, "mid_weekly_power", t.pacingMidPower );
+        t.pacingRichIncome = (int) Num ( *p, "rich_weekly_income", t.pacingRichIncome );
     }
 }
 

@@ -23,7 +23,7 @@ RiTradeTuning::RiTradeTuning ()
     for ( int i = 0; i < RI_TRADE_NUM_EXPIRIES; ++i ) expiryDays [i] = expiries [i];
 }
 
-RiTrading::RiTrading ()
+RiTrading::RiTrading () : riskFn ( NULL )
 {
     Reset ();
 }
@@ -430,7 +430,8 @@ void RiTrading::Review ( RiMarket &market, int64_t hour, double knob, std::vecto
         cases.erase ( cases.begin () + i );
 
         const RiMktCompany *c = market.Find ( v.file.company.c_str () );
-        double chance = FlagChance ( v.file.taint, v.file.profit, c ? c->heat : 0.0, knob );
+        double risk = riskFn ? riskFn ( v.file.company.c_str () ) : 1.0;      // ReImagined (Batch 4): front companies
+        double chance = FlagChance ( v.file.taint, v.file.profit, c ? c->heat : 0.0, knob * ( risk > 0 ? risk : 1.0 ) );
         v.flagged = market.RandUnit () < chance;
 
         if ( v.flagged ) {

@@ -21,6 +21,7 @@
 struct RiEconBillState
 {
     int     plan, uplinks;          // current service (indexes into the tuning tables)
+    int     weekPlan, weekUplinks;  // the most held since the last bill (what the next bill charges)
     int64_t nextBillHour;           // when the next weekly bill is posted (game hours), 0 = not scheduled yet
     int     billAmount;             // bill in the post, 0 = none
     int64_t billDueHour;            // when it is collected
@@ -29,7 +30,7 @@ struct RiEconBillState
     int64_t paidTotal;
 
     RiEconBillState () { Clear (); }
-    void Clear () { plan = 0; uplinks = 0; nextBillHour = 0; billAmount = 0; billDueHour = 0; lastBill = 0; degraded = 0; paidTotal = 0; }
+    void Clear () { plan = 0; uplinks = 0; weekPlan = 0; weekUplinks = 0; nextBillHour = 0; billAmount = 0; billDueHour = 0; lastBill = 0; degraded = 0; paidTotal = 0; }
     void Save ( FILE *f ) const;
     bool Load ( FILE *f, int version );
 };

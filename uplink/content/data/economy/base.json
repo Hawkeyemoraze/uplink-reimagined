@@ -71,7 +71,7 @@
 
     "chains": { "cooldown_days": 10, "daily_chance": 0.15 },
 
-    // Reference player for the pacing smoke (RI_PACING_ECON): weekly contract income and power bill
-    // of a mid-game agent (HARDWARE.md: a ZION at quarter load).
-    "pacing": { "mid_weekly_income": 12000, "mid_weekly_power": 424 }
+    // Reference players for the pacing smoke: weekly contract income and power bill of a mid-game
+    // agent (HARDWARE.md: a ZION at quarter load), and a late-game agent's weekly income.
+    "pacing": { "mid_weekly_income": 12000, "mid_weekly_power": 424, "rich_weekly_income": 50000 }
 }

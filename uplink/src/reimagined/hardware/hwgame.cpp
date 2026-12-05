@@ -42,6 +42,7 @@
 #include "reimagined/bounce/bounce_game.h"
 #include "reimagined/hardware/hwmodel.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/economy/econ_game.h"      // ReImagined (Batch 4): line plans
 
 namespace {
 
@@ -598,6 +599,8 @@ int RiHwCopyTicks ( int baseticks, bool remote )
     if ( remote ) {     // bounce routing: a long, slow route keeps less of the modem's bandwidth
         double bw = RiBounceBandwidthNow ();
         if ( bw > 0.0 && bw < 1.0 ) ticks = (int) ( ticks / bw );
+        ticks = (int) ( ticks * RiEconCopyFactorNow () + 0.5 );    // ReImagined (Batch 4): a faster line plan
+        if ( ticks < 1 ) ticks = 1;
     }
     return ticks;
 }

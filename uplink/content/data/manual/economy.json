@@ -1,0 +1,25 @@
+// Manual topics for the Batch 4 economy (docs/reimagined/ECONOMY.md).
+{
+    "format": 1,
+    "topics": [
+        { "id": "sys.accounts", "category": "system", "title": "Accounts, line plans and bills", "lines": [
+            "The Accounts button opens your accounts: balance, dirty money, your line service, the fixer, any employer you work for, and your front companies.",
+            "Every gateway comes with a free standard line. A business line, fibre or a dedicated backbone makes remote file copies faster, softens floods against your gateway and lowers the bandwidth a long bounce route costs. Redundant uplinks also soften floods and give you more time to reroute when a bounce server drops.",
+            "Click the line plan or the uplinks row to change them. Uplink posts a bill each week for the best service you held that week, and takes it from your account a few days later. If the account cannot cover it, your service drops one step. You always keep the standard line.",
+            "The difficulty knob \"Line and uplink bills\" scales these bills." ] },
+        { "id": "sys.fixer", "category": "system", "title": "The fixer", "lines": [
+            "Once your Uplink rating is high enough, a fixer called Corvin Hale writes to you. He hands out work that pays better than the board for the same job, after his cut.",
+            "His offers arrive by mail and stand for two days. Ring him from your phone to take one or turn it down. Some jobs come with a time limit or need a particular program; some pay partly in dirty money.",
+            "Better ratings bring better work, and his cut shrinks a little with every job you finish. While the federal agencies are hot on your trail he will not take your calls." ] },
+        { "id": "sys.fronts", "category": "system", "title": "Front companies", "lines": [
+            "Open a company on the Stock screen, click Trade, then Make it a front: you buy a controlling stake (about 40,000c of shares) plus the paperwork.",
+            "A front pays a weekly income that follows the company's health: more while it expands, less under investigation, nothing while it is distressed, and you cover its losses while it is in trouble or in administration. Sell below half of the stake and it stops being your front. If the company is liquidated, the front is gone.",
+            "You can also set up a shell company from the Accounts screen. It is expensive, but it is not listed, so it pays a fixed income whatever the market does.",
+            "Dirty money can be invoiced through a front for a fee. It becomes clean after a day, like a tumbler batch, and each front takes only so much a day. A front under investigation draws federal attention when you use it.",
+            "The trading regulator looks harder at your trades in a company you control." ] },
+        { "id": "sys.employers", "category": "system", "title": "Standing employers", "lines": [
+            "Now and then a person at a company offers you a series of jobs. The first is on the Uplink board under their name; the rest arrive by mail, straight into your list of missions.",
+            "Each job you finish raises the pay, and later briefs come with the target's address and even a working login.",
+            "How a series ends depends on the employer. Some pay a bonus at the end. Some cannot be trusted. Some will face competition from a rival who wants you to turn on them." ] }
+    ]
+}
