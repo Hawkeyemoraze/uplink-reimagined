@@ -2,7 +2,8 @@
 {
     "format": 1,
     "knobs": {
-        "b5_regulator": { "min": 0.25, "max": 2.0, "label": "Trading regulator", "key": "reimagined.b5.knob_regulator", "harder": "up" }
+        "b5_regulator": { "min": 0.25, "max": 2.0, "label": "Trading regulator", "key": "reimagined.b5.knob_regulator", "harder": "up" },
+        "b5_fcc_audit": { "min": 0.25, "max": 2.0, "label": "FCC database audits", "key": "reimagined.b5.knob_fcc_audit", "harder": "up" }
     },
     "presets": [
         { "id": "story",   "values": { "b5_regulator": 0.7 } },

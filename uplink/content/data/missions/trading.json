@@ -1,0 +1,9 @@
+// Market manipulation contracts. They reuse established theft and sabotage
+// mechanics; B5.trading hooks provide the briefing and resulting market shock.
+{
+    "format": 1,
+    "missions": [
+        { "id": "pump_stock",  "kind": "stealfile",      "weight": [ 0, 0, 0, 4, 6, 8, 8, 8, 6, 6, 6, 6, 6, 6, 6, 6, 6 ] },
+        { "id": "crash_stock", "kind": "removecomputer", "weight": [ 0, 0, 0, 0, 0, 0, 4, 6, 8, 8, 8, 8, 8, 8, 8, 8, 8 ] }
+    ]
+}

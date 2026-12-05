@@ -25,6 +25,26 @@
         "gainer_weight": 0.6,
         "after_hours": 12,
         "review_min_hours": 24,
-        "review_max_hours": 72
+        "review_max_hours": 72,
+        "broker_fee": 0.005,
+        "impact_threshold": 0.05,
+        "impact_coefficient": 0.08,
+        "impact_max": 0.12,
+        "impact_suspicion": 3.0,
+        "short_fee_per_day": 2,
+        "short_margin": 0.5,
+        "audit_base": 0.08,
+        "audit_per_tamper": 0.06,
+        "audit_evasion": 0.002,
+        "delete_audit_chance": 0.18,
+        "delay_hours": 48,
+        "fabricated_chance": 0.22,
+        "alert_move_pct": 5.0,
+        "npc_case_chance": 20,
+        "preview_accuracy": 70,
+        "preview_rarity": 4,
+        "tamper_edit_cost": 100,
+        "tamper_delete_cost": 500,
+        "fabrication_cost": 3000
     }
 }

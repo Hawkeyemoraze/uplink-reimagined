@@ -32,6 +32,7 @@
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_ids.h"
+#include "reimagined/market/trading_game.h"
 #include "reimagined/events/worldevents.h"
 
 
@@ -321,11 +322,13 @@ static void QueueTip ( long long day )
 
     Tip tip;
     tip.company = c->name;
-    tip.direction = Roll ( 2 ) ? 1 : -1;
-    tip.dueDay = day + 2 + Roll ( 3 );
-    tip.truthful = g_state.sureTips > 0 || Roll ( 100 ) < 65;
+    tip.direction = c->perf >= 0 ? 1 : -1;
+    tip.dueDay = c->nextEarningsDay > day ? c->nextEarningsDay : day + 30;
+    tip.truthful = g_state.sureTips > 0 || Roll ( 100 ) < RiTradingGet ().tuning.previewAccuracy;
     if ( g_state.sureTips > 0 ) --g_state.sureTips;
+    if ( !tip.truthful ) tip.direction = -tip.direction;
     g_state.tips.push_back ( tip );
+    RiTradingGet ().AddPreview ( tip.company.c_str (), tip.direction, tip.dueDay, tip.truthful );
 
     const char *n = c->name.c_str ();
     if ( tip.direction > 0 )
@@ -342,28 +345,11 @@ static void QueueTip ( long long day )
 
 static void ResolveTips ( long long day )
 {
-    RiMarket &market = RiMarketGet ();
     for ( size_t i = 0; i < g_state.tips.size (); ) {
         Tip &tip = g_state.tips [i];
         if ( day < tip.dueDay ) { ++i; continue; }
-
-        const RiMktCompany *c = market.Find ( tip.company.c_str () );
-        if ( tip.truthful && c && c->IsTrading () ) {
-            const char *n = tip.company.c_str ();
-            if ( tip.direction > 0 ) {
-                market.ApplyShock ( n, RI_SHOCK_GOOD_NEWS, 0.9 );
-                News ( n, F ( UT ( "events.tipnews.up.h", "{1} lands surprise deal" ), n ),
-                       F ( UT ( "events.tipnews.up.b", "{1} surprised the market today with news of a large new deal. The shares "
-                                "rose sharply.\n\nNot everyone was surprised: trading in the shares had been unusually heavy for days." ), n ) );
-            }
-            else {
-                market.ApplyShock ( n, RI_SHOCK_BAD_NEWS, 0.9 );
-                News ( n, F ( UT ( "events.tipnews.down.h", "{1} admits accounting error" ), n ),
-                       F ( UT ( "events.tipnews.down.b", "{1} has admitted to an error in its accounts and restated its profits. "
-                                "The shares fell sharply.\n\nNot everyone was surprised: somebody had been selling for days." ), n ) );
-            }
-            ++g_state.phantomCollapses;
-        }
+        // The ordinary earnings calendar, not the tipster, moves the price.
+        // Therefore acting on a legal preview never creates player hack taint.
         g_state.tips.erase ( g_state.tips.begin () + i );
     }
 }
@@ -558,6 +544,7 @@ static void PhantomUpdate ( long long day )
             g_state.phantomStage = 3;
             g_state.sureTips = 3;
             player->ChangeBalance ( 8000, "Finder's fee" );
+            RiTradeGrantBurnerEdit ();
             Mail ( "compliance.night.desk@relay.net", UT ( "events.phantom.done.subject", "You found it" ),
                    UT ( "events.phantom.done.body",
                         "I have the ledger. Thank you.\n\nThere is no Phantom Trader. There are eleven of them: directors, a "
@@ -645,6 +632,7 @@ static void DeadManUpdate ( long long day )
             if ( !c || !c->IsTrading () ) return;
             market.ApplyShock ( n, RI_SHOCK_GOOD_NEWS, 1.0 );
             market.ApplyShock ( n, RI_SHOCK_GOOD_NEWS, 1.0 );
+            RiTradeGrantHauntedPortfolio ( n );
             News ( n, F ( UT ( "events.dead.news2.h", "{1} soars on secret research breakthrough" ), n ),
                    F ( UT ( "events.dead.news2.b", "{1} stunned the market by revealing a research breakthrough it had kept "
                             "secret for a year. The shares soared.\n\nThe biggest winner outside the company appears to be "
