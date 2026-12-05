@@ -92,7 +92,7 @@ void Refresh ()
     Button *b = EclGetButton ( (char *) "ri_c6_background" );
     if ( !b ) return;
     std::string id = RiOpeningChoiceId ( g_pending );
-    const RiOpeningBackground *bg = RiOpeningGetData ().Find ( id );
+    const RiOpeningBackgroundDef *bg = RiOpeningGetData ().Find ( id );
     std::string title = bg ? UT ( ( "reimagined.c6.background_" + id ).c_str (), bg->title.c_str () ) : UT ( "reimagined.c6.background_none", "None" );
     char caption [192];
     UtFormat ( caption, sizeof ( caption ), UT ( "reimagined.c6.background", "Background: {1}" ), title.c_str () );
@@ -142,7 +142,7 @@ void RiOpeningApplyBackground ()
 {
     if ( g_state.applied || g_state.background.empty () || !game || !game->GetWorld () ) return;
     g_state.applied = true;
-    const RiOpeningBackground *bg = RiOpeningGetData ().Find ( g_state.background );
+    const RiOpeningBackgroundDef *bg = RiOpeningGetData ().Find ( g_state.background );
     if ( !bg ) { printf ( "DATA : saved opening background \"%s\" is not defined\n", g_state.background.c_str () ); return; }
     Player *player = game->GetWorld ()->GetPlayer ();
     for ( int i = 0; i < player->gateway.databank.GetDataSize (); ++i ) {
@@ -158,7 +158,7 @@ void RiOpeningApplyBackground ()
 std::string RiOpeningBackground () { return g_state.background; }
 std::string RiOpeningBackgroundTitle ()
 {
-    const RiOpeningBackground *bg = RiOpeningGetData ().Find ( g_state.background );
+    const RiOpeningBackgroundDef *bg = RiOpeningGetData ().Find ( g_state.background );
     if ( bg ) return UT ( ( "reimagined.c6.background_" + bg->id ).c_str (), bg->title.c_str () );
     return g_state.background.empty () ? UT ( "reimagined.c6.background_none", "None" ) : g_state.background;
 }

@@ -28,6 +28,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/recordbank.h"
+#include "world/computer/securitysystem.h"
 #include "world/generator/consequencegenerator.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"

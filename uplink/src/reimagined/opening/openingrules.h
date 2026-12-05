@@ -15,7 +15,7 @@ struct RiOpeningTool
     int size;
 };
 
-struct RiOpeningBackground
+struct RiOpeningBackgroundDef
 {
     std::string id, title, tip;
     RiOpeningTool tool;
@@ -23,8 +23,8 @@ struct RiOpeningBackground
 
 struct RiOpeningData
 {
-    std::vector<RiOpeningBackground> backgrounds;
-    const RiOpeningBackground *Find ( const std::string &id ) const;
+    std::vector<RiOpeningBackgroundDef> backgrounds;
+    const RiOpeningBackgroundDef *Find ( const std::string &id ) const;
 };
 
 // Later layers replace a background by id; "remove": true deletes it. Bad rows are skipped.

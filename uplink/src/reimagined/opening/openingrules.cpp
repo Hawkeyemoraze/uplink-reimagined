@@ -13,7 +13,7 @@ bool GoodId ( const std::string &id )
 
 }
 
-const RiOpeningBackground *RiOpeningData::Find ( const std::string &id ) const
+const RiOpeningBackgroundDef *RiOpeningData::Find ( const std::string &id ) const
 {
     for ( size_t i = 0; i < backgrounds.size (); ++i ) if ( backgrounds [i].id == id ) return &backgrounds [i];
     return NULL;
@@ -32,7 +32,7 @@ void RiOpeningMerge ( const RiJson &root, const std::string &source, RiOpeningDa
             if ( at < data.backgrounds.size () ) data.backgrounds.erase ( data.backgrounds.begin () + at );
             continue;
         }
-        RiOpeningBackground b;
+        RiOpeningBackgroundDef b;
         b.id = id;
         b.title = row.GetString ( "title", "" );
         b.tip = row.GetString ( "tip", "" );
