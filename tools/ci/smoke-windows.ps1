@@ -8,7 +8,7 @@
 param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\smoke",
-    [string[]] $Modes  = @("menu", "saveload"),
+    [string[]] $Modes  = @("menu", "saveload", "opening"),
     [int]      $TimeoutSec = 180
 )
 $ErrorActionPreference = "Stop"
