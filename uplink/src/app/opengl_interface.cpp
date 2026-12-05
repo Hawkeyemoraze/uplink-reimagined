@@ -1314,6 +1314,12 @@ void superhighlight_draw ( Button *button, bool highlighted, bool clicked )
 
 	UplinkAssert (  button );
 
+	// ReImagined (GW-10): Glasswire draws a bright pulsing ring; the dark-to-yellow ramp vanished on the dark theme
+	{
+		float t = (float) ( (int) EclGetAccurateTime () % 1200 ) / 600.0f;
+		if ( RiGlassSuperHighlight ( button->x, button->y, button->width, button->height, t <= 1.0f ? t : 2.0f - t ) ) return;
+	}
+
 	glBegin ( GL_QUADS );
 
 		int border = 3;

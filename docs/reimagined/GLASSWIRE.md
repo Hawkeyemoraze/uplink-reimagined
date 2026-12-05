@@ -161,3 +161,15 @@ per frame.
 - `tools/art/glasswire_icons.py` now covers every image under `graphics/` the game loads (main menu,
   software, upgrades, analyser, dialler, gateway, LAN, login panels), at 1x to 4x, LZW compressed.
 - Memory banks draw as glass blocks (`RiGlassMemoryBlock`).
+
+## GW-10 Default theme
+Glasswire is the default. `Init_Graphics` moves a Classic (`graphics`) profile to Glasswire once,
+marked by the hidden option `theme_glasswire_default`; the Theme menu's Default button still picks Classic.
+- Tutorial highlight: `superhighlight_draw` hands Glasswire to `RiGlassSuperHighlight`, a bright
+  pulsing ring (theme colour `SuperHighlight`); the old dark-to-yellow ramp was invisible on the dark theme.
+- Large world map: height is capped so the Save/Load/zoom/Cancel/Connect/Close row stays on screen
+  at wide resolutions (it fell off the bottom at 16:9); the map is centred and the row follows it.
+  The `features` smoke mode now captures `feat-worldmap.bmp`.
+- Map markers and routes: `RiGlassMapNode` (glowing discs: server, mission green, coloured amber,
+  gateway cyan) and `RiGlassMapRoute` (glowing line with a packet travelling each hop; traced hops red),
+  on both maps. Layout positions use the map's real left edge (`RiWorldMapLargeX1`) instead of 23.

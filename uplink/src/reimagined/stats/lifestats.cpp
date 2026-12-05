@@ -28,9 +28,17 @@ static void Load ()
 
 void RiStatsSetFile ( const char *path )
 {
+    // ReImagined: counts recorded before the file was known (the first save of a session) are
+    // kept and added to the file's totals instead of being discarded by Load ().
+    std::map<std::string, long long> pending;
+    if ( g_path.empty () ) pending = g_stats;
     g_path = path ? path : "";
     g_dirty = false;
     Load ();
+    for ( std::map<std::string, long long>::const_iterator it = pending.begin (); it != pending.end (); ++it ) {
+        g_stats [it->first] += it->second;
+        g_dirty = true;
+    }
 }
 
 void RiStatAdd ( const char *key, long long amount )

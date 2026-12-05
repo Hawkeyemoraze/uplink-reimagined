@@ -89,6 +89,10 @@
             "IP Lookup and DNS Lookup find systems. Device Tracker finds a phone. Social Engineer gets logins from staff. Route Tap catches traffic on a server you route through." ] },
         { "id": "sys.tutorial", "category": "system", "title": "Tutorial", "lines": [
             "The tutorial teaches by having you do each step. The control to use pulses, and the panel at the top says what to do.",
-            "Skip step moves on, Show me opens the screen a step needs, and Chapters lets you pick any chapter. Open it from the Tutorial button on the toolbar." ] }
+            "Skip step moves on, Show me opens the screen a step needs, and Chapters lets you pick any chapter. Open it from the Tutorial button on the toolbar." ] },
+        { "id": "sys.opening", "category": "system", "title": "Opening day and backgrounds", "lines": [
+            "New agents may choose Thief, Breaker or Con artist beside Difficulty. Each starts with exactly one useful tool; None keeps the standard setup.",
+            "Accepting the interactive tutorial offers a four-contract opening chain a few minutes later. It teaches contracts, routes, access, file copying, bank transfers and upgrades. Declining leaves the normal sandbox.",
+            "Opening jobs have no deadlines. If required content is removed by a mod, the chain cancels by mail instead of blocking your agent." ] }
     ]
 }

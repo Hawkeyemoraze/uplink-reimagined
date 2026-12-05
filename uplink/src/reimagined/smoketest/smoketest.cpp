@@ -1,5 +1,6 @@
 // ReImagined: F0-4 smoke-test harness. See smoketest.h for usage.
 
+#include "interface/localinterface/worldmap/worldmap_interface.h"
 #include "stdafx.h"
 
 #include <GL/gl.h>
@@ -485,6 +486,10 @@ void StepFeatures2 ( int )
 	} else if ( s_featStage == 2 ) {
 		CHECK ( CaptureScreen ( "feat-slots.bmp" ), "slot panel looks blank" );
 		RiSlotPanelClose ();
+		// GW-10: the large world map (connect, close, route drawing)
+		WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_LARGE );
+		CHECK ( CaptureScreen ( "feat-worldmap.bmp" ), "large world map looks blank" );
+		WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
 		CHECK ( !RiSlotPanelIsOpen (), "slot panel did not close" );
 
 		// C3-AI Script Daemon: not installed -> no tier, no panel; installed (v3) -> orders run through the real game.

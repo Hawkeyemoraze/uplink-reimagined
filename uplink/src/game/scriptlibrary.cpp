@@ -59,6 +59,7 @@
 
 #include "mmgr.h"
 #include "reimagined/ngplus/ngplus.h"                // ReImagined: B3 New Game+
+#include "reimagined/opening/opening.h"              // ReImagined: C6 starting background
 
 
 //////////////////////////////////////////////////////////////////////
@@ -771,6 +772,7 @@ void ScriptLibrary::Script33 ()
 
 	game->GetWorld ()->GetPlayer ()->rating.SetUplinkRating ( 1 );
 	RiNgApplyPerks ();									// ReImagined (B3): New Game+ perks, once the account exists
+	RiOpeningApplyBackground ();						// ReImagined (C6): one starting tool, after gateway creation
 
 
 	// Send notification to the player

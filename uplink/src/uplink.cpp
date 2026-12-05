@@ -1172,6 +1172,15 @@ void Init_Music ()
 void Init_Graphics ()
 {
 	Options *o = app->GetOptions ();
+	// ReImagined (GW-10): Glasswire is the default theme. Switch Classic players once;
+	// after that the Theme menu choice (Default = Classic) is kept.
+	if ( !o->GetOption ( "theme_glasswire_default" ) ) {
+		char gwtheme [256];
+		UplinkSnprintf ( gwtheme, sizeof ( gwtheme ), "%sglasswire/theme.txt", app->path );
+		if ( strcmp ( o->GetThemeName (), "graphics" ) == 0 && DoesFileExist ( gwtheme ) )
+			o->SetThemeName ( "glasswire" );
+		o->SetOptionValue ( "theme_glasswire_default", 1, "Glasswire default applied", false, false );
+	}
 	o->SetThemeName ( o->GetThemeName() );
 }
 

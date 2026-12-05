@@ -52,6 +52,13 @@ static void A_Say ( const RiJson &a, RiActionContext &ctx ) { g_said.push_back (
 static void A_Mail ( const RiJson &, RiActionContext & ) {}
 RI_REGISTER_ACTION ( "say", A_Say );
 RI_REGISTER_ACTION ( "mail", A_Mail );
+RI_REGISTER_ACTION ( "server", A_Mail );
+RI_REGISTER_ACTION ( "file", A_Mail );
+RI_REGISTER_ACTION ( "link", A_Mail );
+RI_REGISTER_ACTION ( "pick_server", A_Mail );
+RI_REGISTER_ACTION ( "stat", A_Mail );
+static bool ServerExists ( const RiJson &, const RiCondContext * ) { return true; }
+RI_REGISTER_COND ( "server_exists", ServerExists );
 
 static int Said ( const std::string &text ) { int n = 0; for ( size_t i = 0; i < g_said.size (); ++i ) if ( g_said [i] == text ) ++n; return n; }
 
@@ -267,6 +274,41 @@ int main ()
     CHECK ( Add ( "{ \"storyline\": { \"id\": \"auto\", \"remove\": true } }" ) );
     RiStoryTick ();
     CHECK ( RiStoryStarted ( "auto" ) && RiStoryBeatDone ( "auto", "hello" ) );
+
+    // ---- shipped opening-day chain: valid data and an exact mid-chain save round trip
+    std::string openingText, openingError;
+    CHECK ( RiReadWholeFile ( ( std::string ( RI_CONTENT_DIR ) + "/data/story/opening.json" ).c_str (), openingText ) );
+    RiJson openingJson;
+    CHECK ( RiJsonParse ( openingText, openingJson, openingError ) );
+    CHECK ( RiStoryAddFromJson ( openingJson, "opening.json", openingError ) );
+    const RiStorylineDef *opening = RiStoryFind ( "opening" );
+    CHECK ( opening && opening->missions.size () == 4 && opening->beats.size () == 4 );
+    CHECK ( opening && RiStoryValidate ( *opening ) == 0 );
+    int openingPay = 0;
+    for ( size_t i = 0; opening && i < opening->missions.size (); ++i ) openingPay += opening->missions [i].payment;
+    CHECK ( openingPay == 2000 );                                      // below three ordinary early contracts
+    RiStoryStart ( "opening" );
+    CHECK ( !RiStoryBeatDone ( "opening", "offer" ) );                  // tutorial opt-in is mandatory
+    RiStorySetFlag ( "c6.opening_opted_in", 1 );
+    CHECK ( RiStoryRunBeat ( "opening", "offer" ) && RiStoryMissionState ( "opening", "route" ) == RI_STORY_MISSION_OFFERED );
+    host.has ["route"] = true; RiStoryTick ();
+    CHECK ( RiStoryMissionState ( "opening", "route" ) == RI_STORY_MISSION_ACCEPTED );
+    CHECK ( RiStoryRunBeat ( "opening", "practice" ) );
+    host.has ["practice"] = true; RiStoryTick ();
+    CHECK ( RiStoryMissionState ( "opening", "practice" ) == RI_STORY_MISSION_ACCEPTED );
+    FILE *mid = tmpfile ();
+    CHECK ( mid != NULL );
+    if ( mid ) {
+        RiStoryStateSave ( mid );
+        RiStoryStateReset ();
+        rewind ( mid );
+        CHECK ( RiStoryStateLoad ( mid, RI_STORY_SAVE_VERSION ) );
+        CHECK ( RiStoryStarted ( "opening" ) && RiStoryFlag ( "c6.opening_opted_in" ) );
+        CHECK ( RiStoryMissionState ( "opening", "route" ) == RI_STORY_MISSION_ACCEPTED );
+        CHECK ( RiStoryMissionState ( "opening", "practice" ) == RI_STORY_MISSION_ACCEPTED );
+        CHECK ( RiStoryMissionState ( "opening", "finance" ) == RI_STORY_MISSION_NONE );
+        fclose ( mid );
+    }
 
     RiStoryClearDefs ();
     CHECK ( RiStoryCount () == 0 );

@@ -32,7 +32,9 @@ the entry of the selected item.
 Toolbar button **Tutorial** (hidden once every chapter is done) opens the chapter list; the panel at the
 top of the screen shows the running step. A new agent is asked once, a few seconds after the HUD appears:
 **Yes** starts the first chapter, **Later** never asks again for that agent, **Classic tutorial** runs the
-original `Tutorial` program. Nobody is asked once any agent of the profile finished all chapters
+original `Tutorial` program. Answering **Yes** also makes the agent eligible for the four-contract
+[opening-day chain](OPENING.md), offered three game minutes later; the other answers leave the normal sandbox.
+Nobody is asked once any agent of the profile finished all chapters
 (`c6.tutorial_completed`, in `lifetime_stats.txt`).
 
 * The control to use gets a pulsing border (`RiTutHighlightDraw`, one call after `EclDrawAllButtons` in

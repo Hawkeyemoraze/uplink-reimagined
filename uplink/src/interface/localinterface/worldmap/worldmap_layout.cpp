@@ -22,6 +22,8 @@
 #include "world/player.h"
 
 #include "interface/localinterface/worldmap/worldmap_layout.h"
+int RiWorldMapLargeX1 ();   // ReImagined (GW-10): defined in worldmap_interface.cpp
+#include "reimagined/ui/themedraw.h"   // ReImagined (GW-10)
 
 #include "mmgr.h"
 
@@ -142,10 +144,11 @@ void WorldMapInterfaceObject::Draw ( int xOffset, int yOffset, float zoom )
 			else
 				glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
 
-            int xPos = (int) ( 23 + ( (x - 23) - xOffset ) * zoom );
+            int xPos = (int) ( RiWorldMapLargeX1 () + ( (x - RiWorldMapLargeX1 ()) - xOffset ) * zoom );   // ReImagined (GW-10): map is centred, was 23
             int yPos = (int) ( 50 + ( (y - 50) - yOffset ) * zoom );
  
-            if ( xPos >= 0 && yPos >= 0 ) {
+            if ( xPos >= 0 && yPos >= 0 &&
+                 !RiGlassMapNode ( xPos + 3, yPos + 3, TYPE == WORLDMAPOBJECT_GATEWAY ? 3 : isMission ? 1 : isColored ? 2 : 0, false ) ) {   // ReImagined (GW-10): glass marker
             
                 glBegin ( GL_QUADS );
                     glVertex2i ( xPos, yPos );
@@ -243,7 +246,7 @@ void WorldMapInterfaceLabel::Draw ( int xOffset, int yOffset, float zoom )
         int dX = x - baseX;
         int dY = y - baseY;
 
-        int xPos = (int) ( 23 + ( (baseX - 23) - xOffset ) * zoom );
+        int xPos = (int) ( RiWorldMapLargeX1 () + ( (baseX - RiWorldMapLargeX1 ()) - xOffset ) * zoom );   // ReImagined (GW-10): map is centred, was 23
         int yPos = (int) ( 50 + ( (baseY - 50) - yOffset ) * zoom );
 
         xPos += dX;

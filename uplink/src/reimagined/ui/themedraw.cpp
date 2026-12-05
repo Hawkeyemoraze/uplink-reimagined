@@ -5,6 +5,7 @@
 #endif
 
 #include <GL/gl.h>
+#include <math.h>
 
 #include "app/app.h"
 #include "app/globals.h"
@@ -259,5 +260,85 @@ bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted
         RiRGB edge = RiThemeColour ( "GlassBorder", RiRGB { 0.49f, 0.59f, 1.0f } );
         RiDrawHGradient ( x, y + h - 1, w, 1, edge, highlighted ? 0.5f : 0.15f, edge, highlighted ? 0.5f : 0.15f );
     }
+    return true;
+}
+
+bool RiGlassSuperHighlight ( int x, int y, int w, int h, float pulse )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiRGB accent = RiThemeColour ( "SuperHighlight", RiRGB { 1.0f, 0.86f, 0.30f } );
+    float a = 0.35f + 0.65f * pulse;
+    RiDrawGlow ( x, y, w, h, accent, 0.6f * a, 8 );
+    RiDrawOutline ( x, y, w, h, accent, a );
+    RiDrawOutline ( x + 1, y + 1, w - 2, h - 2, accent, a );
+    RiDrawOutline ( x + 2, y + 2, w - 4, h - 4, RiMix ( accent, RiRGB { 1.0f, 1.0f, 1.0f }, 0.5f ), a * 0.8f );
+    return true;
+}
+
+// ReImagined (GW-10): world map markers and routes ----------------------------
+
+namespace {
+void FillDisc ( float cx, float cy, float r, RiRGB c, float aCentre, float aEdge )
+{
+    glBegin ( GL_TRIANGLE_FAN );
+    glColor4f ( c.r, c.g, c.b, aCentre );
+    glVertex2f ( cx, cy );
+    glColor4f ( c.r, c.g, c.b, aEdge );
+    for ( int i = 0; i <= 20; ++i ) {
+        float t = i * 6.2831853f / 20.0f;
+        glVertex2f ( cx + r * cosf ( t ), cy + r * sinf ( t ) );
+    }
+    glEnd ();
+}
+}
+
+bool RiGlassMapNode ( int cx, int cy, int kind, bool highlighted )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiRGB c;
+    switch ( kind ) {
+        case 1:  c = RiRGB { 0.35f, 1.0f, 0.55f }; break;    // mission target: green
+        case 2:  c = RiRGB { 1.0f, 0.62f, 0.20f }; break;    // coloured: amber
+        case 3:  c = RiRGB { 0.55f, 0.95f, 1.0f }; break;    // gateway / localhost: cyan
+        default: c = RiThemeColour ( "MapNode", RiRGB { 0.80f, 0.88f, 1.0f } ); break;
+    }
+    float fx = cx + 0.5f, fy = cy + 0.5f;
+    BeginBlend ();
+    FillDisc ( fx, fy, highlighted ? 9.0f : 7.0f, c, 0.35f, 0.0f );           // glow
+    FillDisc ( fx, fy, 3.6f, RiRGB { 0.02f, 0.05f, 0.20f }, 0.9f, 0.9f );     // dark rim
+    FillDisc ( fx, fy, 2.6f, c, 1.0f, 0.9f );                                 // core
+    FillDisc ( fx, fy, 1.0f, kWhite, 0.9f, 0.6f );                            // spark
+    glPopAttrib ();
+    return true;
+}
+
+bool RiGlassMapRoute ( const int *xy, int count, int traceFrom, float phase, int lineWidth )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    if ( count < 2 ) return true;
+    RiRGB live = RiThemeColour ( "MapRoute", RiRGB { 0.45f, 0.95f, 1.0f } );
+    RiRGB traced = RiRGB { 1.0f, 0.25f, 0.25f };
+    BeginBlend ();
+    glEnable ( GL_LINE_SMOOTH );
+    for ( int pass = 0; pass < 2; ++pass ) {
+        glLineWidth ( pass == 0 ? lineWidth * 3.0f : (float) lineWidth );
+        glBegin ( GL_LINES );
+        for ( int i = 0; i + 1 < count; ++i ) {
+            RiRGB c = ( traceFrom >= 0 && i >= traceFrom ) ? traced : live;
+            float a = pass == 0 ? 0.25f : 0.95f;
+            glColor4f ( c.r, c.g, c.b, a ); glVertex2i ( xy [i*2], xy [i*2+1] );
+            glVertex2i ( xy [i*2+2], xy [i*2+3] );
+        }
+        glEnd ();
+    }
+    glLineWidth ( 1.0f );
+    // a bright packet travels along each hop
+    for ( int i = 0; i + 1 < count; ++i ) {
+        float t = phase - (int) phase;
+        float px = xy [i*2] + ( xy [i*2+2] - xy [i*2] ) * t;
+        float py = xy [i*2+1] + ( xy [i*2+3] - xy [i*2+1] ) * t;
+        FillDisc ( px, py, 2.0f + lineWidth, kWhite, 0.9f, 0.0f );
+    }
+    glPopAttrib ();
     return true;
 }

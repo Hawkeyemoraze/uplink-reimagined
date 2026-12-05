@@ -28,6 +28,7 @@
 #include "reimagined/core/hudbuttons.h"
 #include "reimagined/core/screenregistry.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/story/story.h"                 // opening-day opt-in flag
 #include "reimagined/tutorial/manualdata.h"
 #include "reimagined/tutorial/tutorial_game.h"
 #include "reimagined/tutorial/tutorial_ids.h"
@@ -136,6 +137,7 @@ void BuildPanel ()
 void YesClick ( Button * )
 {
     RiTutAskRemove ();
+    RiStorySetFlag ( "c6.opening_opted_in", 1 );       // opening day is offered only to tutorial players
     std::vector<int> order = RiTutOrder ( RiTutGetData () );
     if ( !order.empty () ) RiTutStartChapter ( RiTutGetData ().chapters [order [0]].id.c_str () );
 }

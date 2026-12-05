@@ -28,6 +28,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/recordbank.h"
+#include "world/computer/securitysystem.h"
 #include "world/generator/consequencegenerator.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"
@@ -478,16 +479,23 @@ void A_PickServer ( const RiJson &a, RiActionContext &ctx )
         }
     }
     int types = ComputerTypes ( a.Get ( "types" ) );
-    for ( int tries = 0; tries < 40 && !pick; ++tries ) {
+    for ( int tries = 0; tries < ( a.Has ( "security_max" ) ? 400 : 40 ) && !pick; ++tries ) {
         Computer *c = WorldGenerator::GetRandomComputer ( types );
         if ( !c ) break;
         bool used = false;
         for ( size_t k = 0; k < taken.size (); ++k ) if ( taken [k] == c->ip ) used = true;
-        if ( !used && !PlotGenerator::IsPlotCompany ( c->companyname ) ) pick = c;
+        int securityMax = a.GetInt ( "security_max", 1000 );       // opening-day and other low-security picks
+        bool lowEnough = true;
+        for ( int k = 0; k < c->security.NumSystems (); ++k ) {
+            SecuritySystem *sys = c->security.GetSystem ( k );
+            if ( sys && sys->level > securityMax ) lowEnough = false;
+        }
+        if ( !used && lowEnough && !PlotGenerator::IsPlotCompany ( c->companyname ) ) pick = c;
     }
     if ( !pick ) { DataWarn ( ctx, "pick_server", "no computer fits" ); return; }
     RiStorySetVar ( ctx.storyline, var, pick->name );
     RiStorySetVar ( ctx.storyline, var + ".ip", pick->ip );
+    RiStorySetVar ( ctx.storyline, var + ".company", pick->companyname );
 }
 
 // { "pick_person": { "role": "arc_cfo", "pick": "random_person" } }
