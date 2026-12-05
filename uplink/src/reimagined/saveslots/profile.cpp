@@ -4,6 +4,7 @@
 #include "reimagined/saveslots/slotfiles.h"
 #include "reimagined/core/saveext.h"
 #include "reimagined/stats/lifestats.h"
+#include "reimagined/endgame/endgame.h"        // ReImagined (E5)
 
 #include <ctime>
 #include <cstdio>
@@ -84,6 +85,7 @@ void RiNoteDeath ( bool soft )
     g_lastDeathSoft = soft;
     EnsureStats ( app->userpath );
     RiStatAdd ( soft ? "a3.deaths_normal" : "a3.deaths_hardcore", 1 );
+    RiEndgameOnDeath ( soft );                              // ReImagined (E5): a Hardcore death enters the Hall of Agents
     RiStatsFlush ();
 }
 

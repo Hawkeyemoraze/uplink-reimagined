@@ -36,6 +36,7 @@
 
 #include "reimagined/localization/localization.h"		// ReImagined (A6)
 #include "reimagined/opening/opening.h"                 // ReImagined: C6 background on agent info
+#include "reimagined/endgame/endgame.h"                  // ReImagined: E5 retire this agent
 
 #include "mmgr.h"
 
@@ -123,6 +124,7 @@ void StatusInterface::Create ()
 		char background [256];
 		UtFormat ( background, sizeof ( background ), UT ( "reimagined.c6.status_background", "Background: {1}" ), RiOpeningBackgroundTitle ().c_str () );
 		EclRegisterCaptionChange ( "status_background", background );
+		RiEndgameStatusCreate ( screenw - panelwidth + 5, paneltop + SY(300) - 42, panelwidth - 15 );	// ReImagined (E5): Retire this agent
 
 
         //
@@ -175,6 +177,7 @@ void StatusInterface::Remove ()
 		EclRemoveButton ( "status_legaltitle" );
 		EclRemoveButton ( "status_legal" );
 		EclRemoveButton ( "status_background" );	// ReImagined: C6
+		RiEndgameStatusRemove ();					// ReImagined: E5
 
         for ( int i = 0; i < 16; ++i ) {
 
