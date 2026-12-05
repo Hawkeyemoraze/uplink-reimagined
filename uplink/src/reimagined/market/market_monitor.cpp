@@ -42,7 +42,8 @@ enum { PAGE_OVERVIEW = 0, PAGE_LIST, PAGE_DETAIL, PAGE_TRADE, PAGE_PORTFOLIO, PA
 // What a click on a row does (0 = open the company named in g_rowCompany).
 enum { ACT_NONE = 0, ACT_OPEN_TRADE, ACT_OPEN_PORTFOLIO, ACT_BUY_SHARES, ACT_SELL_SHARES,
        ACT_CYCLE_KIND, ACT_CYCLE_STRIKE, ACT_CYCLE_EXPIRY, ACT_CYCLE_QTY, ACT_BUY_OPTION,
-       ACT_OPEN_POSITION, ACT_SELL_OPTION, ACT_MAKE_FRONT };      // ReImagined (Batch 4): ACT_MAKE_FRONT
+       ACT_OPEN_POSITION, ACT_SELL_OPTION, ACT_TOGGLE_WATCH, ACT_SHORT, ACT_COVER_SHORT,
+       ACT_BUY_LIMIT, ACT_STOP_LOSS, ACT_OPTION_TARGET, ACT_MAKE_FRONT };      // ReImagined (Batch 4): ACT_MAKE_FRONT
 
 static int          g_page = PAGE_OVERVIEW;
 static int          g_back = PAGE_OVERVIEW;     // where "back" from the detail page goes
@@ -308,7 +309,7 @@ static void GraphDraw ( Button *button, bool highlighted, bool clicked )
     if ( points.size () > 60 ) points.erase ( points.begin (), points.end () - 60 );
 
     float lo = points [0], hi = points [0];
-    for ( size_t i = 1; i < points.size (); ++i ) { lo = std::min ( lo, points [i] ); hi = std::max ( hi, points [i] ); }
+    for ( size_t i = 1; i < points.size (); ++i ) { lo = (std::min) ( lo, points [i] ); hi = (std::max) ( hi, points [i] ); }
     if ( hi - lo < 0.001f ) { hi += 1.0f; lo -= 1.0f; }
 
     int x0 = button->x + 2, x1 = button->x + button->width - 3;
@@ -449,10 +450,36 @@ static void DoAction ( int act, int arg, const std::string &company )
             Rebuild ();
             return;
         }
+        case ACT_TOGGLE_WATCH:
+            result = RiTradeToggleWatch ( name );
+            UtFormat ( b, sizeof ( b ), "%s", RiTradingGet ().IsWatched ( name ) ? UT ( "trade.mon.watch_added", "Added to watchlist." ) : UT ( "trade.mon.watch_removed", "Removed from watchlist." ) );
+            break;
+        case ACT_SHORT:
+            result = RiTradeOpenShort ( name, arg, &cost );
+            if ( result == RI_TRADE_OK ) UtFormat ( b, sizeof ( b ), UT ( "trade.mon.shorted", "Short opened; {1}c margin reserved." ), Credits ( cost ).c_str () );
+            break;
+        case ACT_COVER_SHORT:
+            result = RiTradeCoverShort ( arg, &cost );
+            if ( result == RI_TRADE_OK ) UtFormat ( b, sizeof ( b ), UT ( "trade.mon.covered", "Short covered; {1}c returned." ), Credits ( cost ).c_str () );
+            break;
+        case ACT_BUY_LIMIT:
+            result = RiTradeAddShareOrder ( name, RI_ORDER_BUY, arg, RiMarketGet ().Find ( name )->price * 0.9 );
+            if ( result == RI_TRADE_OK ) snprintf ( b, sizeof ( b ), "%s", UT ( "trade.mon.limit_set", "Limit buy set at 90% of the current price." ) );
+            break;
+        case ACT_STOP_LOSS:
+            result = RiTradeAddShareOrder ( name, RI_ORDER_STOP, arg, RiMarketGet ().Find ( name )->price * 0.9 );
+            if ( result == RI_TRADE_OK ) snprintf ( b, sizeof ( b ), "%s", UT ( "trade.mon.stop_set", "Stop loss set at 90% of the current price." ) );
+            break;
+        case ACT_OPTION_TARGET: {
+            const RiOptionPos *o = RiTradingGet ().FindOption ( arg );
+            result = o ? RiTradeAddOptionTarget ( arg, o->premium * 2.0 ) : RI_TRADE_NOT_FOUND;
+            if ( result == RI_TRADE_OK ) snprintf ( b, sizeof ( b ), "%s", UT ( "trade.mon.target_set", "Sell-back target set at twice the premium." ) );
+            break;
+        }
         default: return;
     }
 
-    bool order = act == ACT_BUY_SHARES || act == ACT_SELL_SHARES || act == ACT_BUY_OPTION || act == ACT_SELL_OPTION;
+    bool order = act >= ACT_BUY_SHARES && act != ACT_CYCLE_KIND && act != ACT_CYCLE_STRIKE && act != ACT_CYCLE_EXPIRY && act != ACT_CYCLE_QTY && act != ACT_OPEN_POSITION && act != ACT_OPEN_PORTFOLIO && act != ACT_OPEN_TRADE;
     if ( order ) g_message = result == RI_TRADE_OK ? b : RiTradeResultText ( result );
     Rebuild ();
 }
@@ -481,6 +508,7 @@ static void BuildOverview ( char *status, size_t statusSize )
 
     UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( PortfolioValue () ).c_str () );
     i = ActRow ( i, 0, UT ( "trade.mon.portfolio", "Your portfolio" ), UT ( "trade.mon.portfolio_tip", "Your shares and options, and what the regulator has on you. Click to open." ), v, ACT_OPEN_PORTFOLIO );
+    i = ActRow ( i, 0, UT ( "trade.mon.trade_index", "Trade UPLX index options" ), UT ( "trade.mon.trade_index_tip", "Calls and puts on the composite index. No single-company hack taint." ), UT ( "trade.mon.trade", "Trade" ), ACT_OPEN_TRADE, 0, RI_TRADE_INDEX );
 
     AddGraph ( g_y0 + 44 + i * ROW_H + 2, UT ( "market.mon.graph_index", "The index over the last 60 days" ) );
     int yoff = GRAPH_H + 6;
@@ -545,11 +573,15 @@ static void BuildDetail ( char *status, size_t statusSize )
     i = Row ( i, 0, UT ( "market.mon.price", "Share price" ), UT ( "market.mon.price_tip", "Latest price and the change since yesterday's close" ), v );
     UplinkSnprintf ( v, sizeof ( v ), "%d", RiTradeSharesOwned ( c->name.c_str () ) );
     i = ActRow ( i, 0, UT ( "trade.mon.trade", "Trade (you hold)" ), UT ( "trade.mon.trade_tip", "Buy and sell shares, calls and puts in this company. Click to open." ), v, ACT_OPEN_TRADE );
+    i = ActRow ( i, 0, RiTradingGet ().IsWatched ( c->name.c_str () ) ? UT ( "trade.mon.unwatch", "Remove from watchlist" ) : UT ( "trade.mon.watch", "Add to watchlist" ),
+                 UT ( "trade.mon.watch_tip", "Alerts for daily moves and in-the-money or expiring options on watched companies" ), RiTradingGet ().IsWatched ( c->name.c_str () ) ? UT ( "trade.mon.watched", "Watching" ) : "", ACT_TOGGLE_WATCH );
 
     AddGraph ( g_y0 + 44 + i * ROW_H + 2, UT ( "market.mon.graph_company", "Daily closing prices, up to 60 days" ) );
     int yoff = GRAPH_H + 6;
 
     i = Row ( i, yoff, UT ( "market.mon.month", "Last 30 days" ), none, Pct ( c->ChangePctOverDays ( 30 ) ).c_str () );
+    UplinkSnprintf ( v, sizeof ( v ), "%d", (int) c->nextEarningsDay );
+    i = Row ( i, yoff, UT ( "trade.mon.earnings", "Next earnings (day)" ), UT ( "trade.mon.earnings_tip", "The staggered 30-day earnings calendar" ), v );
     i = Row ( i, yoff, UT ( "market.mon.sector", "Sector" ), none, SectorLabel ( c->sector ) );
     i = Row ( i, yoff, UT ( "market.mon.behaviour", "Behaviour" ), LifeTip ( c->life ), LifeLabel ( c->life ) );
     i = Row ( i, yoff, UT ( "market.mon.analysts", "Analysts say" ), UT ( "market.mon.analysts_tip", "The consensus rating. Changes move the price." ),
@@ -612,9 +644,11 @@ static void BuildTrade ( char *status, size_t statusSize )
 {
     RiMarket &m = RiMarketGet ();
     RiTrading &t = RiTradingGet ();
-    const RiMktCompany *c = m.Find ( g_company.c_str () );
+    RiMktCompany synthetic;
+    const RiMktCompany *c = g_company == RI_TRADE_INDEX ? ( t.Underlying ( m, RI_TRADE_INDEX, synthetic ) ? &synthetic : NULL ) : m.Find ( g_company.c_str () );
     if ( !c ) { g_page = PAGE_OVERVIEW; Rebuild (); return; }
     const char *name = c->name.c_str ();
+    bool index = g_company == RI_TRADE_INDEX;
 
     char cap [160];
     UtFormat ( cap, sizeof ( cap ), UT ( "trade.mon.page_trade", "Trade {1}" ), name );
@@ -638,28 +672,36 @@ static void BuildTrade ( char *status, size_t statusSize )
         return;
     }
 
-    const char *buyTip = UT ( "trade.mon.buy_tip", "Buy at the current price. Clean profit, unless the regulator ties it to your own hacks." );
-    static const int lots [] = { 10, 100 };
-    for ( int k = 0; k < 2; ++k ) {
-        UtFormat ( l, sizeof ( l ), UT ( "trade.mon.buy_n", "Buy {1} shares" ), UtArg ( lots [k] ) );
-        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) lots [k] * price ).c_str () );
-        i = ActRow ( i, 0, l, buyTip, v, ACT_BUY_SHARES, lots [k] );
-    }
-    int most = RiTradeMaxSharesAffordable ( name );
-    if ( most > 100 ) {
-        UtFormat ( l, sizeof ( l ), UT ( "trade.mon.buy_max", "Buy {1} (all you can)" ), UtArg ( most ) );
-        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) most * price ).c_str () );
-        i = ActRow ( i, 0, l, buyTip, v, ACT_BUY_SHARES, most );
-    }
-    if ( owned > 0 ) {
-        const char *sellTip = UT ( "trade.mon.sell_tip", "Sell at the current price" );
-        if ( owned > 10 ) {
-            UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( 10LL * price ).c_str () );
-            i = ActRow ( i, 0, UT ( "trade.mon.sell_10", "Sell 10 shares" ), sellTip, v, ACT_SELL_SHARES, 10 );
+    if ( !index ) {
+        const char *buyTip = UT ( "trade.mon.buy_tip", "Estimated fill includes square-root market impact and the 0.5% broker fee." );
+        static const int lots [] = { 10, 100 };
+        for ( int k = 0; k < 2; ++k ) {
+            UtFormat ( l, sizeof ( l ), UT ( "trade.mon.buy_n", "Buy {1} shares" ), UtArg ( lots [k] ) );
+            UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) ( lots [k] * RiTradeShareFill ( name, lots [k] ) + RiTradeShareFee ( name, lots [k] ) ) ).c_str () );
+            i = ActRow ( i, 0, l, buyTip, v, ACT_BUY_SHARES, lots [k] );
         }
-        UtFormat ( l, sizeof ( l ), UT ( "trade.mon.sell_all", "Sell all {1}" ), UtArg ( owned ) );
-        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) owned * price ).c_str () );
-        i = ActRow ( i, 0, l, sellTip, v, ACT_SELL_SHARES, 0 );
+        int most = RiTradeMaxSharesAffordable ( name );
+        if ( most > 100 ) {
+            UtFormat ( l, sizeof ( l ), UT ( "trade.mon.buy_max", "Buy {1} (all you can)" ), UtArg ( most ) );
+            i = ActRow ( i, 0, l, buyTip, UT ( "trade.mon.fill_tip", "Impact included at execution" ), ACT_BUY_SHARES, most );
+        }
+        if ( owned > 0 ) {
+            const char *sellTip = UT ( "trade.mon.sell_tip", "Estimated fill includes market impact and broker fee" );
+            if ( owned > 10 ) i = ActRow ( i, 0, UT ( "trade.mon.sell_10", "Sell 10 shares" ), sellTip, "", ACT_SELL_SHARES, 10 );
+            UtFormat ( l, sizeof ( l ), UT ( "trade.mon.sell_all", "Sell all {1}" ), UtArg ( owned ) );
+            i = ActRow ( i, 0, l, sellTip, "", ACT_SELL_SHARES, 0 );
+            i = ActRow ( i, 0, UT ( "trade.mon.stop", "Set stop loss (all shares)" ), UT ( "trade.mon.stop_tip", "Sells all current shares if price falls to 90% of today's price" ), UT ( "trade.mon.set", "Set" ), ACT_STOP_LOSS, owned );
+        }
+        i = ActRow ( i, 0, UT ( "trade.mon.limit_buy", "Limit buy 10 at 90% price" ), UT ( "trade.mon.limit_buy_tip", "Standing buy order processed each market hour" ), UT ( "trade.mon.set", "Set" ), ACT_BUY_LIMIT, 10 );
+        i = ActRow ( i, 0, UT ( "trade.mon.short", "Short 10 shares" ), UT ( "trade.mon.short_tip", "50% margin; daily borrow fee; bearish hacks taint shorts like puts" ), UT ( "trade.mon.sell_short", "Sell short" ), ACT_SHORT, 10 );
+        for ( int k = 0; k < t.NumShorts (); ++k ) {
+            const RiShortPos *s = t.GetShort ( k );
+            if ( s->company != name ) continue;
+            UtFormat ( l, sizeof ( l ), UT ( "trade.mon.cover", "Cover short {1}" ), UtArg ( s->qty ) );
+            i = ActRow ( i, 0, l, UT ( "trade.mon.cover_tip", "Buy back the shares and release remaining margin" ), "", ACT_COVER_SHORT, s->id );
+        }
+        UplinkSnprintf ( v, sizeof ( v ), "%d", (int) c->nextEarningsDay );
+        i = Row ( i, 0, UT ( "trade.mon.earnings", "Next earnings (day)" ), UT ( "trade.mon.earnings_tip", "The staggered 30-day earnings calendar" ), v );
     }
 
     // ReImagined (Batch 4): a controlling stake makes the company one of your fronts (ECONOMY.md).
@@ -705,7 +747,12 @@ static void BuildTrade ( char *status, size_t statusSize )
     int result = RiTradeQuoteOption ( name, g_tKind, g_tStrike, g_tExpiry, qty, &cost );
     if ( cost > 0 ) {
         UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( cost ).c_str () );
-        i = Row ( i, yoff, UT ( "trade.mon.premium", "Costs" ), UT ( "trade.mon.premium_tip", "The premium. It is the most you can lose." ), v );
+        i = Row ( i, yoff, UT ( "trade.mon.premium", "Estimated fill" ), UT ( "trade.mon.premium_tip", "Premium including large-order impact" ), v );
+        i = Row ( i, yoff, UT ( "trade.mon.max_loss", "Maximum loss" ), UT ( "trade.mon.max_loss_tip", "A long option can never lose more than its premium" ), v );
+        double warning = t.ProspectiveTaint ( name, g_tKind == RI_TRADE_CALL, RiMarketHourNow () );
+        if ( !index && ( warning > 0 || c->breachTimer > 0 || c->scandalTimer > 0 ) )
+            i = Row ( i, yoff, warning > 0.5 ? UT ( "trade.mon.taint_likely", "Regulator connection: likely" ) : UT ( "trade.mon.taint_possible", "Regulator connection: possible" ),
+                      UT ( "trade.mon.taint_tip", "The regulator may connect this trade to recent events" ), "" );
         double perShare = qty > 0 ? (double) cost / qty : 0;
         UplinkSnprintf ( v, sizeof ( v ), "%dc", (int) ( ( g_tKind == RI_TRADE_PUT ? strike - perShare : strike + perShare ) + 0.5 ) );
         i = Row ( i, yoff, g_tKind == RI_TRADE_PUT ? UT ( "trade.mon.even_put", "Profit if price below" ) : UT ( "trade.mon.even_call", "Profit if price above" ),
@@ -740,7 +787,16 @@ static void BuildPortfolio ( char *status, size_t statusSize )
     UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( PortfolioValue () ).c_str () );
     i = Row ( i, 0, UT ( "trade.mon.worth", "Shares and options" ), UT ( "trade.mon.worth_tip", "What it would all fetch if sold now" ), v );
     UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( t.RealisedProfit () ).c_str () );
-    i = Row ( i, 0, UT ( "trade.mon.realised", "Profit taken so far" ), UT ( "trade.mon.realised_tip", "Gains and losses on everything you have closed" ), v );
+    i = Row ( i, 0, UT ( "trade.mon.realised", "Profit taken so far" ), UT ( "trade.mon.realised_tip", "Gains and losses on everything you have closed; daily history is retained" ), v );
+    UplinkSnprintf ( v, sizeof ( v ), "%d%%", t.ClosedTrades () ? t.WinningTrades () * 100 / t.ClosedTrades () : 0 );
+    i = Row ( i, 0, UT ( "trade.mon.win_rate", "Closed-trade win rate" ), UT ( "trade.mon.win_rate_tip", "Winning share, option and short closes" ), v );
+    UplinkSnprintf ( v, sizeof ( v ), "%d%%", t.ReviewedCases () ? t.Priors () * 100 / t.ReviewedCases () : 0 );
+    i = Row ( i, 0, UT ( "trade.mon.finding_rate", "Regulator findings rate" ), UT ( "trade.mon.finding_rate_tip", "Current findings against lifetime reviews" ), v );
+    double exposure = 0;
+    for ( int k = 0; k < t.NumOptions (); ++k ) exposure += t.GetOption ( k )->notional;
+    for ( int k = 0; k < t.NumShorts (); ++k ) exposure += t.GetShort ( k )->qty * t.GetShort ( k )->entry;
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) exposure ).c_str () );
+    i = Row ( i, 0, UT ( "trade.mon.exposure", "Gross open exposure" ), UT ( "trade.mon.exposure_tip", "Option notional plus short position value; share exposure is shown below" ), v );
 
     if ( t.Banned ( now ) ) {
         UtFormat ( v, sizeof ( v ), UT ( "trade.mon.days", "{1} days" ), UtArg ( (int) ( ( t.BannedUntil () - now + 23 ) / 24 ) ) );
@@ -819,6 +875,7 @@ static void BuildPosition ( char *status, size_t statusSize )
         i = ActRow ( i, 6, UT ( "trade.mon.sell_back", "Sell it back now" ), UT ( "trade.mon.sell_back_tip", "Closes the position at today's value, less the desk's cut" ), v, ACT_SELL_OPTION, o->id );
         UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) worth - o->premium ).c_str () );
         i = Row ( i, 6, UT ( "trade.mon.gain", "Gain or loss if sold" ), none, v );
+        i = ActRow ( i, 6, UT ( "trade.mon.profit_target", "Set sell-back target: 2x premium" ), UT ( "trade.mon.profit_target_tip", "Automatically sells back when the bid reaches twice the premium paid" ), UT ( "trade.mon.set", "Set" ), ACT_OPTION_TARGET, o->id );
     }
     else
         i = Row ( i, 6, UT ( "trade.mon.frozen", "Frozen while trading is suspended." ), none, none );
@@ -861,7 +918,7 @@ static void TitleClick ( Button * ) { game->GetInterface ()->GetLocalInterface (
 static void PageClick ( Button * )
 {
     if      ( g_page == PAGE_DETAIL )   g_page = g_back;
-    else if ( g_page == PAGE_TRADE )    g_page = PAGE_DETAIL;
+    else if ( g_page == PAGE_TRADE )    g_page = g_company == RI_TRADE_INDEX ? PAGE_OVERVIEW : PAGE_DETAIL;
     else if ( g_page == PAGE_POSITION ) g_page = PAGE_PORTFOLIO;
     else if ( g_page == PAGE_PORTFOLIO ) g_page = PAGE_OVERVIEW;
     else if ( g_page == PAGE_OVERVIEW ) g_page = PAGE_LIST;

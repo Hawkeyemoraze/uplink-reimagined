@@ -1,4 +1,4 @@
-// Manual topics for player trading (docs/reimagined/TRADING.md).
+// Manual topics for player trading (docs/reimagined/TRADING.md and TRADING2.md).
 {
     "format": 1,
     "topics": [
@@ -6,11 +6,28 @@
             "The Stock button opens the market monitor. Click a company, then Trade, to buy and sell its shares or to buy an option on it.",
             "A call pays when the share price ends above the strike price. A put pays when it ends below. Each pays the difference for every share it covers, and the most you can lose is what you paid for it.",
             "Pick the type, strike, expiry and number of shares by clicking each line. Options settle in cash on the expiry day. Your portfolio page lists them and lets you sell one back early.",
-            "How much your options on one company may cover grows with your Uplink rating.",
-            "Profit from ordinary trading is clean money." ] },
+            "The UPLX ticket on the overview trades calls and puts on the composite index. Company hacks do not taint index options.",
+            "Share trades carry a 0.5% broker fee. Large orders move the fill price against you; the ticket shows the estimated fill before you confirm.",
+            "How much your options on one company may cover grows with your Uplink rating. Profit from ordinary trading is clean money." ] },
         { "id": "sys.regulator", "category": "system", "title": "The trading regulator", "lines": [
-            "The Financial Conduct Commission compares your trades with what happens to the companies you trade. A put bought shortly before you attack that company stands out, and so does a bet on the rival who gains from it.",
-            "The closer the trade is to the attack and the bigger the profit, the likelier a finding. Trades opened weeks earlier draw far less attention, and small gains are ignored.",
-            "A finding means a fine, and the rest of that profit becomes dirty money that raises federal heat until it is laundered. Repeat findings cost more, and the third suspends your trading account for two weeks." ] }
+            "The Financial Conduct Commission compares your trades with what happens to the companies you trade. Puts and shorts before your attack stand out, and so do shares and calls before your own pump contract.",
+            "The closer the trade is to the event and the bigger the profit, the likelier a finding. Trades opened weeks earlier draw far less attention, and small gains are ignored.",
+            "A finding means a fine, and the rest of that profit becomes dirty money that raises federal heat until it is laundered. Repeat findings cost more, and suspensions become longer." ] },
+        { "id": "sys.fcc_database", "category": "system", "title": "The FCC investigation database", "lines": [
+            "A secure FCC government server holds files on the player, rival hackers, executives and brokers. Search PLAYER to find your own file. Files show the company, profit, evidence strength and review day.",
+            "NPC investigations progress on their own and findings appear in the news. The database is added when old profiles load as well as in new games.",
+            "Deleting a file prevents its review, but a missing-file audit can create a worse maximum-evidence case. Every intrusion can raise federal heat and notoriety." ] },
+        { "id": "sys.fcc_tampering", "category": "system", "title": "Tampering and fabrication", "lines": [
+            "Delay pushes a review back with diminishing returns. Partial profit or evidence edits are safer than deletion. Each repeated change makes the audit trail more dangerous; Neuromancer rating reduces detection.",
+            "NPC files can be delayed, deleted or inflated. Fabricate a file to frame a rival. A fabrication is weaker unless its target company has a recent hack, scandal or takeover to make the evidence plausible.",
+            "The Phantom Trader mystery awards one burner credential: a single audit-free edit to your own file, but not a deletion." ] },
+        { "id": "sys.short_selling", "category": "system", "title": "Short selling", "lines": [
+            "Short selling borrows and sells shares now, then buys them back later. You profit when the price falls and lose when it rises.",
+            "Half the opening position value is reserved as margin and a daily borrow fee is charged. The broker forces a buy-back when margin is exhausted or the company is liquidated.",
+            "A short opened near your own attack is tainted like a put. Shorting a rival that gains from your attack is not bearish positioning on the victim and is not tainted by that attack." ] },
+        { "id": "sys.trade_alerts", "category": "system", "title": "Watchlists, alerts and standing orders", "lines": [
+            "Add a company to the watchlist from its detail page. You receive mail when it moves at least 5% in a day, and when its options enter the money or have 24 hours left.",
+            "The trade page sets limit buys, stop losses and option sell-back profit targets. Orders execute in the hourly market tick and survive saving and loading.",
+            "Earnings dates appear on company and trade pages. Analyst previews are legal and create no hack taint, but they can be wrong." ] }
     ]
 }

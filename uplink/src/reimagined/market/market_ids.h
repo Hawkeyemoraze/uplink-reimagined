@@ -8,6 +8,7 @@
 // NotificationEvent types
 #define RI_NOTIFY_B5_MARKETTICK     ( RI_NOTIFYTYPE_FIRST ( RI_SLOT_B5 ) + 0 )     // every game hour
 #define RI_NOTIFY_B4_DAILYEVENTS    ( RI_NOTIFYTYPE_FIRST ( RI_SLOT_B4 ) + 0 )     // once a game day
+#define SCREEN_RI_FCC_DATABASE      ( RI_REMOTESCREEN_FIRST ( RI_SLOT_B5 ) + 0 )   // hackable investigation caseload
 
 // News::NEWSTYPE values (vanilla uses 0..6). data1 = company name where there is one.
 #define RI_NEWS_MARKET              1700        // general market story

@@ -1,0 +1,40 @@
+// Trading 2: created on demand so existing profiles gain the FCC server too.
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "fcc-investigations",
+            "name": "FCC Investigation Database",
+            "title": "Financial Conduct Commission",
+            "company": "Government",
+            "lazy": true,
+            "trace_speed": 6,
+            "trace_action": [ "disconnect", "legal" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "player_link": false,
+            "accounts": [
+                { "name": "admin", "password": "complex", "security": 1 },
+                { "name": "auditor", "password": "complex", "security": 2 },
+                { "name": "readonly", "password": "random", "security": 3 }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Restricted financial intelligence system",
+                  "text": [ "FINANCIAL CONDUCT COMMISSION", "", "Active and closed investigation files.", "", "Unauthorised access or alteration is a federal offence. All connections and case changes are audited." ],
+                  "button": "Proceed", "next": "gate" },
+                { "id": "gate", "type": "highsecurity", "subtitle": "Authorisation required",
+                  "systems": [ { "name": "UserID / password verification", "page": "login" }, { "name": "Elliptic-Curve Encryption Cypher", "page": "cypher" } ],
+                  "next": "menu" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 280, "next": "gate" },
+                { "id": "cypher", "type": "cypher", "subtitle": "Enter elliptic-curve encryption cypher", "difficulty": 280, "next": "gate" },
+                { "id": "menu", "type": "menu", "subtitle": "Investigation services",
+                  "options": [ { "caption": "Investigation database", "tooltip": "Search active and closed case files", "next": "cases", "security": 3 },
+                               { "caption": "View audit logs", "tooltip": "Access logs", "next": "logs", "security": 1 },
+                               { "caption": "Security", "tooltip": "Security systems", "next": "security", "security": 1 } ] },
+                { "id": "cases", "type": "records", "subtitle": "Investigation database", "next": "menu" },
+                { "id": "logs", "type": "logs", "subtitle": "Audit logs", "next": "menu" },
+                { "id": "security", "type": "security", "subtitle": "Security settings", "next": "menu" }
+            ],
+            "random_logs": [ 5, 10 ]
+        }
+    ]
+}
