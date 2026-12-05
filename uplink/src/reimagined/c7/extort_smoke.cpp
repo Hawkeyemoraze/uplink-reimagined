@@ -147,7 +147,10 @@ int ReconAndLock ( std::string &shot, std::string &error )
     if ( RiExtCheckTarget ( 3.0f, &stolen ) != RI_C7_OK ) { error = "target refused after the theft"; return -1; }
     if ( stolen.filesTaken != 2 || stolen.leverage <= 0.2f ) { error = "stolen files do not count as leverage"; return -1; }
     RiSmokeLog ( "case file after recon: estimate %d to %d, demand %d", after.low, after.high, after.demand );
-    if ( stolen.low <= after.low || stolen.high < after.high || stolen.demand < after.demand ) { error = "leverage did not raise the estimate"; return -1; }
+    // the estimate may already sit at the demand cap for a rich company (world dependent), so only
+    // require that leverage never lowers it and raises it whenever there was room
+    bool capped = after.low >= RiExtTune ().demandCap;
+    if ( stolen.low < after.low || stolen.high < after.high || stolen.demand < after.demand || ( !capped && stolen.low <= after.low ) ) { error = "leverage did not raise the estimate"; return -1; }
     RiSmokeLog ( "case file after theft: %d/%d files, leverage %.2f, estimate %d to %d, demand %d",
                  stolen.filesTaken, stolen.filesTotal, stolen.leverage, stolen.low, stolen.high, stolen.demand );
 
