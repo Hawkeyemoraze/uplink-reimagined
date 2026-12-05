@@ -47,6 +47,7 @@
 
 #include "reimagined/ui/windowdrag.h"		// ReImagined (A8)
 #include "reimagined/core/hooks.h"			// ReImagined: Return-key hooks
+#include "reimagined/platform/screenshot.h"	// ReImagined: F12 screenshot
 #include "reimagined/tutorial/tutorial_game.h"	// ReImagined (C6): tutorial highlight
 
 #include "mmgr.h"
@@ -676,9 +677,8 @@ void specialkeyboard (int key, int x, int y)
 
 #ifndef DEMOGAME
 
-		case GCI_KEY_F12:							// Exit
-			if ( game->IsRunning () ) app->SaveGame ( game->GetWorld ()->GetPlayer ()->handle );
-			app->Close ();
+		case GCI_KEY_F12:							// ReImagined: screenshot to <user folder>/screenshots (was Exit; close the window to quit)
+			RiTakeScreenshot ();
 			break;
 
 #endif

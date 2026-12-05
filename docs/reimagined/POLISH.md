@@ -31,3 +31,10 @@ Notes: matching lines from every page; click one to open its page. Clear the box
 
 Dialogs name what the action costs. Routine saves do not ask. On the Stock screen, selling shares below the
 average price paid, or selling an option back for less than its premium, asks first and states the loss. See the PR description for the list.
+
+## Screenshot key (F12)
+
+F12 saves the current frame as `<user folder>/screenshots/uplink-YYYYMMDD-HHMMSS.bmp` (a `-2`, `-3` suffix if the
+name is taken; nothing is overwritten) and the Script Daemon says where, in a running game. Code:
+`platform/screenshot.cpp`. F12 used to save and quit; close the window to quit. Backtick and F9 still write the
+single `screenshot.bmp`. Smoke and demo screenshots use the same `GciSaveScreenshot` capture.

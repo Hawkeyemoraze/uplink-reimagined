@@ -16,6 +16,7 @@
 #include "world/player.h"
 #include "world/message.h"
 #include "world/company/company.h"
+#include "world/generator/missiongenerator.h"
 
 #include "reimagined/c8/dirtymoney.h"
 #include "reimagined/core/saveext.h"
@@ -34,6 +35,7 @@
 
 #define RI_TRADE_DESK           "International Stock Market"
 #define RI_TRADE_REGULATOR      "Financial Conduct Commission"
+#define RI_TRADE_FINE_MINUTES   ( 5 * 24 * 60 )     // time to pay a fine
 
 
 // === Small helpers ==============================================================
@@ -351,13 +353,29 @@ static void Punish ( const RiRegVerdict &v )
         return;
     }
 
-    // The fine follows the difficulty, and never takes more than there is.
+    // The fine follows the difficulty. It is a pay-a-fine mission with a deadline (the Threat Radar
+    // lists it); unpaid, it ends in the same legal action as any other fine. If the world has no
+    // Government company to issue it, it is taken at once, as before.
     int fine = v.fine > 0 ? RiDiffI ( "fine", v.fine ) : 0;
-    int balance = player->GetBalance ();
-    if ( fine > balance ) fine = balance > 0 ? balance : 0;
+    bool deadline = false;
     if ( fine > 0 ) {
-        player->ChangeBalance ( -fine, RI_TRADE_REGULATOR );
-        trading.AddFinePaid ( fine );
+        Company *issuer = game->GetWorld ()->GetCompany ( "Government" );
+        if ( issuer ) {
+            char reason [256];
+            UplinkSnprintf ( reason, sizeof ( reason ), "%s", F ( UT ( "trade.fine.reason",
+                             "The Financial Conduct Commission found that you traded in the shares of {1} on inside knowledge." ), company ).c_str () );
+            Date due;
+            due.SetDate ( &( game->GetWorld ()->date ) );
+            due.AdvanceMinute ( RI_TRADE_FINE_MINUTES );
+            player->GiveMission ( MissionGenerator::Generate_PayFine ( player, issuer, fine, &due, reason ) );
+            deadline = true;
+        }
+        else {
+            int balance = player->GetBalance ();
+            if ( fine > balance ) fine = balance > 0 ? balance : 0;
+            if ( fine > 0 ) player->ChangeBalance ( -fine, RI_TRADE_REGULATOR );
+        }
+        if ( fine > 0 ) trading.AddFinePaid ( fine );       // counted as levied
     }
 
     // What is left of the gain is now money the feds can follow (C8).
@@ -367,13 +385,18 @@ static void Punish ( const RiRegVerdict &v )
     RiWorldAddNotoriety ( 3, "insider trading" );
     RiWorldAdjustHeat ( company, 10 );
 
-    std::string body = F ( UT ( "trade.mail.flagged.body",
+    std::string body = F ( UT ( "trade.mail.flagged.body2",
                     "The Commission has reviewed your recent trading in {1}.\n\n"
                     "Your position was opened shortly before an attack on the company's computer systems and closed at a "
-                    "profit of {2} credits. The Commission is satisfied that this was not a coincidence.\n\n"
-                    "A penalty of {3} credits has been taken from your account. The remaining proceeds have been reported "
-                    "to federal investigators as the suspected proceeds of crime." ),
-                    company, UtArg ( v.file.profit ), UtArg ( fine ) );
+                    "profit of {2} credits. The Commission is satisfied that this was not a coincidence.\n\n" ),
+                    company, UtArg ( v.file.profit ) );
+    if ( deadline )
+        body += F ( UT ( "trade.mail.flagged.fine_due",
+                    "A penalty of {1} credits is due. The payment details are in your missions list; pay it within five days, "
+                    "or legal action will begin against you. " ), UtArg ( fine ) );
+    else
+        body += F ( UT ( "trade.mail.flagged.fine_taken", "A penalty of {1} credits has been taken from your account. " ), UtArg ( fine ) );
+    body += UT ( "trade.mail.flagged.dirty", "The remaining proceeds have been reported to federal investigators as the suspected proceeds of crime." );
     if ( v.banned )
         body += F ( UT ( "trade.mail.flagged.banned",
                     "\n\nThis is finding number {1} against you. Your trading account is suspended for {2} days. "
@@ -395,8 +418,8 @@ static void Punish ( const RiRegVerdict &v )
                      "attacker are the same person." ),
                 company, UtArg ( v.file.profit ) ) );
 
-    RiDaemonSay ( "b5.trade_flagged", F ( UT ( "trade.daemon.flagged",
-                  "the regulator matched your {1} trades to the hack. fined {2}c, and the rest of that profit is dirty now." ),
+    RiDaemonSay ( "b5.trade_flagged", F ( UT ( "trade.daemon.flagged2",
+                  "the regulator matched your {1} trades to the hack. fined {2}c, due in five days. the rest of that profit is dirty now." ),
                   company, UtArg ( fine ) ).c_str (), true );
 }
 

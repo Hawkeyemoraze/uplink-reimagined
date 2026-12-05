@@ -75,11 +75,12 @@ then known ETA (sooner first), then key. Rows are rebuilt twice a second from `R
 | Planted conviction | C1 | high | none | Gateway Monitor |
 | Federal police | fed heat of 20 or more | by heat | none | Gateway Monitor |
 | Trades under review | `RiTrading` cases; findings on file; account suspension | medium (high from two findings); suspension high | "within N d" (rounded up to days, like the portfolio); suspension time left | Stock |
+| Fines to pay (regulator or a trace) | player's `MISSION_PAYFINE` missions | high under 24 h left, else medium | time to the soonest deadline | Finance |
 | Ransom case with the police, marked money | C7 | high, medium | none | Gateway Monitor, none |
 
-There are no *outstanding fines with deadlines*: the regulator takes a fine at once (capped at the
-balance), so there is nothing to wait for. If fines ever get a due date, add a row to
-`RiRadarBuild`; the screen needs nothing else.
+Fines have deadlines: the regulator issues a vanilla pay-a-fine mission (five days; unpaid, the usual
+legal action follows), and a trace fine is the same mission. The radar sums them into one "fines to
+pay" row. Without a Government company the regulator still takes the fine at once.
 
 The Script Daemon says "new on the radar: ..." (topic `leg.radar`) for a new row of medium
 severity or worse; critical rows are urgent. The first look after a load or a new game only learns

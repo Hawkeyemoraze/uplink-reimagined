@@ -67,6 +67,9 @@ struct RiRadarFacts
     int     cases, priors, finesPaid;
     int     reviewMinutes;              // soonest review, < 0 unknown
     int     bannedMinutesLeft;          // < 0 not suspended
+    // fines to pay (MISSION_PAYFINE), from the regulator or a trace
+    int     finesDue, finesDueCredits;
+    int     finesDueMinutes;            // soonest deadline, < 0 none
     // ransom
     int     ransomFeds;
     int     markedCredits;

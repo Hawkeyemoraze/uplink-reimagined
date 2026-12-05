@@ -34,13 +34,6 @@ one-line registration over editing a hot file.
 
 | Thread / feature | Holds | Notes |
 |---|---|---|
-| Glasswire restyle | UI renderer files (`lib/gucci`, `lib/eclipse`, `app/opengl*`) | see `reimagined/GLASSWIRE.md` |
-| Hardware overhaul | hardware/gateway data, task manager hardware code | |
-| Stock and options trading | `reimagined/market/trading*`, `reimagined/market/market_monitor.cpp` | see `reimagined/TRADING.md` |
-| Endgame goals (E5) | `reimagined/endgame/`, `data/endgame/` | leaderboard, titles, retirement, NG+ variants, difficulty raise; see `reimagined/ENDGAME.md` |
-| Opening day | `reimagined/opening/`, `data/opening/`, `data/story/opening.json` | guided first-hour chain and starting backgrounds; see `reimagined/OPENING.md` |
-| Legibility (digest, receipts, radar) | `reimagined/legibility/`, `data/manual/legibility.json` | new files only; one new observer hook in `market.h`/`market.cpp`; see `reimagined/LEGIBILITY.md` |
-| Economy pacing (Batch 4) | `reimagined/economy/`, `data/economy/`, `data/contacts/econ.json` | sinks, fixer, fronts, employer chains; see `reimagined/ECONOMY.md` |
-| Persistent rival agents | `reimagined/rivals/*`, `data/rivals/*`; pacing report, one trace-timing line, one C1 report guard | see `reimagined/RIVALS.md`; no other feature owns these files |
+| Trading 2 (PR 127) | `reimagined/market/trading*`, `reimagined/market/market_monitor.cpp` | FCC database, advanced trading; see `reimagined/TRADING.md`. Delete the row when it merges |
 
 Keep this table current; stale rows are worse than none.

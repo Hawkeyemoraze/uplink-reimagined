@@ -87,7 +87,8 @@ once, at profile creation. **Generator changes only show up in new profiles.**
   Delete) and F1 to F12 via `SDL_KEYDOWN`.
 - `uplink/src/app/opengl.cpp`: registers the Gci callbacks; `keyboard()` routes
   keys to the highlighted editable Eclipse button (`textbutton_keypress`), Tab,
-  Esc, backtick screenshot; `specialkeyboard()` handles F-keys; mouse handlers
+  Esc, backtick screenshot (`screenshot.bmp`); `specialkeyboard()` handles F-keys (F9 the same screenshot,
+  F12 a timestamped one in `screenshots/`, see `POLISH.md`); mouse handlers
   forward to Eclipse.
 - Options: `graphics_screenwidth/height/fullscreen/...` in `uplink/src/options/options.cpp`.
 
@@ -250,7 +251,7 @@ effects volume at all. A9 adds both.
 
 The original per-feature planning table (A1-D4 to primary files) is superseded by the hotspot table below
 and by `WORK_ORDER.md` (which tasks own which files). For a built feature, read its own doc in
-`docs/reimagined/` (e.g. `HARDWARE.md`, `MARKET.md`, `DEFENSE.md`); each lists its code under
+`docs/reimagined/` (e.g. `HARDWARE.md`, `MARKET.md`, `DEFENSE.md`, `LEGIBILITY.md`, `ECONOMY.md`, `ENDGAME.md`, `RIVALS.md`, `POLISH.md`); each lists its code under
 `uplink/src/reimagined/`.
 
 ---

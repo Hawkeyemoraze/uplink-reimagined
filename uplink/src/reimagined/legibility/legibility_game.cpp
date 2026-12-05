@@ -27,6 +27,8 @@
 #include "world/player.h"
 #include "world/message.h"
 #include "world/connection.h"
+#include "world/generator/missiongenerator.h"
+#include "world/company/mission.h"
 #include "world/computer/computer.h"
 
 #include "reimagined/c7/extortgame.h"
@@ -495,7 +497,7 @@ RiRadarFacts::RiRadarFacts ()
     : traceActive ( false ), traced ( false ), trackerVersion ( 0 ), tracePercent ( 0 ), traceSeconds ( 0 ), traceImminent ( false ),
       threatActive ( false ), threatStage ( 0 ), threatStrike ( -1 ), threatSigns ( 0 ), intrusionProgress ( 0 ), intrusionEtaMinutes ( -1 ),
       backtraceHops ( 0 ), floodMinutesLeft ( -1 ), bountyMinutesLeft ( -1 ), framePlanted ( false ), feds ( 0 ),
-      cases ( 0 ), priors ( 0 ), finesPaid ( 0 ), reviewMinutes ( -1 ), bannedMinutesLeft ( -1 ), ransomFeds ( 0 ), markedCredits ( 0 )
+      cases ( 0 ), priors ( 0 ), finesPaid ( 0 ), reviewMinutes ( -1 ), bannedMinutesLeft ( -1 ), finesDue ( 0 ), finesDueCredits ( 0 ), finesDueMinutes ( -1 ), ransomFeds ( 0 ), markedCredits ( 0 )
 {
 }
 
@@ -614,11 +616,20 @@ void RiRadarBuild ( const RiRadarFacts &f, std::vector<RiRadarRow> &rows )
     }
     if ( f.priors > 0 )
         AddRow ( rows, "fcc:priors", RI_RADAR_REGULATOR, f.priors >= 2 ? RI_SEV_MEDIUM : RI_SEV_LOW,
-                 F ( UT ( "reimagined.leg.fcc_priors", "Regulator findings on file: {1} (fines paid {2}c)" ), Num ( f.priors ).c_str (), Num ( f.finesPaid ).c_str () ),
+                 F ( UT ( "reimagined.leg.fcc_priors2", "Regulator findings on file: {1} (fines levied {2}c)" ), Num ( f.priors ).c_str (), Num ( f.finesPaid ).c_str () ),
                  "", -1, SCREEN_RI_MARKET, whereStock );
     if ( f.bannedMinutesLeft >= 0 )
         AddRow ( rows, "fcc:ban", RI_RADAR_REGULATOR, RI_SEV_HIGH, UT ( "reimagined.leg.fcc_ban", "Trading account suspended" ),
                  RiRadarEtaText ( f.bannedMinutesLeft ), f.bannedMinutesLeft, SCREEN_RI_MARKET, whereStock );
+
+    // Fines with a payment deadline. Unpaid, they end in legal action.
+    if ( f.finesDue > 0 ) {
+        bool soon = f.finesDueMinutes >= 0 && f.finesDueMinutes < 24 * 60;
+        AddRow ( rows, "fine:due", RI_RADAR_REGULATOR, soon ? RI_SEV_HIGH : RI_SEV_MEDIUM,
+                 F ( UT ( "reimagined.leg.fine_due", "{1} fine(s) to pay: {2}c" ), Num ( f.finesDue ).c_str (), Num ( f.finesDueCredits ).c_str () ),
+                 f.finesDueMinutes >= 0 ? RiRadarEtaText ( f.finesDueMinutes ) : "", f.finesDueMinutes, SCREEN_FINANCE,
+                 UT ( "reimagined.leg.where_finance", "Finance" ) );
+    }
 
     // Ransomware.
     if ( f.ransomFeds > 0 )
@@ -629,6 +640,13 @@ void RiRadarBuild ( const RiRadarFacts &f, std::vector<RiRadarRow> &rows )
                  "", -1, 0, UT ( "reimagined.leg.where_wash", "Tumbler" ) );
 
     RiRadarSort ( rows );
+}
+
+// The market's hour count (30-day months) for any date.
+static long long HourStamp ( Date &d )
+{
+    long long days = ( (long long) d.GetYear () * 12 + ( d.GetMonth () - 1 ) ) * 30 + ( d.GetDay () - 1 );
+    return days * 24 + d.GetHour ();
 }
 
 static float InstalledVersion ( const char *title )
@@ -712,6 +730,25 @@ void RiRadarFactsFromGame ( RiRadarFacts &f )
         if ( f.reviewMinutes < 0 || left < f.reviewMinutes ) f.reviewMinutes = left;
     }
     if ( t.Banned ( now ) ) f.bannedMinutesLeft = (int) ( ( t.BannedUntil () - now ) * 60 );
+
+    // Fines to pay.
+    Player *fineOwner = ThePlayerOrNull ();
+    if ( fineOwner ) {
+        Date &today = game->GetWorld ()->date;
+        for ( int i = 0; i < fineOwner->missions.Size (); ++i ) {
+            Mission *m = fineOwner->missions.ValidIndex ( i ) ? fineOwner->missions.GetData ( i ) : NULL;
+            if ( !m || m->TYPE != MISSION_PAYFINE ) continue;
+            int amount = 0;
+            sscanf ( m->completionC, "%d", &amount );
+            ++f.finesDue; f.finesDueCredits += amount;
+            if ( m->GetDueDate () ) {
+                Date *due = m->GetDueDate ();
+                long long left = ( HourStamp ( *due ) - HourStamp ( today ) ) * 60 + ( due->GetMinute () - today.GetMinute () );
+                if ( left < 0 ) left = 0;
+                if ( f.finesDueMinutes < 0 || left < f.finesDueMinutes ) f.finesDueMinutes = (int) left;
+            }
+        }
+    }
 
     // Ransom.
     if ( RiExtEnabled () ) {
@@ -799,6 +836,7 @@ static void SyntheticFacts ( int variant, RiRadarFacts &f )
     RiRadarFacts::Hot h1 = { "Zeta Corp", 82 }, h2 = { "Kappa Ltd", 47 }, h3 = { "Omega Systems", 26 };
     f.hot.push_back ( h1 ); f.hot.push_back ( h2 ); f.hot.push_back ( h3 );
     f.feds = 66;
+    f.finesDue = 1; f.finesDueCredits = 3000; f.finesDueMinutes = 2 * 24 * 60;
     f.cases = 2; f.priors = 2; f.finesPaid = 4100; f.reviewMinutes = 30 * 60;
     f.bannedMinutesLeft = 5 * 24 * 60;
     f.ransomFeds = 1; f.markedCredits = 12000;
@@ -954,7 +992,7 @@ bool RiLegibilitySelfTest ( std::string &report )
     SyntheticFacts ( 1, f );
     RiRadarBuild ( f, rows );
     const char *keys [] = { "corp:Zeta Corp", "corp:Kappa Ltd", "corp:Omega Systems", "c1:flood", "c1:bounty", "c1:frame", "feds",
-                            "fcc:review", "fcc:priors", "fcc:ban", "ransom:feds", "ransom:marked" };
+                            "fcc:review", "fcc:priors", "fcc:ban", "fine:due", "ransom:feds", "ransom:marked" };
     for ( size_t i = 0; i < sizeof ( keys ) / sizeof ( keys [0] ); ++i ) CHECKT ( HasRow ( rows, keys [i] ), "radar has no row '%s'", keys [i] );
     for ( size_t i = 0; i < rows.size (); ++i )
         if ( rows [i].key == "fcc:review" ) CHECKT ( Contains ( rows [i].eta, "2 d" ), "the regulator review ETA reads '%s'", rows [i].eta.c_str ()  );

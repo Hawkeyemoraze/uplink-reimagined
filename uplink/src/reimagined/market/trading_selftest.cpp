@@ -15,6 +15,8 @@
 
 #include "world/world.h"
 #include "world/player.h"
+#include "world/company/mission.h"
+#include "world/generator/missiongenerator.h"
 
 #include "reimagined/c8/dirtymoney.h"
 #include "reimagined/heat/heat.h"
@@ -25,6 +27,14 @@
 
 #define FAIL(...) do { char b [256]; snprintf ( b, sizeof ( b ), __VA_ARGS__ ); report = b; ok = false; } while (0)
 
+static int CountFines ( Player *player )
+{
+    int n = 0;
+    for ( int i = 0; i < player->missions.Size (); ++i )
+        if ( player->missions.ValidIndex ( i ) && player->missions.GetData ( i )->TYPE == MISSION_PAYFINE ) ++n;
+    return n;
+}
+
 bool RiTradingSelfTest ( std::string &report )
 {
     bool ok = true;
@@ -32,6 +42,7 @@ bool RiTradingSelfTest ( std::string &report )
     RiTrading &trading = RiTradingGet ();
     World *world = game->GetWorld ();
     Player *player = world->GetPlayer ();
+    int finesAtStart = CountFines ( player );
 
     std::vector<std::string> names;
     for ( int i = 0; i < market.NumCompanies (); ++i ) {
@@ -119,11 +130,12 @@ bool RiTradingSelfTest ( std::string &report )
         }
 
         cash = player->GetBalance ();
+        int finesBefore = CountFines ( player );
         for ( int h = 0; h < trading.tuning.reviewMaxHours + 1; ++h ) { world->date.AdvanceHour ( 1 ); RiMarketTick (); }
         if ( trading.NumCases () != 0 ) { FAIL ( "the regulator never decided" ); break; }
         if ( trading.Priors () > 0 && !flagged ) {
             flagged = true;
-            if ( player->GetBalance () >= cash )            { FAIL ( "a finding cost nothing" ); break; }
+            if ( player->GetBalance () >= cash && CountFines ( player ) <= finesBefore ) { FAIL ( "a finding cost nothing (no payment, no fine to pay)" ); break; }
             if ( trading.FinesPaid () <= 0 )                { FAIL ( "the fine was not recorded" ); break; }
             if ( RiHeatGet ( "feds" ) <= fedsNow && fedsNow < 100 ) { FAIL ( "a finding raised no fed heat" ); break; }
             if ( RiDirtyGetLedger ().dirty <= dirtyNow )    { FAIL ( "flagged profit was not booked as dirty money" ); break; }
@@ -134,7 +146,11 @@ bool RiTradingSelfTest ( std::string &report )
     if ( ok && !trading.Banned ( RiMarketHourNow () ) ) FAIL ( "two findings did not suspend the account" );
     if ( ok && RiTradeShares ( first, 1 ) != RI_TRADE_BANNED ) FAIL ( "a suspended account bought shares" );
 
-    // Put everything back.
+    // Put everything back (the fines to pay too).
+    for ( int i = player->missions.Size () - 1; i >= 0 && CountFines ( player ) > finesAtStart; --i ) {
+        Mission *m = player->missions.ValidIndex ( i ) ? player->missions.GetData ( i ) : NULL;
+        if ( m && m->TYPE == MISSION_PAYFINE ) { delete m; player->missions.RemoveData ( i ); }
+    }
     trading.tuning = tuningBefore;
     trading.Reset ();
     player->ChangeBalance ( balanceBefore - player->GetBalance (), "self test" );
