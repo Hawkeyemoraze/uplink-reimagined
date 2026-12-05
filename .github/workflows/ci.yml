@@ -134,6 +134,56 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # Memory bugs the plain build hides (use-after-free, overflows, overlapping copies, bad
+  # iterators, UB) only crash on some machines. Same game, built with AddressSanitizer + UBSan
+  # + libstdc++ debug containers (preset linux-asan), every smoke mode, first error aborts.
+  linux-asan:
+    name: Linux ASan/UBSan smoke tests
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 400M
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=0
+      UBSAN_OPTIONS: print_stacktrace=1
+      SMOKE_TIMEOUT_SEC: "400"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install packages (tools/dev/setup-linux.sh)
+        run: tools/dev/setup-linux.sh
+
+      - name: Restore ccache
+        uses: actions/cache@v5
+        with:
+          path: .ccache
+          key: ccache-linux-asan-${{ github.sha }}
+          restore-keys: ccache-linux-asan-
+
+      - name: Configure and build (linux-asan)
+        run: |
+          cmake --preset linux-asan
+          cmake --build --preset linux-asan
+          ccache --show-stats
+
+      - name: Smoke tests under ASan/UBSan
+        run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: smoke-linux-asan
+          path: |
+            build/smoke-asan/**/*.log
+            build/smoke-asan/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+
   windows:
     name: Windows build (MSVC x64, vcpkg)
     needs: changes
@@ -176,7 +226,9 @@ jobs:
       - name: Build
         run: cmake --build --preset windows-release -- /m /v:minimal
 
-      # Blocking since it has been green on every recent main/PR run (Dec 2026).
+      # Blocking since it has been green on every recent main/PR run (Dec 2026). Runs the
+      # script's default modes (menu, saveload, features, ui, missions, story, opening, economy,
+      # ransom, savefixtures): the real mouse/notepad/save paths, not just boot.
       - name: Smoke tests (Windows)
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke

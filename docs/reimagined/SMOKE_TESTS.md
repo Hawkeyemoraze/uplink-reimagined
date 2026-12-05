@@ -75,7 +75,8 @@ The script removes `debug.log` and the `SmokeTestAgent` save from the game's use
 |---|---|---|---|
 | Linux build + smoke tests | ubuntu-24.04 | yes | apt packages, ccache cached; every smoke mode (including `savefixtures` and `demo`) under Xvfb (Mesa llvmpipe). |
 | Windows build | windows-2022 | yes | MSVC x64 via the `windows-x64` preset, the runner's vcpkg, vcpkg binaries cached with `actions/cache` (files provider). |
-| Windows smoke tests | same job | yes | Hosted runners only have GDI OpenGL 1.1; green on every recent run, so it is blocking. |
+| Windows smoke tests | same job | yes | Hosted runners only have GDI OpenGL 1.1; blocking. Runs `menu saveload features ui missions story opening economy ransom savefixtures` (see the script's `-Modes`); pass `-Modes` for others. |
+| Linux ASan/UBSan smoke tests | ubuntu-24.04 | yes | `linux-asan` preset (AddressSanitizer, UBSan without vptr, libstdc++ debug containers/iterators), every smoke mode, first error aborts. Catches bugs that only crash on some machines, like a notepad pointer bug. Run locally: `cmake --preset linux-asan && cmake --build --preset linux-asan`, then `ASAN_OPTIONS=detect_leaks=0 tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan` (about 10 times slower to build, a few minutes to run). |
 
 Minute budget (private repo; Windows minutes count double): runs on pushes to
 `main`, on PRs and by hand only; a new push cancels the older run; doc-only

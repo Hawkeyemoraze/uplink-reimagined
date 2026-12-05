@@ -289,7 +289,8 @@ void Options::CreateDefaultOptions ()
 
 void Options::SetThemeName ( char *newThemeName )
 {
-    UplinkStrncpy ( themeName, newThemeName, sizeof ( themeName ) );
+    if ( newThemeName != themeName )                        // ReImagined: callers pass GetThemeName() (self-copy, overlapping strncpy)
+        UplinkStrncpy ( themeName, newThemeName, sizeof ( themeName ) );
     RiThemeFontsReset ();                                   // ReImagined (GW-2)
     RiThemeStyleReset ();                                   // ReImagined (GW-3)
 

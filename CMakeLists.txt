@@ -102,6 +102,17 @@ else()
         -fno-strict-aliasing)
 endif()
 
+# ReImagined: memory-bug hunting build (Linux "linux-asan" preset, CI job). AddressSanitizer +
+# UBSan, plus libstdc++ debug containers and iterators (_GLIBCXX_DEBUG: checked operator[],
+# invalidated-iterator and bad-range detection).
+option(UPLINK_SANITIZE "Build with AddressSanitizer, UBSan and libstdc++ debug iterators (GCC/Clang)" OFF)
+if(UPLINK_SANITIZE AND NOT MSVC)
+    target_compile_options(uplink_build_settings INTERFACE
+        -fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer)
+    target_compile_definitions(uplink_build_settings INTERFACE _GLIBCXX_DEBUG _GLIBCXX_DEBUG_PEDANTIC)
+    target_link_options(uplink_build_settings INTERFACE -fsanitize=address,undefined)
+endif()
+
 set(LIBDIR     "${CMAKE_CURRENT_SOURCE_DIR}/lib")
 set(CONTRIBDIR "${CMAKE_CURRENT_SOURCE_DIR}/contrib")
 set(SRCDIR     "${CMAKE_CURRENT_SOURCE_DIR}/uplink/src")
