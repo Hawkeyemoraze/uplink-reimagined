@@ -25,6 +25,7 @@
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/saveio.h"
 #include "reimagined/data/gamedata.h"
+#include "reimagined/platform/atomicfile.h"
 #include "reimagined/data/rijson.h"
 #include "reimagined/difficulty/difficulty.h"
 #include "reimagined/difficulty/difficulty_game.h"
@@ -212,11 +213,7 @@ void RiDiffCustomReset ()
 void RiDiffCustomSave ()
 {
     if ( !app ) return;
-    FILE *f = fopen ( CustomPath ().c_str (), "wb" );
-    if ( !f ) return;
-    std::string text = RiDiffTableToText ( g_custom );
-    fwrite ( text.data (), 1, text.size (), f );
-    fclose ( f );
+    RiAtomicWriteText ( CustomPath (), RiDiffTableToText ( g_custom ) );       // ReImagined: crash-safe write
 }
 
 void RiDiffOnNewGame ()

@@ -48,6 +48,7 @@
 
 #include "app/opengl_interface.h"       // ReImagined: create_msgbox for login errors
 #include "reimagined/localization/localization.h"   // ReImagined: UT
+#include "reimagined/platform/atomicfile.h"          // ReImagined: crash-safe saves
 #include "mmgr.h"
 
 App :: App ()
@@ -257,12 +258,12 @@ void App::LoadGame ( char *username )
 	char filename [256];
 	UplinkSnprintf ( filename, sizeof ( filename ), "%s%s.usr", app->userpath, username );
 
-	if ( !RsFileEncrypted ( filename ) ) {
+	// ReImagined: a leftover <handle>.tmp (a save interrupted by a crash or power cut) is never
+	// used as the save any more; saves are written to .tmp and renamed over .usr, so .usr is whole.
+	{
 		char filenametmp [256];
 		UplinkSnprintf ( filenametmp, sizeof ( filenametmp ), "%s%s.tmp", app->userpath, username );
-		if ( RsFileEncrypted ( filenametmp ) ) {
-			UplinkSafeStrcpy ( filename, filenametmp );
-		}
+		RiNoteLeftoverTemp ( filenametmp, filename );
 	}
 
 	CopyGame ( username, filename );
@@ -403,17 +404,20 @@ void App::SaveGame ( char *username )
 		UplinkAssert ( file );
 
 		game->Save ( file );
+		RiFlushToDisk ( file );			// ReImagined: crash-safe save, see platform/atomicfile.h
 		fclose ( file );
 
 #ifndef TESTGAME
 		RsEncryptFile ( filename );
 #endif
+		RiSyncPath ( filename );
 
 		printf ( "success. Moving profile to %s...", filenamereal );
 
-		if ( !CopyFilePlain ( filename, filenamereal ) ) {
+		// ReImagined: the rename replaces the old .usr in one step (a power cut leaves the old or the new save, never half of one)
+		if ( !RiReplaceFile ( filename, filenamereal ) ) {
 			printf ( "failed\n" );
-			printf ( "App::SaveGame, Failed to copy user profile from %s to %s\n", filename, filenamereal );
+			printf ( "App::SaveGame, Failed to move user profile from %s to %s\n", filename, filenamereal );
 		}
 		else {
 			printf ( "success\n" );
@@ -446,7 +450,7 @@ void App::RetireGame ( char *username )
 
 	printf ( "Retire profile %s ...", username );
 
-	CopyFilePlain ( filenametmp, filenameretiretmp );
+	// ReImagined: no .tmp copy any more (saves are renamed over .usr, so no .tmp is left behind; copying a missing file would leave an empty one)
 	if ( !CopyFilePlain ( filenamereal, filenameretirereal ) ) {
 		printf ( "failed\n" );
 		printf ( "App::RetireGame, Failed to copy user profile from %s to %s\n", filenamereal, filenameretirereal );

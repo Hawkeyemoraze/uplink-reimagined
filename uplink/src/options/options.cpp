@@ -21,6 +21,7 @@
 #include "reimagined/ui/themefonts.h"    // ReImagined (GW-2): theme fonts
 #include "reimagined/ui/themestyle.h"    // ReImagined (GW-3): theme style switches
 
+#include "reimagined/platform/atomicfile.h"          // ReImagined: crash-safe writes
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -543,7 +544,11 @@ void Options::Save ( FILE *file )
 
 	printf ( "Saving uplink options to %s...", filename );
 
-	FILE *optionsfile = fopen ( filename, "wb" );
+	// ReImagined: crash-safe write: options.tmp, flushed, then renamed over options
+	char filenametmp [256];
+	UplinkSnprintf ( filenametmp, sizeof ( filenametmp ), "%s.tmp", filename );
+
+	FILE *optionsfile = fopen ( filenametmp, "wb" );
 
 	if ( optionsfile ) {
 
@@ -560,9 +565,13 @@ void Options::Save ( FILE *file )
 		fwrite(&themeLen, sizeof(themeLen), 1, optionsfile);
 		fwrite(themeName, themeLen, 1, optionsfile);
 
+		RiFlushToDisk ( optionsfile );		// ReImagined
 		fclose ( optionsfile );
 
-		RsEncryptFile ( filename );
+		RsEncryptFile ( filenametmp );
+		RiSyncPath ( filenametmp );			// ReImagined
+		if ( !RiReplaceFile ( filenametmp, filename ) )
+			printf ( "Options::Save, Failed to replace %s\n", filename );
 
 	}
 	else {

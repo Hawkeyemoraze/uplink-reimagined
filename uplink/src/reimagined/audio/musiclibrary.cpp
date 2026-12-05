@@ -18,6 +18,7 @@
 #include "options/options.h"
 
 #include "reimagined/audio/musiclibrary.h"
+#include "reimagined/platform/atomicfile.h"
 #include "reimagined/platform/userpaths.h"
 
 namespace fs = std::filesystem;
@@ -52,11 +53,10 @@ static void LoadPrefs ()
 
 static void SavePrefs ()
 {
-	FILE *f = fopen ( PrefsFile ().c_str (), "wb" );
-	if ( !f ) return;
+	std::string text;
 	for ( std::set<std::string>::iterator it = disabledSongs.begin (); it != disabledSongs.end (); ++it )
-		fprintf ( f, "off %s\n", it->c_str () );
-	fclose ( f );
+		text += "off " + *it + "\n";
+	RiAtomicWriteText ( PrefsFile (), text );		// crash-safe write
 }
 
 static void ApplyDisabledFlags ()

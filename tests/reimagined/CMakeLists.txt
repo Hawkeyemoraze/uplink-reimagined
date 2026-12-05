@@ -35,6 +35,7 @@ add_executable(ri_a3_tests
     test_saveslots.cpp
     ${RI_SRC}/reimagined/saveslots/slotfiles.cpp
     ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
 )
 target_include_directories(ri_a3_tests PRIVATE ${RI_SRC})
 if(MSVC)
@@ -118,6 +119,7 @@ add_executable(ri_a10_tests
     ${RI_SRC}/reimagined/achievements/achievements.cpp
     ${RI_SRC}/reimagined/achievements/statsrows.cpp
     ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
     ${RI_SRC}/reimagined/data/rijson.cpp
 )
 target_include_directories(ri_a10_tests PRIVATE ${RI_SRC})
@@ -262,6 +264,7 @@ set(RI_STORY_SOURCES
     ${RI_SRC}/reimagined/corresp/phonecall.cpp
     ${RI_SRC}/reimagined/world/phonerules.cpp
     ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
     ${RI_SRC}/reimagined/data/rijson.cpp
     ${RI_SRC}/reimagined/core/registrar.cpp
 )
@@ -278,7 +281,7 @@ foreach(t cond corresp story)
 endforeach()
 
 # B3: New Game+ rules (profile file, levels, perk slots, world overlay)
-add_executable(ri_ngplus_tests test_ngplus.cpp ${RI_SRC}/reimagined/ngplus/ngrules.cpp)
+add_executable(ri_ngplus_tests test_ngplus.cpp ${RI_SRC}/reimagined/ngplus/ngrules.cpp ${RI_SRC}/reimagined/platform/atomicfile.cpp)
 target_include_directories(ri_ngplus_tests PRIVATE ${RI_SRC})
 if(MSVC)
     target_compile_options(ri_ngplus_tests PRIVATE /W4)
@@ -453,3 +456,17 @@ else()
     target_compile_options(ri_bounce_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_bounce_tests COMMAND ri_bounce_tests)
+
+# Batch 6: crash-safe writes (atomic replace, leftover .tmp, lifetime stats file)
+add_executable(ri_atomic_tests
+    test_atomicfile.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
+    ${RI_SRC}/reimagined/stats/lifestats.cpp
+)
+target_include_directories(ri_atomic_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_atomic_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_atomic_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_atomic_tests COMMAND ri_atomic_tests)
