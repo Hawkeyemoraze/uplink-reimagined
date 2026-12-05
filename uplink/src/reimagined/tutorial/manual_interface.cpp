@@ -282,7 +282,7 @@ int ManualInterface::ScreenID () { return SCREEN_RI_C6_MANUAL; }
 RI_REGISTER_LOCAL_SCREEN ( SCREEN_RI_C6_MANUAL, ManualInterface );
 
 static const RiHudButton kManualButton = {
-    "ri_c6_manual", "Manual", "Every tool, screen and system explained",
+    "ri_c6_manual", "Guide", "Every tool, screen and system explained",
     NULL, NULL, NULL, SCREEN_RI_C6_MANUAL, NULL, NULL, 65
 };
 RI_REGISTER_HUD_BUTTON ( kManualButton );

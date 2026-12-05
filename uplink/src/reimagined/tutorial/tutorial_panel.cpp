@@ -276,7 +276,7 @@ static bool TutorialButtonVisible ()
 }
 
 static const RiHudButton kTutorialButton = {
-    "ri_c6_tutorial", "Tutorial", "Learn the game by doing: interactive chapters",
+    "ri_c6_tutorial", "Learn", "Learn the game by doing: interactive chapters",
     NULL, NULL, NULL, SCREEN_RI_C6_TUTORIAL, NULL, TutorialButtonVisible, 64
 };
 RI_REGISTER_HUD_BUTTON ( kTutorialButton );

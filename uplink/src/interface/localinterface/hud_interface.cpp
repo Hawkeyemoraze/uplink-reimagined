@@ -258,6 +258,15 @@ void HUDInterface::EmailHighlight ( Button *button )
 
 }
 
+// ReImagined: paging for the capped mail row (see Update)
+static int s_mailPage = 0;
+static int s_lastMailCount = 0;
+
+static void MailMoreClick ( Button *button )
+{
+	++s_mailPage;
+}
+
 void HUDInterface::MissionClick	( Button *button )
 {
 
@@ -701,19 +710,68 @@ void HUDInterface::Update ()
 		
 		// Update the messages on display
 
-		for ( int mi = 0; mi < game->GetWorld ()->GetPlayer ()->messages.Size (); ++mi ) {
+		// ReImagined: the mail row stops before the toolbar buttons. When there is more
+		// mail than fits, the newest is shown and a "+N" button pages through the rest.
+
+		int mailCount = game->GetWorld ()->GetPlayer ()->messages.Size ();
+		int mailSlots = ( screenw - RiHudButtonsRight () - 4 ) / 30 - game->GetWorld ()->GetPlayer ()->missions.Size ();
+		int mailShown = mailCount, mailFirst = 0;
+
+		if ( mailCount > mailSlots ) {
+			mailShown = mailSlots > 2 ? mailSlots - 1 : 1;			// one slot for "+N"
+			int pages = ( mailCount + mailShown - 1 ) / mailShown;
+			mailFirst = mailCount - mailShown * ( s_mailPage % pages + 1 );
+			if ( mailFirst < 0 ) mailFirst = 0;
+		}
+		else
+			s_mailPage = 0;
+
+		if ( mailCount > s_lastMailCount )
+			SgPlaySound ( RsArchiveFileOpen ("sounds/newmail.wav"), "sounds/newmail.wav", false );
+		s_lastMailCount = mailCount;
+
+		for ( int mi = 0; mi < mailCount; ++mi ) {
 
 			char bname [128];
 			UplinkSnprintf ( bname, sizeof ( bname ), "hud_message %d", mi );
-			if ( !EclGetButton ( bname ) ) {
+
+			if ( mi < mailFirst || mi >= mailFirst + mailShown ) {
+				if ( EclGetButton ( bname ) ) {
+					if ( previoushighlight && strcmp ( previoushighlight, bname ) == 0 )
+						UnHighlightToolbarButton ();
+					EclRemoveButton ( bname );
+				}
+				continue;
+			}
+
+			int x = screenw - 30 * (mi - mailFirst + 1);
+			Button *mail = EclGetButton ( bname );
+			if ( !mail ) {
 				EclRegisterButton ( 222, screenh - 41, 24, 24, "", UT("localint.hud.read_this_message_tip", "Read this message"), bname );		// ReImagined (D1-bulk)
 				button_assignbitmaps ( bname, "hud/email.tif", "hud/email_h.tif", "hud/email_c.tif" );
 				EclRegisterButtonCallbacks ( bname, imagebutton_draw, EmailClick, button_click, EmailHighlight );
-				EclRegisterMovement ( bname, screenw - 30 * (mi+1), screenh - 41, 1000 );
-                SgPlaySound ( RsArchiveFileOpen ("sounds/newmail.wav"), "sounds/newmail.wav", false );
-			}	
+				EclRegisterMovement ( bname, x, screenh - 41, 1000 );
+			}
+			else if ( mail->x != x && EclIsAnimationActive ( bname ) == -1 )
+				EclRegisterMovement ( bname, x, screenh - 41, 300 );
 
 		}
+
+		int mailMore = mailCount - mailShown;
+		if ( mailMore > 0 ) {
+			if ( !EclGetButton ( "hud_mailmore" ) ) {
+				EclRegisterButton ( 222, screenh - 41, 24, 24, "", UT("reimagined.hud.more_mail_tip", "Show other mail"), "hud_mailmore" );
+				EclRegisterButtonCallbacks ( "hud_mailmore", button_draw, MailMoreClick, button_click, button_highlight );
+			}
+			char more [16];
+			UplinkSnprintf ( more, sizeof ( more ), "+%d", mailMore );
+			Button *button = EclGetButton ( "hud_mailmore" );
+			button->SetCaption ( more );
+			if ( button->x != screenw - 30 * (mailShown + 1) && EclIsAnimationActive ( "hud_mailmore" ) == -1 )
+				EclRegisterMovement ( "hud_mailmore", screenw - 30 * (mailShown + 1), screenh - 41, 300 );
+		}
+		else if ( EclGetButton ( "hud_mailmore" ) )
+			EclRemoveButton ( "hud_mailmore" );
 
 		// What the fuck is this for?
 		// It removes any message buttons that shouldn't be there 
@@ -731,7 +789,7 @@ void HUDInterface::Update ()
 
 		// Update the missions on display
 
-		int baseX = screenw - 30 * (game->GetWorld ()->GetPlayer ()->messages.Size () + 1);
+		int baseX = screenw - 30 * (mailShown + (mailMore > 0 ? 1 : 0) + 1);		// ReImagined: capped mail row
 
 		for ( int msi = 0; msi < game->GetWorld ()->GetPlayer ()->missions.Size (); ++msi ) {
 

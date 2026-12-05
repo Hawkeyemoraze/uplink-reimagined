@@ -5,8 +5,10 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <deque>
 
-static std::vector<RiNotePage> g_pages;
+// deque, not vector: pointers from RiNotesGetPage stay valid when another page is added.
+static std::deque<RiNotePage> g_pages;
 static std::string g_focus;
 
 static void ResetNotes () { g_pages.clear (); g_focus.clear (); }

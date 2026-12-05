@@ -59,6 +59,9 @@ const char *RiHudButtonForScreen ( int screencode );
 // firstX/y: where the first extension button goes; buttons are 24x24, 27 px apart.
 void RiHudUpdateButtons ( int firstX, int y );
 
+// Right edge of the bottom toolbar as of the last update (the mail row stops here).
+int RiHudButtonsRight ();
+
 struct RiHudButtonRegistrar
 {
     RiHudButtonRegistrar ( const RiHudButton &button ) { RiRegisterHudButton ( button ); }

@@ -125,6 +125,10 @@ static void RiHudButtonClick ( Button *button )
 
 }
 
+static int g_buttonsRight = 600;      // until the first update
+
+int RiHudButtonsRight () { return g_buttonsRight; }
+
 void RiHudUpdateButtons ( int firstX, int y )
 {
 
@@ -181,5 +185,7 @@ void RiHudUpdateButtons ( int firstX, int y )
         }
 
     }
+
+    g_buttonsRight = firstX + RI_HUD_BUTTON_SPACING * slot;
 
 }
