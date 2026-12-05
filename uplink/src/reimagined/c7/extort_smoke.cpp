@@ -43,6 +43,10 @@
 #include "reimagined/c7/extortion.h"
 #include "reimagined/c7/extortgame.h"
 #include "reimagined/c8/exchange.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
+#include "world/message.h"
+#include "world/generator/missiongenerator.h"
 
 namespace {
 
@@ -51,6 +55,7 @@ std::string s_company;
 int s_known = 0, s_credibility = 0;
 size_t s_cases = 0;
 int s_marked = 0;
+std::string s_npcCompany;
 
 Player *ThePlayer () { return game->GetWorld ()->GetPlayer (); }
 
@@ -351,12 +356,71 @@ int Responses ( std::string &shot, std::string &error )
     s_cases = RiExtGet ().cases.size ();
     s_marked = RiExtMarkedCredits ();
     shot = "ransom-responses.bmp";
+    return 500;
+}
+
+Computer *IsmOf ( const std::string &company )
+{
+    DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+    Computer *found = NULL;
+    for ( int i = 0; i < all->Size () && !found; ++i ) {
+        Computer *c = all->ValidIndex ( i ) ? all->GetData ( i ) : NULL;
+        if ( c && c->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && company == c->companyname ) found = c;
+    }
+    delete all;
+    return found;
+}
+
+Mission *IrOnBoard ( const std::string &company, int *index )
+{
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+    for ( int i = 0; cu && i < cu->missions.Size (); ++i ) {
+        Mission *m = cu->missions.ValidIndex ( i ) ? cu->missions.GetData ( i ) : NULL;
+        if ( m && m->TYPE == MISSION_RI_C7_IR && company == m->employer ) { if ( index ) *index = i; return m; }
+    }
+    return NULL;
+}
+
+// NPC gangs and the incident-response contract.
+int Npc ( std::string &shot, std::string &error )
+{
+    std::string company = RiExtNpcStart ( s_company.c_str () );
+    if ( company.empty () ) { error = "no company for an NPC attack"; return -1; }
+    Computer *comp = IsmOf ( company );
+    if ( !comp || comp->isrunning || RiExtNpcActive () != 1 || !RiExtNpcAttacked ( company.c_str () ) ) { error = "the NPC attack did not lock the system"; return -1; }
+    int index = -1;
+    Mission *m = IrOnBoard ( company, &index );
+    if ( !m ) { error = "the victim posted no incident-response contract"; return -1; }
+    RiSmokeLog ( "npc attack on %s, contract pays %d", company.c_str (), m->payment );
+
+    // taking the job: out of the BBS list and into the player's missions
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+    cu->missions.RemoveData ( index );
+    ThePlayer ()->missions.PutData ( m );
+    if ( !RiExtIrHeld ( company.c_str () ) ) { error = "the taken contract is not recognised"; return -1; }
+    Message *msg = new Message ();
+    msg->SetFrom ( m->contact );
+    if ( MissionGenerator::IsMissionComplete ( m, ThePlayer (), msg ) ) { error = "the contract paid while the system was still locked"; return -1; }
+
+    int guard = 0;
+    while ( RiExtNpcActive () > 0 && ++guard < 100 ) Tick ( 1 );
+    if ( RiExtNpcActive () != 0 || !comp->isrunning ) { error = "the NPC attack never ended"; return -1; }
+    if ( guard > 40 ) { error = "the response team did not speed the restore up"; return -1; }
+    int balance = ThePlayer ()->GetBalance ();
+    if ( !MissionGenerator::IsMissionComplete ( m, ThePlayer (), msg ) ) { error = "the contract did not complete once the system was back"; return -1; }
+    if ( ThePlayer ()->GetBalance () <= balance ) { error = "the incident-response fee did not arrive"; return -1; }
+    RiSmokeLog ( "npc attack ended after %d hours, fee paid: balance %d -> %d", guard, balance, ThePlayer ()->GetBalance () );
+
+    // one more attack, left running for the save
+    s_npcCompany = RiExtNpcStart ( s_company.c_str () );
+    if ( s_npcCompany.empty () ) { error = "no company for the second NPC attack"; return -1; }
+    shot = "ransom-npc.bmp";
     return 0;
 }
 
 int Stage ( int stage, std::string &shot, std::string &error )
 {
-    return stage == 0 ? ReconAndLock ( shot, error ) : stage == 1 ? Negotiate ( shot, error ) : stage == 2 ? Desk ( shot, error ) : Responses ( shot, error );
+    return stage == 0 ? ReconAndLock ( shot, error ) : stage == 1 ? Negotiate ( shot, error ) : stage == 2 ? Desk ( shot, error ) : stage == 3 ? Responses ( shot, error ) : Npc ( shot, error );
 }
 
 bool AfterLoad ( std::string &error )
@@ -366,6 +430,8 @@ bool AfterLoad ( std::string &error )
     if ( RiExtCredibility () != s_credibility ) { error = "credibility did not survive the save"; return false; }
     if ( RiExtGet ().cases.size () != s_cases ) { error = "closed cases with data did not survive the save"; return false; }
     if ( RiExtMarkedCredits () != s_marked ) { error = "marked money did not survive the save"; return false; }
+    if ( RiExtNpcActive () != 1 || !RiExtNpcAttacked ( s_npcCompany.c_str () ) ) { error = "the NPC attack did not survive the save"; return false; }
+    if ( Computer *c = IsmOf ( s_npcCompany ) ) if ( c->isrunning ) { error = "the NPC victim's system came back up by itself"; return false; }
     RiSmokeLog ( "ransom after load: known %d, credibility %d, %d case(s) kept", s_known, s_credibility, (int) s_cases );
     return true;
 }

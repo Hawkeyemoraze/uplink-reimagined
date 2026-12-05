@@ -206,3 +206,26 @@ Lock-only pay rates match today's tool (30 / 44 / 74 %) within a few points.
   its corp heat reaches `bounty_heat`.
 - **Save**: block `C7.extort.resp` v1 (marked total, machines already traced, companies that
   posted a bounty).
+
+## 13. Gangs, incident-response contracts, achievements (build step 5)
+
+- **NPC gangs** (`extortnpc.cpp`, new profiles only): every day after `npc_min_days` there is an
+  `npc_daily_chance` per mille chance (at most `npc_max` at once) that one of five invented gangs
+  locks the Internal Services Machine of a company that has no case with the player and is off
+  cooldown. The system stays down `npc_hours_min..max` hours. The victim pays with
+  `npc_paid_chance`, unless the player took its contract. Either way there is a news story and a
+  market shock (bad when it pays, a little good when it recovers).
+- **Incident-response contract** (`c7_ir`, mission TYPE in the C7 range): posted on the Uplink BBS
+  by an NPC victim, and with `ir_own_chance` by the victim of the player's own attack when its
+  response team arrives. Pays `ir_fee_base + ir_fee_per_size x size`. Taking it puts the player on
+  the response team: an NPC attack ends twice as fast, and the player's own case restores
+  `ir_restore` times faster (the price of being paid by one's victim). Mail the employer once
+  the system is back up; before that it answers that the system is still locked.
+- **Script Daemon**: the daemon remarks on a feds call, a response team, a paid ransom and an NPC
+  attack (`RiDaemonSay`, topics `c7x.*`). Rule triggers for the daemon's own scripting are not part
+  of this feature.
+- **Achievements**: Negotiator, Name and shame, Data broker, Marked money, Fire fighter (`c7.json`).
+- **Not built**: the trading watchdog check (needs the stock and options trading work, which has
+  not landed). `RiExtGet().cases` and `RiMarketGet().ApplyShock` are the hooks it would use.
+- **Save**: block `C7.extort.npc` v1 (days since the last attack, running attacks), and
+  `C7.extort.resp` is now v2 (adds the machines whose restore the player sped up).

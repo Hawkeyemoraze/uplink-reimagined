@@ -3,6 +3,11 @@
     "format": 1,
     "achievements": [
         { "id": "c7.pay_up",         "stat": "c7.ransom_paid",             "min": 1,  "title": "Pay up",         "description": "Have a company pay a ransom." },
+        { "id": "c7.negotiator",     "stat": "c7.ransom_paid",             "min": 10, "title": "Negotiator",     "description": "Have companies pay ten ransoms." },
+        { "id": "c7.name_and_shame", "stat": "c7x.leaks_published",        "min": 3,  "title": "Name and shame", "description": "Publish the stolen files of three companies." },
+        { "id": "c7.data_broker",    "stat": "c7x.data_sold",              "min": 5,  "title": "Data broker",    "description": "Sell the stolen files of five companies." },
+        { "id": "c7.marked_money",   "stat": "c7x.marked_payments",        "min": 3,  "title": "Marked money",   "description": "Take three ransom payments the police have recorded." },
+        { "id": "c7.fire_fighter",   "stat": "c7x.ir_done",                "min": 3,  "title": "Fire fighter",   "description": "Finish three incident-response contracts." },
         { "id": "c7.herder",         "stat": "c7.botnet_most_nodes",       "min": 50, "title": "Herder",         "description": "Control 50 botnet nodes at once." },
         { "id": "c7.trusted_update", "stat": "c7.implant_most_customers",  "min": 10, "title": "Trusted update", "description": "Ship an implanted update to 10 or more customers." }
     ]

@@ -104,6 +104,12 @@ struct RiExtTuning
     int    backupOdds [4];                  // % of companies: none, stale, nightly, offsite
     int    insuranceOdds [3];               // % of companies: none, capped, generous
     float  alarmTraceSpeed;                 // trace speed multiplier after a transfer alarm
+    int    npcDailyChance;                  // per mille a day that an NPC gang locks a company
+    int    npcMinDays, npcMax;              // days between attacks, attacks at once
+    int    npcHoursMin, npcHoursMax;        // how long an NPC attack lasts
+    float  npcPaidChance;                   // chance the victim pays when nobody helps
+    float  irOwnChance;                     // chance the victim of the player's attack hires a freelance responder
+    int    irFeeBase, irFeePerSize;         // incident-response contract fee
     int    bountyHeat;                      // corp heat at which a traced or leaked-on company posts a bounty
     int    markedDailyHeat;                 // feds heat a day while marked money is unlaundered
     float  markedLeadMult;                  // multiplies the tumbler lead chance while marked money is in the mix

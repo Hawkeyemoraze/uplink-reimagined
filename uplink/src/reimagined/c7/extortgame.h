@@ -76,6 +76,21 @@ std::string RiExtDeskText  ( size_t index );                    // five lines fo
 std::string RiExtDeskMove ( size_t index, int move, bool *ok = NULL );
 std::string RiExtDeskLeak ( size_t index, int outlet, bool *ok = NULL );
 
+// ---- incident-response contracts and NPC gangs (extortnpc.cpp) --------------------------------
+// A company hit by an NPC gang, or by the player, may post "Contain the ransomware attack" on the
+// Uplink BBS. Taking it puts the player on the response team: that case restores faster. Mailing
+// the employer once its systems are back up pays the fee.
+
+class Mission;
+Mission *RiExtPostIrContract ( const char *company, bool ownVictim );   // NULL when the company has none or one is posted already
+void     RiExtWithdrawIrContract ( const char *company );               // takes it off the BBS (not out of the player's missions)
+bool     RiExtIrHeld ( const char *company );                           // the player took the contract
+bool     RiExtNpcAttacked ( const char *company );                      // an NPC gang has this company's system locked now
+int      RiExtNpcActive ();
+// Starts an NPC attack now on a company that qualifies (smoke test). Returns the company or "".
+std::string RiExtNpcStart ( const char *notCompany );
+void     RiExtNpcReset ();                                              // new profile
+
 // Recon knowledge (bit 0 backups, 1 insurance, 2 retainer) and the truth, for the smoke test and the desk.
 int   RiExtKnown ( const char *company );
 int   RiExtTruthBackups ( const char *company );

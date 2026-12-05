@@ -70,6 +70,8 @@ RiExtTuning::RiExtTuning ()
     backupOdds [0] = 15; backupOdds [1] = 25; backupOdds [2] = 40; backupOdds [3] = 20;
     insuranceOdds [0] = 50; insuranceOdds [1] = 30; insuranceOdds [2] = 20;
     alarmTraceSpeed = 1.25f;
+    npcDailyChance = 150; npcMinDays = 5; npcMax = 1; npcHoursMin = 24; npcHoursMax = 72; npcPaidChance = 0.5f;
+    irOwnChance = 0.4f; irFeeBase = 1500; irFeePerSize = 60;
     bountyHeat = 60; markedDailyHeat = 2; markedLeadMult = 3.0f;
     heatLock = 20; heatExfil = 5; heatLeakCorp = 10; heatLeakFeds = 3; heatWipe = 5; heatFeds = 8;
     heatSaleExchange = 6; heatSaleRival = 8;
@@ -198,6 +200,15 @@ void RiExtTuneMerge ( const RiJson &root, const std::string &source, std::vector
     m.ArrI ( "backup_odds", t.backupOdds, 4, 0, 100 );
     m.ArrI ( "insurance_odds", t.insuranceOdds, 3, 0, 100 );
     m.Flt  ( "alarm_trace_speed", t.alarmTraceSpeed, 1.0f, 10.0f );
+    m.Int  ( "npc_daily_chance", t.npcDailyChance, 0, 1000 );
+    m.Int  ( "npc_min_days", t.npcMinDays, 0, 365 );
+    m.Int  ( "npc_max", t.npcMax, 0, 10 );
+    m.Int  ( "npc_hours_min", t.npcHoursMin, 1, 720 );
+    m.Int  ( "npc_hours_max", t.npcHoursMax, 1, 720 );
+    m.Flt  ( "npc_paid_chance", t.npcPaidChance, 0.0f, 1.0f );
+    m.Flt  ( "ir_own_chance", t.irOwnChance, 0.0f, 1.0f );
+    m.Int  ( "ir_fee_base", t.irFeeBase, 0, 100000 );
+    m.Int  ( "ir_fee_per_size", t.irFeePerSize, 0, 10000 );
     m.Int  ( "bounty_heat", t.bountyHeat, 0, 100 );
     m.Int  ( "marked_daily_heat", t.markedDailyHeat, 0, 100 );
     m.Flt  ( "marked_lead_mult", t.markedLeadMult, 1.0f, 10.0f );
@@ -210,6 +221,7 @@ void RiExtTuneMerge ( const RiJson &root, const std::string &source, std::vector
     m.Int  ( "heat_sale_exchange", t.heatSaleExchange, 0, 100 );
     m.Int  ( "heat_sale_rival", t.heatSaleRival, 0, 100 );
 
+    if ( t.npcHoursMax < t.npcHoursMin ) t.npcHoursMax = t.npcHoursMin;
     if ( t.demandMin > t.demandCap )      { warnings.push_back ( source + ": extortion.demand_min is above demand_cap (raised the cap)" ); t.demandCap = t.demandMin; }
     for ( int i = 0; i < 3; ++i ) if ( t.demandCapHigh [i] < t.demandCap ) t.demandCapHigh [i] = t.demandCap;
     if ( t.fileCountMax < t.fileCountMin ) t.fileCountMax = t.fileCountMin;

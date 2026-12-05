@@ -37,6 +37,7 @@
 #include "reimagined/c8/c8rules.h"
 #include "reimagined/c8/exchange.h"
 #include "reimagined/c8/dirtymoney.h"
+#include "reimagined/daemon/daemon_api.h"
 #include "reimagined/defense/bountymission.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
@@ -66,6 +67,7 @@ struct Resp
     int marked;                                 // marked ransom credits that may still be unlaundered
     std::set<std::string> traced;               // machines where a response team already found the player's log
     std::set<std::string> bountied;             // companies that already posted a bounty because of extortion
+    std::set<std::string> boosted;              // machines whose restore the player sped up by taking the response contract
 };
 Resp g_resp;
 
@@ -153,6 +155,7 @@ const char *RetainerWord ( int r )
 
 } // namespace
 
+static void Remark ( const char *topic, const char *text, const char *company );
 static void MaybeBounty ( const char *company );
 static void FedsCalled ( const RiExtCase &c );
 
@@ -168,6 +171,7 @@ void RiExtOnNewGame ()
     if ( !g.salt ) g.salt = 0xC7E7u;
     g_alarmIp.clear ();
     g_resp = Resp ();
+    RiExtNpcReset ();
     RiExtGet ().Clear ();
 }
 
@@ -521,7 +525,9 @@ static void Sweep ( const RiExtCase &c )
     bool log = comp && RiC7HasLog ( comp, RI_RANSOM_LOG_TEXT ) && !g_resp.traced.count ( c.ip );
     if ( log ) TracedCheck ( c, comp );
     RiC7AttackNoticed ( c.company.c_str () );                       // white hat backdoors left in this company may be found
+    if ( NumberGenerator::RandomUniformNumber () < RiExtTune ().irOwnChance ) RiExtPostIrContract ( c.company.c_str (), true );
     int found = RiImplantSweep ( c.company.c_str () );
+    Remark ( "c7x.ir", UT ( "reimagined.c7x.daemon_ir", "a response team just showed up at {1}. check the logs on that machine." ), c.company.c_str () );
     char subject [128], body [400];
     UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.sweep_subject", "{1}'s response team found something" ), c.company.c_str () );
     if ( log )
@@ -538,6 +544,7 @@ static void Settle ( RiExtCase &c )
 {
     bool again = c.settled || c.threatened;     // second close, after a leak threat reopened the case
     c.settled = true;
+    RiExtWithdrawIrContract ( c.company.c_str () );
     Computer *comp = RiC7ComputerAt ( c.ip.c_str () );
     if ( comp ) comp->SetIsRunning ( true );
     const char *sysname = comp ? comp->name : c.ip.c_str ();
@@ -555,6 +562,7 @@ static void Settle ( RiExtCase &c )
                        UT ( "reimagined.c7x.marked_body", "The serial numbers on that payment were recorded by the police. Until it is washed it will keep drawing attention, and a mix that carries it is more likely to be traced." ) );
         }
         RiExtCredOnPaid ();
+        Remark ( "c7x.paid", UT ( "reimagined.c7x.daemon_paid", "{1} paid up. wash it before somebody follows the money." ), company );
         RiStatAdd ( "c7.ransom_paid" );
         RiStatAdd ( "c7.ransom_credits", c.paid );
         UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7.ransom_paid_subject", "{1} paid" ), company );
@@ -599,6 +607,14 @@ static void Settle ( RiExtCase &c )
     if ( !again && !g_resp.traced.count ( c.ip ) ) TracedCheck ( c, comp );
 }
 
+// The Script Daemon, when installed, says a line about it. {1} is the company.
+static void Remark ( const char *topic, const char *text, const char *company )
+{
+    char line [200];
+    UtFormat ( line, sizeof ( line ), text, company );
+    RiDaemonSay ( topic, line );
+}
+
 // A company that traced or was leaked on posts a bounty once its heat is high enough.
 static void MaybeBounty ( const char *company )
 {
@@ -618,6 +634,7 @@ static void FedsCalled ( const RiExtCase &c )
     UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.feds_body",
                "Federal investigators are working with {1}. Expect them to pay less, and to watch where the money goes." ), c.company.c_str () );
     Mail ( subject, body );
+    Remark ( "c7x.feds", UT ( "reimagined.c7x.daemon_feds", "{1} called the feds. they will be watching the money." ), c.company.c_str () );
     RiStatAdd ( "c7x.feds_called" );
 }
 
@@ -915,6 +932,11 @@ static void ExtortHour ()
         int rounds = c.rounds;
         float before = c.progress;
         int offerBefore = c.offer;
+        if ( c.state == RI_EXT_OPEN && !g_resp.boosted.count ( c.ip ) && RiExtIrHeld ( c.company.c_str () ) ) {
+            g_resp.boosted.insert ( c.ip );             // the player took the job of restoring this very system
+            c.restoreStep *= RiExtTune ().irRestore;
+            RiStatAdd ( "c7x.ir_own_helped" );
+        }
         RiExtHour ( c );
         const char *company = c.company.c_str ();
         char subject [128], body [512];
@@ -1009,9 +1031,11 @@ static void Resp_Save ( FILE *f )
     for ( std::set<std::string>::const_iterator it = g_resp.traced.begin (); it != g_resp.traced.end (); ++it ) RiWriteStr ( f, *it );
     RiWriteInt ( f, (int) g_resp.bountied.size () );
     for ( std::set<std::string>::const_iterator it = g_resp.bountied.begin (); it != g_resp.bountied.end (); ++it ) RiWriteStr ( f, *it );
+    RiWriteInt ( f, (int) g_resp.boosted.size () );                 // v2
+    for ( std::set<std::string>::const_iterator it = g_resp.boosted.begin (); it != g_resp.boosted.end (); ++it ) RiWriteStr ( f, *it );
 }
 
-static bool Resp_Load ( FILE *f, int )
+static bool Resp_Load ( FILE *f, int version )
 {
     Resp r;
     int32_t marked, n;
@@ -1020,6 +1044,10 @@ static bool Resp_Load ( FILE *f, int )
     for ( int i = 0; i < n; ++i ) { std::string ip; if ( !RiReadStr ( f, ip, 64 ) ) return false; r.traced.insert ( ip ); }
     if ( !RiReadCount ( f, n, 100000 ) ) return false;
     for ( int i = 0; i < n; ++i ) { std::string name; if ( !RiReadStr ( f, name, 256 ) ) return false; r.bountied.insert ( name ); }
+    if ( version >= 2 ) {
+        if ( !RiReadCount ( f, n, 100000 ) ) return false;
+        for ( int i = 0; i < n; ++i ) { std::string ip; if ( !RiReadStr ( f, ip, 64 ) ) return false; r.boosted.insert ( ip ); }
+    }
     g_resp = r;
     return true;
 }
@@ -1027,4 +1055,4 @@ static bool Resp_Load ( FILE *f, int )
 static void Resp_Reset () { g_resp = Resp (); }
 static bool Resp_ShouldSave () { return g.enabled; }
 
-static RiSaveExtRegistrar g_respReg ( "C7.extort.resp", 1, Resp_Save, Resp_Load, Resp_Reset, Resp_ShouldSave );
+static RiSaveExtRegistrar g_respReg ( "C7.extort.resp", 2, Resp_Save, Resp_Load, Resp_Reset, Resp_ShouldSave );
