@@ -1,5 +1,9 @@
 # C5: One-off puzzle hacks
 
+> **TL;DR** Design spec for C5: hand-made one-off puzzle hacks for key story missions, each solved by thinking with a fair fallback. Slot `RI_SLOT_C5` (24), data in `data/puzzles/` and `data/security/c5_*.json`.
+
+Contents: [1. Built on B2 (Security v2)](#1-built-on-b2-security-v2) · [2. The five kinds](#2-the-five-kinds) · [3. Where they appear (shipped placements)](#3-where-they-appear-shipped-placements) · [4. Code plan](#4-code-plan) · [5. Dependencies](#5-dependencies) · [6. Test plan](#6-test-plan)
+
 Hand-made hacks that break the usual loop (connect, crack the password, copy, delete logs) for
 key story missions. Each one appears in a few places only, is solved by thinking rather than by
 buying a faster cracker, and has a fair fallback.

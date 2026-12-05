@@ -1,5 +1,9 @@
 # Defensive gameplay (C1)
 
+> **TL;DR** C1 is built: heat triggers rival and company attacks on your gateway, always after warning signs; you can harden, repair and counter-attack. Design in `design/C1_DEFENSIVE.md`, heat in `HEAT.md`. *What the player sees* is the quick tour.
+
+Contents: [What the player sees](#what-the-player-sees) · [Fairness rules (unit tested)](#fairness-rules-unit-tested) · [Hardening, software, repair](#hardening-software-repair) · [Counter-hack](#counter-hack) · [Script Daemon](#script-daemon) · [World ties (B4/B5)](#world-ties-b4b5) · [Code](#code) · [Differences from the design document](#differences-from-the-design-document) · [Tests](#tests) · [Simulation (stands in for the manual playtest)](#simulation-stands-in-for-the-manual-playtest)
+
 Rival agents and the companies you hit come after your gateway. You always get
 warning signs first, you can harden the gateway, repair damage and hit back.
 Design: `design/C1_DEFENSIVE.md`. Heat: `HEAT.md`.

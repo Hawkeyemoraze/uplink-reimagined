@@ -1,5 +1,9 @@
 # Modding Uplink ReImagined
 
+> **TL;DR** Mods are folders under `mods/` with a `mod.json`; they can replace any game file and add software, hardware, gateways, companies, servers, LANs, missions and security via JSON in `data/`. Start with *Where mods go* and *mod.json*, then only the data type you need. *The example mod* is the quickest template. Developers adding a content type: *For developers*.
+
+Contents: [Where mods go](#where-mods-go) · [mod.json](#modjson) · [Data files](#data-files) · [World content (D2-b)](#world-content-d2-b) · [Missions (D2-c)](#missions-d2-c) · [Saves](#saves) · [The example mod](#the-example-mod) · [For developers: adding a new content type (D2-c, ...)](#for-developers-adding-a-new-content-type-d2-c-) · [Hi-res world map (D3)](#hi-res-world-map-d3) · [World map controls (A12)](#world-map-controls-a12)
+
 Status: **D2-b**. Mods can replace any game file (graphics, sounds, music, fonts,
 text data) and add or change **software**, **hardware** and **gateway locations**
 through JSON data files (D2-a). They can also define **companies**, **servers**,

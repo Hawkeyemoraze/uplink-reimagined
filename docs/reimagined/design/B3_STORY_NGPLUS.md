@@ -1,5 +1,9 @@
 # B3: Story extension, second exclusive storyline, post-game and New Game+
 
+> **TL;DR** Design spec for B3: Act 7 "Echoes", the exclusive "Sinkhole" storyline, and post-game / New Game+. Owner of `plotgenerator.cpp` in Wave 4. For the built result read `../STORY.md` sections 4-5.
+
+Contents: [1. Where the vanilla story stands (for reference)](#1-where-the-vanilla-story-stands-for-reference) · [2. Act 7 "Echoes" (Arunmor ending, and neutral players who survive Act 5)](#2-act-7-echoes-arunmor-ending-and-neutral-players-who-survive-act-5) · [3. "Sinkhole": the second storyline (exclusive with ARC and Arunmor)](#3-sinkhole-the-second-storyline-exclusive-with-arc-and-arunmor) · [4. Post-game and New Game+](#4-post-game-and-new-game) · [5. Code plan](#5-code-plan) · [6. Dependencies on other threads](#6-dependencies-on-other-threads) · [7. Test plan](#7-test-plan)
+
 Three deliverables, one owner of `plotgenerator.cpp` (Wave 4, W4-1):
 
 1. **"Echoes"**: a new Act 7 after the Arunmor victory, five missions that tie off Andromeda.

@@ -1,6 +1,10 @@
 # Smoke tests and CI (F0-4)
 
-A fast "did I break it" signal for every branch. Two checks run the **real game**
+> **TL;DR** `tools/ci/smoke-linux.sh build/linux/bin build/smoke <modes>` runs the real game headless under Xvfb; each mode in the table covers one feature and fails with the stated symptom. Run the modes for what you touched before waiting on CI. *Run locally* has Linux and Windows commands; *Seed sweeps* reproduces world-specific crashes.
+
+Contents: [Run locally](#run-locally) · [CI (.github/workflows/ci.yml)](#ci-githubworkflowsciyml) · [Extending](#extending) · [Seed sweeps](#seed-sweeps)
+
+A fast "did I break it" signal for every branch. Each mode below runs the **real game**
 (no mocks), driven from inside the process by `uplink/src/reimagined/smoketest/`:
 
 | Mode | What it does | Fails when |
@@ -54,8 +58,7 @@ Windows (Developer PowerShell, after `cmake --build --preset windows-release`):
 pwsh tools\ci\smoke-windows.ps1               # output in build\smoke\
 ```
 
-On Windows the game still keeps its profile in `users\` next to the exe; the
-script only removes `debug.log` and the `SmokeTestAgent` save there. Or by hand:
+The script removes `debug.log` and the `SmokeTestAgent` save from the game's user folder (`%APPDATA%\UplinkReImagined`, or `users\` next to the exe in portable mode). Or by hand:
 `uplink.exe -graphics_fullscreen --smoketest=saveload --smoketest-out=C:\temp\smoke`.
 
 ## CI (`.github/workflows/ci.yml`)

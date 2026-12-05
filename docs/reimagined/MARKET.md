@@ -1,5 +1,9 @@
 # The living market and the reactive world (B4 + B5)
 
+> **TL;DR** Living stock market (B5) plus random events (B4). Simulation is pure C++ in `reimagined/market/`; hacks move prices (3) and contract supply follows valuation (4). Other features should use the world-state API (8). Sections 6-7 cover scheduler and save data; 9 lists edits to original files.
+
+Contents: [1. Goals](#1-goals) · [2. The simulation](#2-the-simulation) · [3. Reactive world (B5): hacks move markets](#3-reactive-world-b5-hacks-move-markets) · [4. Contracts follow the market](#4-contracts-follow-the-market) · [5. Random events, encounters and mysteries (B4)](#5-random-events-encounters-and-mysteries-b4) · [6. Scheduler](#6-scheduler) · [7. Save data](#7-save-data) · [8. World-state API (for C1, Script Daemon, others)](#8-world-state-api-for-c1-script-daemon-others) · [9. Files touched outside reimagined/](#9-files-touched-outside-reimagined) · [10. Delivery](#10-delivery)
+
 Design for work order task W3-2. Owner's direction (DESIGN_NOTES, 2026-12-04): *a very
 detailed, living, breathing stock market that is tied heavily into what contracts you
 can get, as a reaction to company valuation, news and company "lifestyle"*.

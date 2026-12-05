@@ -1,5 +1,9 @@
 # Shared frameworks
 
+> **TL;DR** Spec for five shared subsystems (conditions, correspondence, story beats and others). Each is built in the first feature PR that needs it; the table lists id, folder, id slot and users. Built ones are documented in `docs/reimagined/` (see `STORY.md`).
+
+Contents: [F-COND: conditions](#f-cond-conditions) · [F-MAIL: correspondence (mail, contacts, phone calls)](#f-mail-correspondence-mail-contacts-phone-calls) · [F-BEATS: story beats](#f-beats-story-beats) · [F-HEAT: heat (notoriety)](#f-heat-heat-notoriety) · [F-DIFF: difficulty knobs](#f-diff-difficulty-knobs)
+
 Five small subsystems that C1, B3, C5, C6, B4/B5 and the Script Daemon would otherwise each build
 their own way. Each one is built inside the **first** feature PR that needs it, in its own folder,
 with its own unit tests, and documented in `docs/reimagined/<NAME>.md` when it lands.

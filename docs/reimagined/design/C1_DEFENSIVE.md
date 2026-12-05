@@ -1,5 +1,9 @@
 # C1: Defensive gameplay
 
+> **TL;DR** Design spec for C1 defensive gameplay: rival backtraces and gateway attacks with a hard rule of two warnings before any strike. Slot `RI_SLOT_C1` (21). For the built result read `../DEFENSE.md`.
+
+Contents: [1. Player experience](#1-player-experience) · [2. Strike types](#2-strike-types) · [3. Defence, repair, counter-hack](#3-defence-repair-counter-hack) · [4. Pacing and fairness rules (unit tested, defenserules.cpp)](#4-pacing-and-fairness-rules-unit-tested-defenserulescpp) · [5. World hooks](#5-world-hooks) · [6. Code plan](#6-code-plan) · [7. Test plan](#7-test-plan)
+
 Rival hackers and the companies you hit can backtrace you and attack your gateway. You get warning
 signs first, you can harden the gateway, repair damage and hit back. Frequency scales with heat
 (notoriety). Fairness is a hard rule: **no strike without at least two warning signs and a

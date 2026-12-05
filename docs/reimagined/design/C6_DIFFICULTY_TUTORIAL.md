@@ -1,5 +1,7 @@
 # C6: Difficulty and tutorial rework
 
+> **TL;DR** Design spec for C6: difficulty presets (Story, Agent = vanilla, Veteran, Elite, Custom) and an interactive tutorial plus manual. Two parts that ship separately (C6-a, C6-b).
+
 Two parts that can ship separately:
 
 * **C6-a Difficulty**: presets chosen when an agent is created (Story, Agent, Veteran, Elite,

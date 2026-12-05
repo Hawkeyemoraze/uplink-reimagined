@@ -1,5 +1,9 @@
 # Conditions, correspondence and story beats (F-COND, F-MAIL, F-BEATS)
 
+> **TL;DR** Story is data: conditions (F-COND), mail/phone correspondence (F-MAIL) and story beats (F-BEATS) are JSON under `data/`. Read section 1 first (everything else uses it), then 3 for writing a storyline. Sections 4 and 5 describe the shipped storylines and New Game+. *Hooks in original files* lists the engine edits.
+
+Contents: [1. Conditions](#1-conditions) · [2. Correspondence](#2-correspondence) · [3. Storylines](#3-storylines) · [4. The shipped storylines (B3)](#4-the-shipped-storylines-b3) · [5. Endings, playing on and New Game+](#5-endings-playing-on-and-new-game) · [Hooks in original files](#hooks-in-original-files) · [Testing](#testing) · [Story delay option](#story-delay-option)
+
 Three small frameworks that let a storyline be written as data. The specs are in
 `design/FRAMEWORKS.md`; this page is the reference for what was built.
 

@@ -1,5 +1,9 @@
 # HW: Hardware overhaul (modern CPUs, GPUs, RAM, storage, running costs)
 
+> **TL;DR** Design spec for the hardware overhaul: modern CPUs, GPUs, RAM, storage, running costs, heat and CPU presets. Slot `RI_SLOT_HW`, save block `HW.state`. For what was built and how to play it, read `../HARDWARE.md` instead.
+
+Contents: [1. Goals and limits](#1-goals-and-limits) · [2. CPUs](#2-cpus) · [3. GPUs](#3-gpus) · [4. RAM](#4-ram) · [5. Gateway platforms](#5-gateway-platforms) · [6. Storage, files and bandwidth (approved follow-ups; built)](#6-storage-files-and-bandwidth-approved-follow-ups-built) · [7. Old saves and the shop](#7-old-saves-and-the-shop) · [8. Running costs and heat (built)](#8-running-costs-and-heat-built) · [9. CPU presets (built)](#9-cpu-presets-built) · [10. Rebalance and verification](#10-rebalance-and-verification) · [11. PR plan](#11-pr-plan) · [12. Strings](#12-strings)
+
 Owner request: hardware should reflect the leaps of the mid and late 2010s. CPUs range from
 budget quad-cores to many-core workstation chips, graphics cards become the dominant cracking
 tool, and RAM goes from DDR3 (16 GB was luxury) to DDR5-8600 (near unobtainable). The owner

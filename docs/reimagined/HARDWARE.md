@@ -1,5 +1,7 @@
 # Hardware (HW)
 
+> **TL;DR** Modern gateway hardware (multi-core CPUs, GPUs, RAM sticks, storage, power and cooling) with fictional brands. Players read *For players*; modders and devs see the rest. Original design: `design/HW_HARDWARE_OVERHAUL.md`.
+
 Modern gateway hardware: multi-core processors, graphics cards for cracking, and RAM sticks.
 Design and the planned follow-ups (storage tiers, running costs, heat, CPU presets):
 [design/HW_HARDWARE_OVERHAUL.md](design/HW_HARDWARE_OVERHAUL.md). All brands are fictional.

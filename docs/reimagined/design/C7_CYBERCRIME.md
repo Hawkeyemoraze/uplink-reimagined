@@ -1,5 +1,9 @@
 # C7: Ransomware, botnet and supply-chain implant
 
+> **TL;DR** Design spec for C7: ransomware, botnet and supply-chain implant tools, balanced against the economy; feeds C8's dirty-money ledger. Slot `RI_SLOT_C7` (29), code in `reimagined/c7/`. Game mechanics only, no real-world techniques.
+
+Contents: [1. Economy anchors](#1-economy-anchors) · [2. Ransomware (Ransomware V1 to V3)](#2-ransomware-ransomware-v1-to-v3) · [3. Botnet (Botnet_Controller V1 to V3)](#3-botnet-botnet_controller-v1-to-v3) · [4. Supply-chain implant (Update_Implant V1, V2)](#4-supply-chain-implant-update_implant-v1-v2) · [5. Prices (shop, data/software/c7.json)](#5-prices-shop-datasoftwarec7json) · [6. Tunables (data/c7/base.json)](#6-tunables-datac7basejson) · [7. Saves, events, ids](#7-saves-events-ids) · [8. Counters and achievements](#8-counters-and-achievements) · [9. Using the tools (as built)](#9-using-the-tools-as-built) · [10. Build order](#10-build-order) · [11. Pacing results (ri_c7_tests, Agent difficulty)](#11-pacing-results-ri_c7_tests-agent-difficulty)
+
 Owner request (2026-12-05): add these three tools, balanced against the existing economy, with the
 market set up correctly. Sibling feature **C8** (credential stuffing, tumbler, zero-day market) owns the
 BBS pricing and the **dirty money ledger** that C7 feeds. Everything here is game mechanics inside

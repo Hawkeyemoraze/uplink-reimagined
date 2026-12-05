@@ -1,5 +1,9 @@
 # Script Daemon (C3-AI, work order W3-4)
 
+> **TL;DR** Script Daemon (C3-AI) is implemented: a resident program with a chat panel and command executor, three tiers, voice and save support. Code `reimagined/daemon/`, tests `ri_c3ai_tests`, slot `RI_SLOT_C3AI` (23). Section 1 explains the two halves.
+
+Contents: [1. What it is](#1-what-it-is) · [2. Tiers (purchasable)](#2-tiers-purchasable) · [3. Command language](#3-command-language) · [4. Voice](#4-voice) · [5. Architecture](#5-architecture) · [6. Look](#6-look) · [7. Tests](#7-tests) · [8. Later](#8-later)
+
 Status: **implemented** (all three tiers, voice, save, tests). Code: `uplink/src/reimagined/daemon/`.
 Tests: `tests/reimagined/test_daemon.cpp` (`ri_c3ai_tests`). Slot `RI_SLOT_C3AI` (23).
 
