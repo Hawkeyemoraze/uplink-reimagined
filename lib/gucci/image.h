@@ -17,7 +17,8 @@ class Image
 
 protected:
 
-	int width, height;
+	int width, height;				// ReImagined (GW-9): size of the pixel buffer
+	int density;					// ReImagined (GW-9): pixels per logical pixel (hi-res art), usually 1
 	char alpha;
         unsigned char *rgb_pixels;
 
@@ -41,8 +42,17 @@ public:
 	void  SetAlphaBorder ( float newalpha, float r, float g, float b );
 	float GetAlpha ();
 
-	int Width ();
+	int Width ();					// ReImagined (GW-9): logical size (pixel size / density)
 	int Height ();
+
+	// ReImagined (GW-9): hi-res images. A density of d means the pixel buffer holds d x d
+	// pixels for every logical pixel. Draw shows it at its logical size, sharp when the
+	// scene is rendered at d times the logical size (GciGetRenderScale). Scale keeps (or,
+	// when the source has the detail, picks) a density matching the render scale.
+	void SetDensity ( int newdensity );
+	int  Density ();
+	int  PixelWidth ();				// size of the pixel buffer, for glTexImage2D and friends
+	int  PixelHeight ();
 
 	void FlipAroundH ();
 	void Scale ( int newwidth, int newheight );

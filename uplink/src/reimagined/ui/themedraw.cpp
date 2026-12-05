@@ -239,3 +239,25 @@ bool RiGlassPanelBox ( int x, int y, int w, int h )
     RiDrawGlassPanel ( x, y, w, h, false );
     return true;
 }
+
+bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiRGB track = RiThemeColour ( "TaskTrack", RiRGB { 0.0f, 0.016f, 0.12f } );
+    RiRGB left, right;
+    switch ( kind ) {
+        case 1:  left = RiRGB { 0.07f, 0.50f, 0.49f }; right = RiRGB { 0.35f, 0.84f, 0.82f }; break;   // data: teal
+        case 2:  left = RiThemeColour ( "TaskBarLeft", RiRGB { 0.165f, 0.282f, 0.878f } );
+                 right = RiThemeColour ( "TaskBarRight", RiRGB { 0.616f, 0.698f, 1.0f } ); break;     // program: blue
+        case 3:  left = RiRGB { 0.30f, 0.32f, 0.40f }; right = RiRGB { 0.55f, 0.58f, 0.68f }; break;   // other: grey
+        default: left = right = track; break;
+    }
+    if ( highlighted ) { left = RiMix ( left, kWhite, 0.2f ); right = RiMix ( right, kWhite, 0.2f ); }
+    float alpha = kind == 0 ? 0.8f : 0.9f;
+    RiDrawHGradient ( x, y, w, h, left, alpha, right, alpha * 0.85f );
+    if ( kind == 0 ) {
+        RiRGB edge = RiThemeColour ( "GlassBorder", RiRGB { 0.49f, 0.59f, 1.0f } );
+        RiDrawHGradient ( x, y + h - 1, w, 1, edge, highlighted ? 0.5f : 0.15f, edge, highlighted ? 0.5f : 0.15f );
+    }
+    return true;
+}

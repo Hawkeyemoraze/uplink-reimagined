@@ -17,6 +17,7 @@
 #include "tiffio.h"
 
 #include "image.h"
+#include "gucci.h"								// ReImagined (GW-9): GciGetRenderScale
 
 #include "mmgr.h"
 
@@ -29,6 +30,8 @@ Image::Image()
 
 	pixels = NULL;
 	rgb_pixels = NULL;
+	width = height = 0;					// ReImagined (GW-9)
+	density = 1;
 
 }
 
@@ -37,6 +40,7 @@ Image::Image( const Image& img )
 
 	width = img.width;
 	height = img.height;
+	density = img.density;				// ReImagined (GW-9)
 	alpha = img.alpha;
 
 	pixels = NULL;
@@ -68,6 +72,7 @@ void Image::LoadRAW ( char *filename, int sizex, int sizey )
 
 	width = sizex;
 	height = sizey;
+	density = 1;						// ReImagined (GW-9)
 
 	if ( rgb_pixels ) {
 		delete [] rgb_pixels;
@@ -129,6 +134,7 @@ void Image::LoadTIF ( char *filename )
 
 	width = img.width;
 	height = img.height;
+	density = 1;						// ReImagined (GW-9)
 
 	if ( rgb_pixels ) {
 		delete [] rgb_pixels;
@@ -212,15 +218,37 @@ float Image::GetAlpha ()
 int Image::Width ()
 {
 	
-	return width;
+	return width / density;				// ReImagined (GW-9): logical size
 
 }
 
 int Image::Height ()
 {
 
-	return height;
+	return height / density;			// ReImagined (GW-9): logical size
 
+}
+
+// ReImagined (GW-9): hi-res images, see image.h
+
+void Image::SetDensity ( int newdensity )
+{
+	density = newdensity < 1 ? 1 : newdensity;
+}
+
+int Image::Density ()
+{
+	return density;
+}
+
+int Image::PixelWidth ()
+{
+	return width;
+}
+
+int Image::PixelHeight ()
+{
+	return height;
 }
 
 void Image::FlipAroundH ()
@@ -256,6 +284,16 @@ void Image::Scale ( int newwidth, int newheight )
 
 	if ( pixels ) {
 
+		// ReImagined (GW-9): the new size is logical. Keep the pixel detail the scene can
+		// show: with the scene rendered at k times the logical size, store k pixels per
+		// logical pixel when the source has (nearly) that much detail. Otherwise this is
+		// the original 1:1 scale.
+		int k = GciGetRenderScale ();
+		int newdensity = 1;
+		if ( k > 1 && width * 10 >= newwidth * k * 9 && height * 10 >= newheight * k * 9 ) newdensity = k;
+		newwidth *= newdensity;
+		newheight *= newdensity;
+
 		unsigned char *newpixels = new unsigned char [newwidth * newheight * 4];
 
 /*
@@ -284,6 +322,7 @@ void Image::Scale ( int newwidth, int newheight )
 
 		width = newwidth;
 		height = newheight;
+		density = newdensity;			// ReImagined (GW-9)
 
 	}
 		
@@ -314,7 +353,11 @@ void Image::Draw ( int x, int y )
 		glPushAttrib ( GL_ALL_ATTRIB_BITS );
 		glDisable ( GL_BLEND );
 
-		glRasterPos2i ( x, y + height );
+		glRasterPos2i ( x, y + height / density );					// ReImagined (GW-9): logical height
+		if ( density != 1 ) {									// ReImagined (GW-9): hi-res image
+			float zoom = (float) GciGetRenderScale () / (float) density;
+			glPixelZoom ( zoom, zoom );
+		}
 		glDrawPixels ( width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels );
 
 		glPopAttrib ();
@@ -353,7 +396,11 @@ void Image::DrawBlend ( int x, int y )
 		glBlendFunc ( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
 		glEnable ( GL_BLEND );
 
-		glRasterPos2i ( x, y + height );
+		glRasterPos2i ( x, y + height / density );					// ReImagined (GW-9): logical height
+		if ( density != 1 ) {									// ReImagined (GW-9): hi-res image
+			float zoom = (float) GciGetRenderScale () / (float) density;
+			glPixelZoom ( zoom, zoom );
+		}
 		glDrawPixels ( width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels );
 
 		glPopAttrib ();
@@ -367,6 +414,7 @@ void Image::CreateErrorBitmap ()
 
 	width = 32;
 	height = 32;
+	density = 1;						// ReImagined (GW-9)
 	uint32 *newimage = new uint32 [ width * height * sizeof(uint32) ];
 
 	uint32 WHITE = 0xFFFFFFFF;
@@ -398,6 +446,8 @@ void Image::CreateErrorBitmap ()
 char Image::GetPixelR ( int x, int y )
 {
 
+	x *= density; y *= density;				// ReImagined (GW-9): logical coordinates
+
 	if ( pixels ) {
 
 		if ( x < 0 || x >= width ||
@@ -418,6 +468,8 @@ char Image::GetPixelR ( int x, int y )
 char Image::GetPixelG ( int x, int y )
 {
 
+	x *= density; y *= density;				// ReImagined (GW-9): logical coordinates
+
 	if ( pixels ) {
 
 		if ( x < 0 || x >= width ||
@@ -437,6 +489,8 @@ char Image::GetPixelG ( int x, int y )
 
 char Image::GetPixelB ( int x, int y )
 {
+
+	x *= density; y *= density;				// ReImagined (GW-9): logical coordinates
 
 	if ( pixels ) {
 

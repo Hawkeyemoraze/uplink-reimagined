@@ -51,4 +51,4 @@ PanelHighlightBorder        1.0     1.0     1.0
 DarkPanelA                  0.01    0.03    0.08
 DarkPanelB                  0.03    0.06    0.30
 
-PasswordBoxBackground       0.21    0.84    0.82
+PasswordBoxBackground       0.0     0.016   0.12

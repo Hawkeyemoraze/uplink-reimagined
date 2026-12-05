@@ -32,6 +32,7 @@
 
 #include "world/world.h"
 #include "world/player.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-9)
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
@@ -100,6 +101,8 @@ void MemoryInterface::MemoryBlockDraw ( Button *button, bool highlighted, bool c
 		}
 
 		// Draw the background colour of the box
+		int riKind = !data ? 0 : data->TYPE == DATATYPE_DATA ? 1 : data->TYPE == DATATYPE_PROGRAM ? 2 : 3;		// ReImagined (GW-9): glass memory blocks
+		if ( !RiGlassMemoryBlock ( button->x + 30, button->y, button->width - 30, button->height, riKind, highlighted || ( index == specialHighlight ) ) ) {
 		glBegin ( GL_QUADS );
 			glVertex2i ( button->x + 30, button->y );
 			glVertex2i ( button->x + 30, button->y + button->height );
@@ -113,6 +116,7 @@ void MemoryInterface::MemoryBlockDraw ( Button *button, bool highlighted, bool c
 			glVertex2i ( button->x + button->width, button->y + button->height );
 			glVertex2i ( button->x + button->width, button->y );			
 		glEnd ();
+		}																				// ReImagined (GW-9)
 
 
 		// Draw a box if this program is highlighted

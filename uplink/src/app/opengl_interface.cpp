@@ -27,6 +27,7 @@
 
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-3): glass theme style
 #include "reimagined/ui/themestyle.h"
+#include "reimagined/ui/themeimage.h"   // ReImagined (GW-9)
 #include "mmgr.h"
 
 local int tooltipanimindex = -1;                // Index of animation running on tooltip button
@@ -77,7 +78,7 @@ void clear_draw ( int x, int y, int w, int h )
 	glEnable ( GL_TEXTURE_2D );
 
 	glBindTexture ( GL_TEXTURE_2D, 1 );
-	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, backdrop->Width(), backdrop->Height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, backdrop->pixels );
+	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, backdrop->PixelWidth(), backdrop->PixelHeight(), 0, GL_RGBA, GL_UNSIGNED_BYTE, backdrop->pixels );   // ReImagined (GW-9)
 
 	float scaleX = (float) x / 640.0;
 	float scaleY = (float) y / 480.0;
@@ -128,7 +129,7 @@ void button_draw ( Button *button, bool highlighted, bool clicked )
 	glEnable ( GL_TEXTURE_2D );
 
 	glBindTexture ( GL_TEXTURE_2D, 1 );
-	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, backdrop->Width(), backdrop->Height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, backdrop->pixels );
+	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, backdrop->PixelWidth(), backdrop->PixelHeight(), 0, GL_RGBA, GL_UNSIGNED_BYTE, backdrop->pixels );   // ReImagined (GW-9)
 
 	float scaleX = (float) button->x / 640.0;
 	float scaleY = (float) button->y / 480.0;
@@ -291,7 +292,7 @@ void imagebutton_drawtextured ( Button *button, bool highlighted, bool clicked )
 	glBlendFunc ( GL_ONE, GL_ZERO );
 
 	glBindTexture ( GL_TEXTURE_2D, 1 );
-	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, backdrop->Width(), backdrop->Height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, backdrop->pixels );
+	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, backdrop->PixelWidth(), backdrop->PixelHeight(), 0, GL_RGBA, GL_UNSIGNED_BYTE, backdrop->pixels );   // ReImagined (GW-9)
 
 	currentY += 0.003;
 	float scaleX = currentX;
@@ -331,7 +332,7 @@ void imagebutton_drawtextured ( Button *button, bool highlighted, bool clicked )
 	UplinkAssert ( image );
 	
 	glBindTexture ( GL_TEXTURE_2D, 1 );
-	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGBA, image->Width(), image->Height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, image->pixels );
+	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGBA, image->PixelWidth(), image->PixelHeight(), 0, GL_RGBA, GL_UNSIGNED_BYTE, image->pixels );   // ReImagined (GW-9)
 
 	// Scale the image to fit the button size
 
@@ -378,7 +379,7 @@ void imagebutton_drawtextured ( Button *button, bool highlighted, bool clicked )
 	UplinkAssert ( image );
 	
 	glBindTexture ( GL_TEXTURE_2D, 1 );
-	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, image->Width(), image->Height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, image->pixels );
+	glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, image->PixelWidth(), image->PixelHeight(), 0, GL_RGBA, GL_UNSIGNED_BYTE, image->pixels );   // ReImagined (GW-9)
 
 	// Scale the image to fit the button size
 
@@ -1424,7 +1425,7 @@ void button_assignbitmap ( char *name, char *standard_f )
 
     char *fullfilename = app->GetOptions()->ThemeFilename( standard_f );
 	Image *image = new Image ();
-	image->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( image, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	image->SetAlpha ( ALPHA );	
     delete [] fullfilename;
     
@@ -1460,19 +1461,19 @@ void button_assignbitmaps ( char *name, char *standard_f, char *highlighted_f, c
 
     char *fullfilename = app->GetOptions()->ThemeFilename( standard_f );
 	Image *standard_i = new Image ();
-	standard_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( standard_i, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	standard_i->SetAlpha ( ALPHA );	
     delete [] fullfilename;
 
     fullfilename = app->GetOptions()->ThemeFilename( highlighted_f );
 	Image *highlighted_i = new Image ();
-	highlighted_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( highlighted_i, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	highlighted_i->SetAlpha ( ALPHA );
     delete [] fullfilename;
     
     fullfilename = app->GetOptions()->ThemeFilename( clicked_f );
 	Image *clicked_i = new Image ();
-	clicked_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( clicked_i, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	clicked_i->SetAlpha ( ALPHA );
     delete [] fullfilename;
 
@@ -1527,21 +1528,21 @@ void button_assignbitmaps_blend ( char *name, char *standard_f, char *highlighte
 
     char *fullfilename = app->GetOptions()->ThemeFilename( standard_f );
 	Image *standard_i = new Image ();
-	standard_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( standard_i, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	standard_i->SetAlpha ( 1.0f );
 	standard_i->SetAlphaBorder ( 0.0f, br, bg, bb );
     delete [] fullfilename;
 
     fullfilename = app->GetOptions()->ThemeFilename( highlighted_f );
 	Image *highlighted_i = new Image ();
-	highlighted_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( highlighted_i, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	highlighted_i->SetAlpha ( 1.0f );
 	highlighted_i->SetAlphaBorder ( 0.0f, br, bg, bb );
     delete [] fullfilename;
     
     fullfilename = app->GetOptions()->ThemeFilename( clicked_f );
 	Image *clicked_i = new Image ();
-	clicked_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( clicked_i, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	clicked_i->SetAlpha ( 1.0f );
 	clicked_i->SetAlphaBorder ( 0.0f, br, bg, bb );
     delete [] fullfilename;
@@ -1572,7 +1573,7 @@ void button_assignbitmap_blend ( char *name, char *standard_f )
 
     char *fullfilename = app->GetOptions()->ThemeFilename( standard_f );
 	Image *image = new Image ();
-	image->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( image, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	image->SetAlpha ( 1.0f );
 	image->SetAlphaBorder ( 0.0f, br, bg, bb );
     delete [] fullfilename;
@@ -1589,7 +1590,7 @@ Image *get_assignbitmap ( char *filename )
 
     char *fullfilename = app->GetOptions()->ThemeFilename( filename );
 	Image *standard_i = new Image ();
-	standard_i->LoadTIF ( RsArchiveFileOpen ( fullfilename ) );
+	RiLoadThemeTIF ( standard_i, fullfilename );            // ReImagined (GW-9): hi-res theme art
 	standard_i->SetAlpha ( ALPHA );	
     delete [] fullfilename;
 

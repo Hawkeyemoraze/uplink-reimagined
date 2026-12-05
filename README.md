@@ -3,8 +3,7 @@
 A modernization fork of **Uplink** (Introversion Software, 2001), built on the
 Uplink Developer CD source (v10.0).
 
-> **This repository must stay private.** The Uplink Developers License forbids
-> distributing the source. See [`docs/reimagined/LICENSE_SUMMARY.md`](docs/reimagined/LICENSE_SUMMARY.md).
+>  See [`docs/reimagined/LICENSE_SUMMARY.md`](docs/reimagined/LICENSE_SUMMARY.md).
 
 ## Quick start (Windows 11)
 

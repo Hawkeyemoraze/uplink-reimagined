@@ -533,7 +533,7 @@ void WorldMapInterface::DrawWorldMapLarge ( Button *button, bool highlighted, bo
 		//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		//image->Scale ( image->Width() * 2, image->Height() * 2 );
 		
-		glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, image->Width(), image->Height(), 0, GL_RGB, GL_UNSIGNED_BYTE, image->GetRGBPixels() );
+		glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, image->PixelWidth(), image->PixelHeight(), 0, GL_RGB, GL_UNSIGNED_BYTE, image->GetRGBPixels() );   // ReImagined (GW-9): hi-res art
 	}
 
 	glBindTexture ( GL_TEXTURE_2D, texId );
@@ -541,7 +541,7 @@ void WorldMapInterface::DrawWorldMapLarge ( Button *button, bool highlighted, bo
 	// Removed in favor of the upper code.
 
 	//glBindTexture ( GL_TEXTURE_2D, 1 );
-	//glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, image->Width(), image->Height(), 0, GL_RGB, GL_UNSIGNED_BYTE, image->GetRGBPixels() );
+	//glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, image->PixelWidth(), image->PixelHeight(), 0, GL_RGB, GL_UNSIGNED_BYTE, image->GetRGBPixels() );   // ReImagined (GW-9): hi-res art
 
 	// ** used to be here **
 

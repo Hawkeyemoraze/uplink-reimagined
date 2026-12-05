@@ -151,3 +151,13 @@ scale (GW-5).
 
 Glass panels are the only callers, so the cost is a few small passes per visible panel
 per frame.
+
+## GW-9 Full coverage
+- `Image::density`: a theme image can ship `name@2x.tif` / `@3x` / `@4x`. `RiLoadThemeTIF`
+  (`reimagined/ui/themeimage.*`) picks the variant that matches the render scale, so art stays
+  sharp at any window size. `Width()/Height()` stay logical; GL uploads use `PixelWidth()/PixelHeight()`.
+- New world maps (`worldmaplarge.tif`, `worldmap.tif`) drawn from Natural Earth public-domain land
+  data, warped to the game's city positions: `tools/art/glasswire_map.py`.
+- `tools/art/glasswire_icons.py` now covers every image under `graphics/` the game loads (main menu,
+  software, upgrades, analyser, dialler, gateway, LAN, login panels), at 1x to 4x, LZW compressed.
+- Memory banks draw as glass blocks (`RiGlassMemoryBlock`).

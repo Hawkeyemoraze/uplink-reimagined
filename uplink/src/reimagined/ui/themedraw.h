@@ -55,4 +55,8 @@ void RiInstallCpuBarTheme ();
 // and returns true when the theme has glass buttons, else returns false.
 bool RiGlassPanelBox ( int x, int y, int w, int h );
 
+// ReImagined (GW-9): one row of the memory banks screen. kind: 0 empty, 1 data,
+// 2 program, 3 other. Returns false (draw nothing) without glass buttons.
+bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted );
+
 #endif
