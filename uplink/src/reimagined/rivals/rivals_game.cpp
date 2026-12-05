@@ -238,6 +238,13 @@ int DefenseRivalIndex ( int index )
     return -1;
 }
 bool RiRivalsHasCaseNotes ( int index ) { int d = DefenseRivalIndex ( index ); return d >= 0 && RiDefenseHasCaseNotes ( d ); }
+bool RiRivalsAllowDefenseReport ( const char *agentKey, std::string *why )
+{
+    int index = RiRivals ().Find ( agentKey );
+    if ( index < 0 || RiRivals ().defs [index].exposable ) return true;
+    if ( why ) *why = UT ( "rivals.expose.protected", "This rival covers their tracks too well. They remain a long-term presence." );
+    return false;
+}
 
 void RiRivalsOnExposed ( const char *handle, const char *name, int notoriety )
 {

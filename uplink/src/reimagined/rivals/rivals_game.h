@@ -11,6 +11,7 @@ bool RiRivalsExpose ( int index, std::string *why = NULL );
 bool RiRivalsAlly   ( int index, std::string *why = NULL );
 bool RiRivalsHasCaseNotes ( int index );
 const char *RiRivalsStatus ( int index );
+bool RiRivalsAllowDefenseReport ( const char *agentKey, std::string *why ); // shared C1 guard
 
 // Integration hook for the FCC investigation database and other siblings.
 // Called after a successful exposure; no trading-branch dependency is required.

@@ -57,6 +57,7 @@
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_ids.h"
 #include "reimagined/routes/routes.h"
+#include "reimagined/rivals/rivals_game.h"       // ReImagined: named-roster exposure rules shared by every C1 UI
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/world/worldstate.h"
 #include "reimagined/defense/defense_ids.h"
@@ -732,6 +733,7 @@ bool RiDefenseReportRival ( int index, std::string *why )
     RiDefState &st = RiDefStateGet ();
     if ( !GameReady () || index < 0 || index >= (int) st.rivals.size () ) return false;
     RiRival &r = st.rivals [index];
+    if ( !RiRivalsAllowDefenseReport ( r.key.c_str (), why ) ) return false; // ReImagined: only the designated named rival can be exposed
     if ( r.jailed ) { *why = UT ( "reimagined.c1.report_already", "They are already in jail." ); return false; }
     if ( !RiDefenseHasCaseNotes ( index ) ) { *why = UT ( "reimagined.c1.report_no_notes", "You need a copy of their case notes on your gateway first." ); return false; }
 
