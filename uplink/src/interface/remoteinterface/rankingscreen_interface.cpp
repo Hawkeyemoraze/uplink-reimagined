@@ -199,7 +199,7 @@ void RankingScreenInterface::Create ( ComputerScreen *newcs )
 				Agent *agent = (Agent *) sorted.GetData (i);
 
 				char cname [128];
-				UplinkSnprintf ( cname, sizeof ( cname ), "%2d  :  Agent %s", i + 1, agent->handle );
+				UtFormat ( cname, sizeof ( cname ), UT("remote.rankingscreen.agent", "{1}  :  Agent {2}"), UtArg ( (int) ( i + 1 ) ), agent->handle );		// ReImagined (D1-bulk)
 				
 				char cstatus [32];
 				if      ( agent->GetStatus () == PERSON_STATUS_NONE ) {			UplinkStrncpy ( cstatus, "Active", sizeof ( cstatus ) );
@@ -254,7 +254,7 @@ void RankingScreenInterface::Create ( ComputerScreen *newcs )
 			}
 
 			char cname [128];
-			UplinkSnprintf ( cname, sizeof ( cname ), "%2d  :  Agent %s", playerrank + 1, game->GetWorld ()->GetPlayer ()->handle );
+			UtFormat ( cname, sizeof ( cname ), UT("remote.rankingscreen.agent", "{1}  :  Agent {2}"), UtArg ( (int) ( playerrank + 1 ) ), game->GetWorld ()->GetPlayer ()->handle );		// ReImagined (D1-bulk)
 
 			EclRegisterButton ( 60, 340, 170, 15, cname, "", "ranking_playerrank" );
 			EclRegisterButton ( 230, 340, 100, 15, "Active", "", "ranking_playerstatus" );

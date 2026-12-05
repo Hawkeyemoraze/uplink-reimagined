@@ -249,7 +249,7 @@ void ContactScreenInterface::AddUser ( char *name )
 	else {
 
 		char message [128];
-		UplinkSnprintf ( message, sizeof ( message ), "User '%s' has entered the conference", name );
+		UtFormat ( message, sizeof ( message ), UT("remote.contactscreen.user_has_entered_the_conference", "User '{1}' has entered the conference"), name );		// ReImagined (D1-bulk)
 
 		PutMessage ( 0, message );
 
@@ -414,7 +414,7 @@ void ContactScreenInterface::AskQuestion ( int index )
 							else {
 
 								char message [128];
-								UplinkSnprintf ( message, sizeof ( message ), "OK, we'll give you %dc because of your reputation.", thisint->mission->maxpayment );
+								UtFormat ( message, sizeof ( message ), UT("remote.contactscreen.ok_we_ll_give_you", "OK, we'll give you {1}c because of your reputation."), UtArg ( (int) ( thisint->mission->maxpayment ) ) );		// ReImagined (D1-bulk)
 								PutMessage ( 2, message );
 
 								thisint->mission->payment = thisint->mission->maxpayment;

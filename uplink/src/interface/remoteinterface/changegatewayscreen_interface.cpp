@@ -339,8 +339,8 @@ void ChangeGatewayScreenInterface::ShowGateway ( int index )
 
 	    char newstats1[128];
 	    char newstats2[128];
-	    UplinkSnprintf ( newstats1, sizeof ( newstats1 ), "Max CPUs : %d\nMax Memory : %dGq", gd->maxcpus, gd->maxmemory * 8 );
-	    UplinkSnprintf ( newstats2, sizeof ( newstats2 ), "Max Security : %d\nBandwidth : %dGqs", gd->maxsecurity, gd->bandwidth );
+	    UtFormat ( newstats1, sizeof ( newstats1 ), UT("remote.changegatewayscreen.max_cpus_max_memory_gq", "Max CPUs : {1}\nMax Memory : {2}Gq"), UtArg ( (int) ( gd->maxcpus ) ), UtArg ( (int) ( gd->maxmemory * 8 ) ) );		// ReImagined (D1-bulk)
+	    UtFormat ( newstats2, sizeof ( newstats2 ), UT("remote.changegatewayscreen.max_security_bandwidth_gqs", "Max Security : {1}\nBandwidth : {2}Gqs"), UtArg ( (int) ( gd->maxsecurity ) ), UtArg ( (int) ( gd->bandwidth ) ) );		// ReImagined (D1-bulk)
 	    EclRegisterCaptionChange ( "changegateway_stats1", newstats1 );
 	    EclRegisterCaptionChange ( "changegateway_stats2", newstats2 );
 

@@ -185,6 +185,7 @@ def visible_format(text):
     plain = SPEC.sub('', text)
     if re.match(r'^[a-z]', text): return False                 # button names like "keyboard %s"
     if '_' in text or '/' in text or '.txt' in text: return False
+    if re.match(r'^[A-Z]{2,}[a-z]*\s*%[sd]$', text): return False       # button names like "BBmessage %d", "HWsale %d"
     return re.search(r'[A-Za-z]{4,}', plain) is not None or re.search(r'[A-Za-z]{2,}', plain) is not None and ' ' in plain
 
 def convert_fmt_file(path, area):

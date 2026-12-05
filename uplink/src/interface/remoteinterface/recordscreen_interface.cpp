@@ -90,7 +90,7 @@ void RecordScreenInterface::CommitClick ( Button *button )
 	// Log this change
 
 	char logcaption [32];
-	UplinkSnprintf ( logcaption, sizeof ( logcaption ), "Changed Record #%d", recordindex );
+	UtFormat ( logcaption, sizeof ( logcaption ), UT("remote.recordscreen.changed_record", "Changed Record #{1}"), UtArg ( (int) ( recordindex ) ) );		// ReImagined (D1-bulk)
 
 	AccessLog *log = new AccessLog ();
 	log->SetProperties ( &(game->GetWorld ()->date), 

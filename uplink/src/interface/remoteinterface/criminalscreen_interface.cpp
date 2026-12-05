@@ -218,7 +218,7 @@ void CriminalScreenInterface::ArrestClick ( Button *button )
 			game->GetWorld ()->scheduler.ScheduleWarning ( ae, &rundate );
 
 			char message [128];
-			UplinkSnprintf ( message, sizeof ( message ), "Authorisation Accepted\nThis man will be arrested in %d hours.", TIME_LEGALACTION / 60 );
+			UtFormat ( message, sizeof ( message ), UT("remote.criminalscreen.authorisation_accepted_this_man_", "Authorisation Accepted\nThis man will be arrested in {1} hours."), UtArg ( (int) ( TIME_LEGALACTION / 60 ) ) );		// ReImagined (D1-bulk)
 
 			create_msgbox ( "Arrest Authorised", message );
 

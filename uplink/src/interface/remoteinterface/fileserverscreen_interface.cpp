@@ -103,7 +103,7 @@ void FileServerScreenInterface::FileClick ( Button *button )
 		// Log this access
 		char action [64];
 
-		UplinkSnprintf ( action, sizeof ( action ), "Accessed file %s", data->title );
+		UtFormat ( action, sizeof ( action ), UT("remote.fileserverscreen.accessed_file", "Accessed file {1}"), data->title );		// ReImagined (D1-bulk)
 		AccessLog *log = new AccessLog ();
 		log->SetProperties ( &(game->GetWorld ()->date), 
 							 game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost (), "PLAYER",
@@ -130,7 +130,7 @@ void FileServerScreenInterface::FileClick ( Button *button )
 		// Log this access
 		char action [64];
 
-		UplinkSnprintf ( action, sizeof ( action ), "Accessed memory file index %d", fileindex );
+		UtFormat ( action, sizeof ( action ), UT("remote.fileserverscreen.accessed_memory_file_index", "Accessed memory file index {1}"), UtArg ( (int) ( fileindex ) ) );		// ReImagined (D1-bulk)
 		AccessLog *log = new AccessLog ();
 		log->SetProperties ( &(game->GetWorld ()->date), 
 							 game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost (), "PLAYER",
@@ -327,18 +327,18 @@ void FileServerScreenInterface::FileDraw ( Button *button, bool highlighted, boo
 		GciDrawText ( button->x, button->y + 10, data->title );
 
 		char size [64];
-		UplinkSnprintf ( size, sizeof ( size ), "%d GigaQuads", data->size );
+		UtFormat ( size, sizeof ( size ), UT("remote.fileserverscreen.gigaquads", "{1} GigaQuads"), UtArg ( (int) ( data->size ) ) );		// ReImagined (D1-bulk)
 		GciDrawText ( button->x + 150, button->y + 10, size );
 
 		if ( data->encrypted > 0 ) {
 			char encrypttext [32];
-			UplinkSnprintf ( encrypttext, sizeof ( encrypttext ), "Level %d", data->encrypted );
+			UtFormat ( encrypttext, sizeof ( encrypttext ), UT("remote.fileserverscreen.level", "Level {1}"), UtArg ( (int) ( data->encrypted ) ) );		// ReImagined (D1-bulk)
 			GciDrawText ( button->x + 250, button->y + 10, encrypttext );
 		}
 
 		if ( data->compressed > 0 ) {
 			char compressedtext [32];
-			UplinkSnprintf ( compressedtext, sizeof ( compressedtext ), "Level %d", data->compressed );
+			UtFormat ( compressedtext, sizeof ( compressedtext ), UT("remote.fileserverscreen.level", "Level {1}"), UtArg ( (int) ( data->compressed ) ) );		// ReImagined (D1-bulk)
 			GciDrawText ( button->x + 330, button->y + 10, compressedtext );
 		}
 
@@ -352,7 +352,7 @@ void FileServerScreenInterface::FileDraw ( Button *button, bool highlighted, boo
 		GciDrawText ( button->x, button->y + 10, "Free space" );
 
 		char size [64];
-		UplinkSnprintf ( size, sizeof ( size ), "%d GigaQuads", sizeData );
+		UtFormat ( size, sizeof ( size ), UT("remote.fileserverscreen.gigaquads", "{1} GigaQuads"), UtArg ( (int) ( sizeData ) ) );		// ReImagined (D1-bulk)
 		GciDrawText ( button->x + 150, button->y + 10, size );
 
 	}

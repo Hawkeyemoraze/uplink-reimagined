@@ -188,7 +188,7 @@ void UserIDScreenInterface::ProceedClick ( Button *button )
 
 		AccessLog *log = new AccessLog ();
 		char logdetails [256];
-		UplinkSnprintf ( logdetails, sizeof ( logdetails ), "User [%s] logged on (level %d)", name, security );
+		UtFormat ( logdetails, sizeof ( logdetails ), UT("remote.useridscreen.user_logged_on_level", "User [{1}] logged on (level {2})"), name, UtArg ( (int) ( security ) ) );		// ReImagined (D1-bulk)
 		log->SetProperties ( &(game->GetWorld ()->date),
 							 game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost (), "PLAYER" );
 		log->SetData1 ( logdetails );

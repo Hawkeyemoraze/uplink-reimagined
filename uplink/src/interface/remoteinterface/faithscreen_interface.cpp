@@ -72,8 +72,8 @@ void FaithScreenInterface::Create ( ComputerScreen *newcs )
 		char faith [128];
 		char revelation [128];
 		
-		UplinkSnprintf ( faith, sizeof ( faith ), "Version %1.1f", game->GetWorld ()->plotgenerator.GetVersion_Faith () );
-		UplinkSnprintf ( revelation, sizeof ( revelation ), "Version %1.1f", game->GetWorld ()->plotgenerator.GetVersion_Revelation () );
+		UtFormat ( faith, sizeof ( faith ), UT("remote.faithscreen.version", "Version {1}"), UtArg ( (double) ( game->GetWorld ()->plotgenerator.GetVersion_Faith () ), 1 ) );		// ReImagined (D1-bulk)
+		UtFormat ( revelation, sizeof ( revelation ), UT("remote.faithscreen.version", "Version {1}"), UtArg ( (double) ( game->GetWorld ()->plotgenerator.GetVersion_Revelation () ), 1 ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 100, 150, 100, 30, UT("remote.faithscreen.faith", "Faith"), "", "faithscreen_faithtitle" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 100, 200, 100, 30, UT("remote.faithscreen.revelation", "Revelation"), "", "faithscreen_revelationtitle" );		// ReImagined (D1-bulk)

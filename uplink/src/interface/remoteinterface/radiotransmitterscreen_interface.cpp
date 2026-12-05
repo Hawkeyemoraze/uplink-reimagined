@@ -60,7 +60,7 @@ void RadioTransmitterScreenInterface::FrequencyDraw ( Button *button, bool highl
     border_draw ( button );
 
     char frequency[64];
-    UplinkSnprintf ( frequency, sizeof ( frequency ), "%d.%d Ghz", frequencyGhz, frequencyMhz );
+    UtFormat ( frequency, sizeof ( frequency ), UT("remote.radiotransmitterscreen.ghz", "{1}.{2} Ghz"), UtArg ( (int) ( frequencyGhz ) ), UtArg ( (int) ( frequencyMhz ) ) );		// ReImagined (D1-bulk)
 
     GciDrawText ( button->x + 10, button->y + 10, frequency );
 

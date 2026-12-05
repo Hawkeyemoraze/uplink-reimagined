@@ -81,10 +81,10 @@ void LoansScreenInterface::IncreaseLoanClick ( Button *button )
 			// Update the interest rate 
 
 			char rate [16];
-			if		( newloan <= SMALLLOAN_MAX ) {			UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * SMALLLOAN_INTEREST) );
-			} else if ( newloan <= MEDIUMLOAN_MAX ) {		UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * MEDIUMLOAN_INTEREST) );
-			} else if ( newloan <= LARGELOAN_MAX ) {		UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * LARGELOAN_INTEREST) );
-			} else {										UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * MAXLOAN_INTEREST) );
+			if		( newloan <= SMALLLOAN_MAX ) {			UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * SMALLLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+			} else if ( newloan <= MEDIUMLOAN_MAX ) {		UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * MEDIUMLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+			} else if ( newloan <= LARGELOAN_MAX ) {		UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * LARGELOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+			} else {										UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * MAXLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
 			}
 
 			EclGetButton ( "loansscreen_loanrate" )->SetCaption ( rate );
@@ -125,10 +125,10 @@ void LoansScreenInterface::DecreaseLoanClick ( Button *button )
 		// Update the interest rate 
 
 		char rate [16];
-		if		( newloan <= SMALLLOAN_MAX ) {			UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * SMALLLOAN_INTEREST) );
-		} else if ( newloan <= MEDIUMLOAN_MAX ) {		UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * MEDIUMLOAN_INTEREST) );
-		} else if ( newloan <= LARGELOAN_MAX ) {		UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * LARGELOAN_INTEREST) );
-		} else {										UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * MAXLOAN_INTEREST) );
+		if		( newloan <= SMALLLOAN_MAX ) {			UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * SMALLLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+		} else if ( newloan <= MEDIUMLOAN_MAX ) {		UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * MEDIUMLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+		} else if ( newloan <= LARGELOAN_MAX ) {		UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * LARGELOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+		} else {										UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * MAXLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
 		}
 
 		EclGetButton ( "loansscreen_loanrate" )->SetCaption ( rate );
@@ -262,10 +262,10 @@ void LoansScreenInterface::Create ( ComputerScreen *newcs )
 			// Update the interest rate 
 
 			char rate [16];
-			if		( account->loan <= SMALLLOAN_MAX ) {		UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * SMALLLOAN_INTEREST) );
-			} else if ( account->loan <= MEDIUMLOAN_MAX ) {		UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * MEDIUMLOAN_INTEREST) );
-			} else if ( account->loan <= LARGELOAN_MAX ) {		UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * LARGELOAN_INTEREST) );
-			} else {											UplinkSnprintf ( rate, sizeof ( rate ), "(%d%% apr)", int (100.0 * MAXLOAN_INTEREST) );
+			if		( account->loan <= SMALLLOAN_MAX ) {		UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * SMALLLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+			} else if ( account->loan <= MEDIUMLOAN_MAX ) {		UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * MEDIUMLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+			} else if ( account->loan <= LARGELOAN_MAX ) {		UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * LARGELOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
+			} else {											UtFormat ( rate, sizeof ( rate ), UT("remote.loansscreen.apr", "({1}% apr)"), UtArg ( (int) ( int (100.0 * MAXLOAN_INTEREST) ) ) );		// ReImagined (D1-bulk)
 			}
 
 			EclGetButton ( "loansscreen_loanrate" )->SetCaption ( rate );
@@ -295,7 +295,7 @@ void LoansScreenInterface::Create ( ComputerScreen *newcs )
 		char maxloan [32];
 		Person *accountowner;
 		if ( account && ( accountowner = account->GetPerson () ) ) {
-			UplinkSnprintf ( maxloan, sizeof ( maxloan ), "Max loan: %dc", account->loan + accountowner->rating.creditrating * 100 );
+			UtFormat ( maxloan, sizeof ( maxloan ), UT("remote.loansscreen.max_loan_c", "Max loan: {1}c"), UtArg ( (int) ( account->loan + accountowner->rating.creditrating * 100 ) ) );		// ReImagined (D1-bulk)
 		}
 		else {
 			UplinkStrncpy ( maxloan, "Max loan: 0dc", sizeof ( maxloan ) );

@@ -132,7 +132,7 @@ void ConsoleScreenInterface::AddUser ( char *name )
 	else {
 
 		char message [128];
-		UplinkSnprintf ( message, sizeof ( message ), "User '%s' logged on", name );
+		UtFormat ( message, sizeof ( message ), UT("remote.consolescreen.user_logged_on", "User '{1}' logged on"), name );		// ReImagined (D1-bulk)
 
 		PutText ( 0, message );
 
@@ -362,7 +362,7 @@ void ConsoleScreenInterface::RunCommand_DIR ()
 				if ( data ) {
 
 					char filesummary [128];
-					UplinkSnprintf ( filesummary, sizeof ( filesummary ), "%s    %dGq", data->title, data->size );
+					UtFormat ( filesummary, sizeof ( filesummary ), UT("remote.consolescreen.gq", "{1}    {2}Gq"), data->title, UtArg ( (int) ( data->size ) ) );		// ReImagined (D1-bulk)
 					PutTextAtStart ( 0, filesummary );
 
 				}
@@ -529,7 +529,7 @@ void ConsoleScreenInterface::RunCommand_DELETEALL ( char *dir )
 					AccessLog *al = comp->logbank.logs.GetData (i);
                     if ( al ) {
                         char caption [256];
-                        UplinkSnprintf ( caption, sizeof ( caption ), "Deleting log %s...", al->GetDescription() );
+                        UtFormat ( caption, sizeof ( caption ), UT("remote.consolescreen.deleting_log", "Deleting log {1}..."), al->GetDescription() );		// ReImagined (D1-bulk)
 					    queue.PutDataAtStart ( new ConsoleCommand ( CMDTYPE_TEXT, caption, TIMEREQUIRED_DELETEONELOG ) );
                     }
 
@@ -554,7 +554,7 @@ void ConsoleScreenInterface::RunCommand_DELETEALL ( char *dir )
                 Data *file = comp->databank.GetDataFile(i);
                 if ( file ) {
                     char caption [256];
-                    UplinkSnprintf ( caption, sizeof ( caption ), "Deleting %s...", file->title );
+                    UtFormat ( caption, sizeof ( caption ), UT("remote.consolescreen.deleting", "Deleting {1}..."), file->title );		// ReImagined (D1-bulk)
                     queue.PutDataAtStart( new ConsoleCommand ( CMDTYPE_TEXT, caption, TIMEREQUIRED_DELETEONEGIGAQUAD * file->size ) );
                 }
             }
@@ -680,7 +680,7 @@ void ConsoleScreenInterface::RunCommand_RUN	( char *program, bool actuallyrun )
 					if ( data->TYPE == DATATYPE_PROGRAM ) {
 
 						char text [64];
-						UplinkSnprintf ( text, sizeof ( text ), "Starting program %s...", data->title );
+						UtFormat ( text, sizeof ( text ), UT("remote.consolescreen.starting_program", "Starting program {1}..."), data->title );		// ReImagined (D1-bulk)
 
 						queue.PutDataAtStart ( new ConsoleCommand ( CMDTYPE_RUNPROGRAM, program, 1000 ) );
 						queue.PutDataAtStart ( new ConsoleCommand ( CMDTYPE_TEXT, "Started.", 0 ) );

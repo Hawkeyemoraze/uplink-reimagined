@@ -187,11 +187,11 @@ void SharesViewScreenInterface::UpdateStatus ()
         if ( game->GetInterface ()->GetRemoteInterface ()->security_level < 10 ) {
         
 		    char caption [128];
-		    UplinkSnprintf ( caption, sizeof ( caption ), "You own %d shares\nPaid:%dc Value:%dc", numowned, pricepaid, numowned * currentprice );
+		    UtFormat ( caption, sizeof ( caption ), UT("remote.sharesviewscreen.you_own_shares_paid_c", "You own {1} shares\nPaid:{2}c Value:{3}c"), UtArg ( (int) ( numowned ) ), UtArg ( (int) ( pricepaid ) ), UtArg ( (int) ( numowned * currentprice ) ) );		// ReImagined (D1-bulk)
 		    EclGetButton ( "sharesviewscreen_owned" )->SetCaption ( caption );
 
 		    char profits [64];
-		    UplinkSnprintf ( profits, sizeof ( profits ), "Profit:%dc", profit );
+		    UtFormat ( profits, sizeof ( profits ), UT("remote.sharesviewscreen.profit_c", "Profit:{1}c"), UtArg ( (int) ( profit ) ) );		// ReImagined (D1-bulk)
 		    EclGetButton ( "sharesviewscreen_profit" )->SetCaption ( profits );
 
         }
