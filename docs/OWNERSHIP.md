@@ -38,5 +38,6 @@ one-line registration over editing a hot file.
 | Hardware overhaul | hardware/gateway data, task manager hardware code | |
 | Stock and options trading | `reimagined/market/trading*`, `reimagined/market/market_monitor.cpp` | see `reimagined/TRADING.md` |
 | Opening day | `reimagined/opening/`, `data/opening/`, `data/story/opening.json` | guided first-hour chain and starting backgrounds; see `reimagined/OPENING.md` |
+| Legibility (digest, receipts, radar) | `reimagined/legibility/`, `data/manual/legibility.json` | new files only; one new observer hook in `market.h`/`market.cpp`; see `reimagined/LEGIBILITY.md` |
 
 Keep this table current; stale rows are worse than none.
