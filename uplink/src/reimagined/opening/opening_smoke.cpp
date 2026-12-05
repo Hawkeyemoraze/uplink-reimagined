@@ -110,7 +110,8 @@ int Stage ( int stage, std::string &shot, std::string &error )
     if ( stage == 2 ) {
         game->GetInterface ()->GetRemoteInterface ()->security_level = 1;
         if ( !GiveFile ( "Training note" ) ) { error = "could not copy the practice file"; return -1; }
-        RiStoryUpdateNow ();
+        RiStoryUpdateNow ();                       // complete the current mission
+        RiStoryUpdateNow ();                       // run the follow-on beat, then accept its mission
         if ( RiStoryMissionState ( "opening", "practice" ) != RI_STORY_MISSION_DONE || RiStoryMissionState ( "opening", "finance" ) != RI_STORY_MISSION_ACCEPTED ) { error = "password/file contract did not lead to finance"; return -1; }
         return 50;
     }
@@ -121,6 +122,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
         char targetText [32]; snprintf ( targetText, sizeof ( targetText ), "%d", target );
         if ( !BankAccount::TransferMoney ( ip, source, ip, targetText, 1, p ) ) { error = "real bank transfer failed"; return -1; }
         RiStoryUpdateNow ();
+        RiStoryUpdateNow ();                       // complete finance, then start the real-job beat
         if ( RiStoryMissionState ( "opening", "finance" ) != RI_STORY_MISSION_DONE || RiStoryMissionState ( "opening", "real" ) != RI_STORY_MISSION_ACCEPTED ) { error = "bank transfer did not unlock the real job"; return -1; }
         return 50;
     }
