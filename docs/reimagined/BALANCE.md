@@ -4,8 +4,8 @@
 > months with a scripted quiet, normal or aggressive player and reports money, heat, threats and
 > every mail by sender. The first six-month runs found one crash and an inbox that filled up with
 > digests, rival notices and fixer offers. After tuning, mail is down by 10% to 43% depending on
-> the profile and a new agent logs in to 3 mails instead of 10. Income is far above the sinks; that
-> is an open design question (below).
+> the profile and a new agent logs in to 3 mails instead of 10. Income stays far above the sinks, by the
+> owner's choice (below).
 
 Code: `uplink/src/reimagined/balance/playtest_smoke.cpp`. Mode table: `SMOKE_TESTS.md`.
 
@@ -88,11 +88,10 @@ launders is raided in two to five months. The raid has a 180-minute warning and 
 burning the gateway, which the scripted player does not do. This is C8's intended pressure, and
 the `ri_c8_tests` balance check still holds, so it is unchanged.
 
-## Open question: income against sinks
+## Decided: late-game money stays rich
 
 Contract pay climbs with rating, and the sinks do not. A normal player earns about 400,000 a month
 from the third month on. The business line costs 2,400 a month (0.6%) and the best line costs
 about 32,000 a month (8%). `ECONOMY.md`'s reference player (12,000 a week) only matches the first
-month. Hardware is the big sink that this run does not model. Options are to scale bills with
-rating, to cut late contract pay, or to leave it as it is: classic Uplink also ends rich. This is a
-design decision for the owner and is not changed here.
+month. Hardware is the big sink that this run does not model. The owner chose (2026-12-05) to leave it as
+it is, like classic Uplink, rather than scale bills with rating or cut late contract pay.
