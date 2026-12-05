@@ -1,0 +1,10 @@
+// Batch 3: first exposure and first alliance with a persistent named rival.
+{
+    "format": 1,
+    "achievements": [
+        { "id": "b3rivals.unmasked", "stat": "b3rivals.exposed", "min": 1,
+          "title": "Unmasked", "description": "Trace a named rival, breach their home server and expose them." },
+        { "id": "b3rivals.strange_bedfellows", "stat": "b3rivals.allied", "min": 1,
+          "title": "Strange bedfellows", "description": "Form an alliance with a named rival hacker." }
+    ]
+}

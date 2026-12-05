@@ -1,0 +1,11 @@
+{
+    "format": 1,
+    "topics": [
+        { "id": "sys.rivals", "category": "system", "title": "Rival hackers", "lines": [
+            "Named rivals earn money and rating from their own jobs, move the market and leave news, mail and Daemon commentary. Their state persists in your agent's save.",
+            "A rival may claim an ignored BBS contract after 12 to 48 game hours. They never take Special or plot contracts, and at least four ordinary contracts remain available.",
+            "Accept quickly to beat a claim. Taking their specialty work or attacking their home sector raises grudge. Angry rivals bid faster, snoop on your traces and may counter-attack through the Gateway Defence system.",
+            "Counter_Trace version 3 during a rival attack reveals their home server. Breach it and copy their case notes. The Rivals screen then lets you offer an alliance, or expose GLASSWREN once per playthrough.",
+            "Allies stop bidding and attacking and occasionally send target tips. Exposure arrests the rival, adds federal heat and awards 2,000 Neuromancer score. Other rivals remain long-term presences." ] }
+    ]
+}

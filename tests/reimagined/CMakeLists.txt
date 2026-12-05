@@ -503,3 +503,18 @@ else()
     target_compile_options(ri_endgame_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_endgame_tests COMMAND ri_endgame_tests)
+
+# Batch 3: persistent named rivals, roster validation, pacing caps and save round trip
+add_executable(ri_rivals_tests
+    test_rivals.cpp
+    ${RI_SRC}/reimagined/rivals/rivalrules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_rivals_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_rivals_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_rivals_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_rivals_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_rivals_tests COMMAND ri_rivals_tests)

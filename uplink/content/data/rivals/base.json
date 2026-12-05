@@ -1,0 +1,58 @@
+// Batch 3: persistent world characters. One exposable rival per profile; the
+// others can be allied with but remain part of the long-term living world.
+{
+    "format": 1,
+    "tuning": {
+        "claim_window_min": 12,
+        "claim_window_max": 48,
+        "min_contracts_left": 4,
+        "max_claim_share": 0.20,
+        "income_cap_per_job": 6000,
+        "contact_cooldown_days": 14,
+        "attack_cooldown_days": 21,
+        "grudge_snoop_threshold": 25,
+        "grudge_attack_threshold": 70
+    },
+    "rivals": [
+        {
+            "id": "mara_voss", "name": "Mara Voss", "handle": "GLASSWREN",
+            "specialty": "steal", "personality": "Precise, vain and quietly sentimental about elegant code.",
+            "home_server": "GLASSWREN's Gateway", "sector": "Technology", "turf": [],
+            "skill": 72, "aggression": 38, "greed": 68, "grudge_holding": 44, "exposable": true,
+            "taunt": "Your route was almost elegant. I left the loose thread where you could find it.",
+            "offer": "I buy clean research and sell clean exits. Bring me either and we can talk.",
+            "warning": "That contract had my name on it. Next time I will put yours somewhere less pleasant.",
+            "tip": "A favourite target of mine is unusually liquid this week. Do be gentle with their research files."
+        },
+        {
+            "id": "darius_kade", "name": "Darius Kade", "handle": "BRUTECHOIR",
+            "specialty": "destroy", "personality": "Loud, vindictive and proud of leaving nothing recoverable.",
+            "home_server": "BRUTECHOIR's Gateway", "sector": "Industrial", "turf": [],
+            "skill": 64, "aggression": 88, "greed": 52, "grudge_holding": 86, "exposable": false,
+            "taunt": "I heard your firewall crying from here.",
+            "offer": "Point me at a machine you hate. If the wreckage amuses me, I may forget your tab.",
+            "warning": "You keep taking my demolition work. I am coming to inspect your gateway. In pieces.",
+            "tip": "Not applicable."
+        },
+        {
+            "id": "selin_rook", "name": "Selin Rook", "handle": "MOTHLEDGER",
+            "specialty": "fraud", "personality": "Patient, courteous and incapable of leaving a debt unpaid.",
+            "home_server": "MOTHLEDGER's Gateway", "sector": "Finance", "turf": [],
+            "skill": 81, "aggression": 56, "greed": 91, "grudge_holding": 72, "exposable": false,
+            "taunt": "Every balance tells a story. Yours has become rather predictable.",
+            "offer": "A reciprocal arrangement would be more profitable than another bidding war.",
+            "warning": "You have altered my expected revenue. I have altered your threat assessment.",
+            "tip": "One of my finance targets has postponed its audit. Their records will remain interesting a little longer."
+        },
+        {
+            "id": "ivo_quill", "name": "Ivo Quill", "handle": "NULLSAINT",
+            "specialty": "trace", "personality": "Soft-spoken, obsessive and convinced that mercy is a form of surveillance.",
+            "home_server": "NULLSAINT's Gateway", "sector": "Defence", "turf": [],
+            "skill": 88, "aggression": 73, "greed": 31, "grudge_holding": 64, "exposable": false,
+            "taunt": "You delete logs loudly. I can show you a quieter method, for a price.",
+            "offer": "Share a trail with me and I may leave yours alone.",
+            "warning": "I have stopped following the contracts. Now I am following you.",
+            "tip": "A trace crew changed its patrol route today. Your usual window should be wider than expected."
+        }
+    ]
+}
