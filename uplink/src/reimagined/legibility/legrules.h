@@ -28,6 +28,7 @@
 #define RI_RECEIPT_MAX          8
 #define RI_RECEIPT_LIFE_HOURS   24
 #define RI_RECEIPT_MAX_RIVALS   3
+#define RI_RECEIPT_MIN_FALL     50      // balance playtest: tenths of a percent; a smaller answer to the player's hack is a digest line, not its own mail
 
 // Digest event kinds (saved: never renumber).
 #define RI_DG_FALLOUT       1       // a = company, value = % change since the incident x10, yours = the player caused it
@@ -110,6 +111,7 @@ struct RiReceipt
 
 // How much a kind matters, 0..100. Events that involve the player count more.
 int  RiDigestWeight ( const RiDigestEvent &e );
+bool RiDigestNewsworthy ( const RiDigestEvent &e );     // balance playtest: worth a mail on its own (about the player, or a market-wide failure)
 
 // Finds what changed between two snapshots and adds it to 'out' (hour = now).
 void RiDigestDiff ( const RiDigestSnap &prev, const RiDigestSnap &cur, int64_t hour, std::vector<RiDigestEvent> &out );

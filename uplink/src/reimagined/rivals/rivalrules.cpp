@@ -31,7 +31,7 @@ RiRivalState::RiRivalState ()
 RiRivalTuning::RiRivalTuning ()
     : claimWindowMin ( 12 ), claimWindowMax ( 48 ), minContractsLeft ( 4 ), incomeCapPerJob ( 6000 ),
       contactCooldownDays ( 14 ), attackCooldownDays ( 21 ), maxClaimShare ( 0.20 ),
-      grudgeSnoopThreshold ( 25 ), grudgeAttackThreshold ( 70 ) {}
+      grudgeSnoopThreshold ( 25 ), grudgeAttackThreshold ( 70 ), claimMailHours ( 72 ), contactMinRating ( 3 ) {}
 RiRivalWorld::RiRivalWorld () { Reset (); }
 
 void RiRivalWorld::Reset ()
@@ -118,6 +118,8 @@ void RiRivalWorld::ReadTuning ( const RiJson &root )
     tuning.claimWindowMin = ClampI ( t->GetInt ( "claim_window_min", tuning.claimWindowMin ), 1, 168 );
     tuning.claimWindowMax = ClampI ( t->GetInt ( "claim_window_max", tuning.claimWindowMax ), tuning.claimWindowMin, 336 );
     tuning.minContractsLeft = ClampI ( t->GetInt ( "min_contracts_left", tuning.minContractsLeft ), 1, 20 );
+    tuning.claimMailHours = ClampI ( t->GetInt ( "claim_mail_hours", tuning.claimMailHours ), 0, 24 * 30 );
+    tuning.contactMinRating = ClampI ( t->GetInt ( "contact_min_rating", tuning.contactMinRating ), 0, 16 );
     tuning.incomeCapPerJob = ClampI ( t->GetInt ( "income_cap_per_job", tuning.incomeCapPerJob ), 100, 50000 );
     tuning.contactCooldownDays = ClampI ( t->GetInt ( "contact_cooldown_days", tuning.contactCooldownDays ), 1, 365 );
     tuning.attackCooldownDays = ClampI ( t->GetInt ( "attack_cooldown_days", tuning.attackCooldownDays ), 1, 365 );
@@ -165,10 +167,10 @@ void RiRivalWorld::AdvanceDay ( float npcSkill, float aggression, std::vector<Ri
 
 void RiRivalWorld::RecordOffer () { ++offersSeen; }
 
-int RiRivalWorld::ChooseClaim ( int missionType, int payment, int minRating, int eligibleContracts ) const
+int RiRivalWorld::ChooseClaim ( int missionType, int payment, int minRating, int eligibleContracts, int pendingClaims ) const
 {
     if ( eligibleContracts <= tuning.minContractsLeft || offersSeen < 4 ) return -1;
-    if ( claimsMade + 1 > (long long) ( offersSeen * tuning.maxClaimShare ) ) return -1;
+    if ( claimsMade + pendingClaims + 1 > (long long) ( offersSeen * tuning.maxClaimShare ) ) return -1;
     int best = -1, bestWeight = -1;
     for ( size_t i = 0; i < states.size () && i < defs.size (); ++i ) {
         const RiRivalState &s = states [i];

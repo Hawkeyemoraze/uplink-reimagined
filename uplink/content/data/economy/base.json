@@ -23,6 +23,8 @@
     "fixer": {
         "name": "Corvin Hale", "contact": "econ.fixer",
         "offer_every_hours": 48, "offer_life_hours": 48,
+        // Each offer passed over in a row (declined or left to expire) stretches the wait: x2, x3, up to x4.
+        "ignored_backoff_max": 4,
         "quiet_fed_heat": 90,
         "pay_cap": 1.5,
         "cut_discount_per_job": 0.005, "cut_discount_max": 0.05,

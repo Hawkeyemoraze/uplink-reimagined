@@ -141,6 +141,7 @@ struct RiEconTuning
     // fixer
     std::string fixerName, fixerContact;
     int    offerEveryHours, offerLifeHours;
+    int    ignoredBackoffMax;           // balance playtest: each offer passed over in a row stretches the wait (x2, x3 .. this)
     double quietFedHeat;
     double payCap;                      // the player's net multiplier never exceeds this (~1.5x the board)
     double cutDiscountPerJob, cutDiscountMax;

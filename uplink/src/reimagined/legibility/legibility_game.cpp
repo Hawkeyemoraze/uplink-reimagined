@@ -30,6 +30,7 @@
 #include "world/computer/computer.h"
 
 #include "reimagined/c7/extortgame.h"
+#include "reimagined/core/gamestart.h"
 #include "reimagined/core/hooks.h"
 #include "reimagined/core/notifyregistry.h"
 #include "reimagined/core/saveext.h"
@@ -265,8 +266,9 @@ static void OnWorldEvent ( const RiMarketEvent &e )
             if ( yours ) {
                 RiReceipt r = st.receipts [at];
                 st.receipts.erase ( st.receipts.begin () + at );
-                // A noticed break-in alone is routine: like the news, it needs a real fall to be worth a mail.
-                if ( ThePlayerOrNull () && !( r.kind == RI_SHOCK_BREACH && tenths > -15 ) ) SendReceipt ( r, e );
+                // Balance playtest: an aggressive player got about 23 of these a month. Only a fall of 5% or
+                // more is its own mail; a smaller answer is a line in the next digest (RiDigestNewsworthy).
+                if ( ThePlayerOrNull () && tenths <= -RI_RECEIPT_MIN_FALL ) SendReceipt ( r, e );
             }
             if ( !yours && tenths > -15 ) break;            // nobody reports a shrug
             d.kind = RI_DG_FALLOUT;
@@ -461,6 +463,7 @@ bool RiDigestRun ( bool force )
     for ( size_t i = 0; i < found.size (); ++i ) st.AddEvent ( found [i] );
     st.snap = cur;
 
+    if ( !force && RiBeforeGameStart () ) return false;        // balance playtest: no digest before the agent exists
     if ( !force && st.lastDigestHour >= 0 && hour - st.lastDigestHour < 20 ) return false;      // one a day
     st.lastDigestHour = hour;
     if ( !force && !RiDigestEnabled () ) return false;

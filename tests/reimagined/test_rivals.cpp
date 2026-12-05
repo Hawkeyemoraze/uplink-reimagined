@@ -64,6 +64,13 @@ int main ()
     }
     CHECK ( made > 100 && made <= 200 );
     CHECK ( claims.claimsMade * 5 <= claims.offersSeen );
+    // Claims chosen but not yet taken count toward the cap (the pacing run saw 33% without this).
+    RiRivalWorld pending;
+    CHECK ( LoadRoster ( pending ) );
+    for ( int i = 0; i < 100; ++i ) pending.RecordOffer ();
+    CHECK ( pending.ChooseClaim ( 1, 5000, 1, 12, 0 ) >= 0 );
+    CHECK ( pending.ChooseClaim ( 1, 5000, 1, 12, 20 ) == -1 );
+    CHECK ( pending.tuning.claimMailHours == 72 && pending.tuning.contactMinRating == 3 );    // shipped data
 
     // Grudges create pressure, alliances stop competition, only one can be exposed.
     RiRivalWorld social;

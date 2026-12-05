@@ -38,7 +38,8 @@ BBS claims add the lesser of the listed payment and 6,000c to rival income, plus
 * A relevant specialist may claim a contract after 12–48 game hours. High notoriety and greed shorten the window; pay above 10,000c and an active grudge shorten it further.
 * High-notoriety rivals receive the largest weight for lucrative work. Grudges let rivals bid outside their specialty.
 * Claims are capped at **20% of eligible posted offers** (hard maximum 24% even for modified tuning). A claim is never considered when four or fewer ordinary contracts remain.
-* Acceptance removes the pending claim. A successful claim removes the real BBS mission and sends a "Contract taken" notice naming the handle.
+* Claims already chosen but not yet taken count toward the cap (before the balance playtest they did not, and the pacing run measured 33%).
+* Acceptance removes the pending claim. A successful claim removes the real BBS mission. A "Contract taken" notice naming the handle is sent only for contracts the player could accept, and at most once every `claim_mail_hours` (72); other claims just leave the board (`BALANCE.md`).
 * Pending claim clocks are deliberately not save objects: after an old-save load or a version upgrade, the next tick rebuilds eligibility from the live BBS. Persistent rival state is saved separately.
 
 This preserves available work while making passivity visible. Agent difficulty uses the base rates. C6's `c1_aggression` scales retaliation and `npc_agent_skill` scales rival success; neither is bypassed. Elite therefore makes successful, richer and more dangerous rivals rather than changing the story protections.
@@ -58,7 +59,7 @@ C1 receives `agent:<full name>`, so the intrusion, counter-trace, gateway, case 
 
 ## Contact and narrative presence
 
-Rivals use their data-defined taunt, offer, warning and tip lines in anonymous mail. Ordinary contact is rare; hostile and allied contact has a 45% daily opportunity after a 14-day cooldown. Named market-crash stories and Script Daemon lines cover retaliation and alliances. All generated wrapper text uses `UT()`/`UtFormat`.
+Rivals use their data-defined taunt, offer, warning and tip lines in anonymous mail. Ordinary contact is rare, and waits until the player has Uplink rating `contact_min_rating` (3); no rival mail is sent before the game start date (the new-game world run-up); hostile and allied contact has a 45% daily opportunity after a 14-day cooldown. Named market-crash stories and Script Daemon lines cover retaliation and alliances. All generated wrapper text uses `UT()`/`UtFormat`.
 
 ## Neutralize flows
 

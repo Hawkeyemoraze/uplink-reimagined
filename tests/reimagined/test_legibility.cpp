@@ -52,10 +52,35 @@ static void TestPick ()
     ev.push_back ( Ev ( RI_DG_FALLOUT, "Zeta", -30, 90 ) );
     ev.push_back ( Ev ( RI_DG_FALLOUT, "Zeta", -80, 95 ) );
     ev.push_back ( Ev ( RI_DG_FALLOUT, "Kappa", -30, 91, true ) );
+    ev.push_back ( Ev ( RI_DG_NOTORIETY, "", 2, 92 ) );        // fallout alone is not worth a mail (balance playtest)
     RiDigestPick ( ev, 100, 8, picked );
-    CHECK ( picked.size () == 2 );
+    CHECK ( picked.size () == 3 );
     CHECK ( ev [picked [0]].a == "Kappa" );                 // the player's own work ranks first
     CHECK ( ev [picked [1]].value == -80 );
+
+    // Balance playtest: other people's news alone (a fall elsewhere, big moves, a takeover) sends no mail;
+    // one thing about the player brings it along as context.
+    ev.clear ();
+    ev.push_back ( Ev ( RI_DG_FALLOUT, "Zeta", -250, 95 ) );
+    ev.push_back ( Ev ( RI_DG_BIGMOVE, "Kappa", 150, 96 ) );
+    ev.push_back ( Ev ( RI_DG_TAKEOVER, "Iota", 0, 97 ) );
+    ev.push_back ( Ev ( RI_DG_WRAP, "", 12, 99 ) );
+    RiDigestPick ( ev, 100, 8, picked );
+    CHECK ( picked.empty () );
+    ev.push_back ( Ev ( RI_DG_SUSPICION, "Zeta", 50, 98 ) );
+    RiDigestPick ( ev, 100, 8, picked );
+    CHECK ( picked.size () == 4 && ev [picked [0]].kind == RI_DG_FALLOUT );
+    ev.clear ();
+    ev.push_back ( Ev ( RI_DG_FALLOUT, "Kappa", -80, 96, true ) );    // the player's hack, already told by its receipt
+    RiDigestPick ( ev, 100, 8, picked );
+    CHECK ( picked.empty () );
+    ev [0].value = -20;                                                 // too small for a receipt: the digest tells it
+    RiDigestPick ( ev, 100, 8, picked );
+    CHECK ( picked.size () == 1 );
+    ev.clear ();
+    ev.push_back ( Ev ( RI_DG_BIGMOVE, "Kappa", 150, 96, true ) );    // shares the player holds
+    RiDigestPick ( ev, 100, 8, picked );
+    CHECK ( picked.size () == 1 );
 
     // Never more than the cap, most important first.
     ev.clear ();

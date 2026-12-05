@@ -35,6 +35,8 @@ struct RiRivalTuning
     int claimWindowMin, claimWindowMax, minContractsLeft;
     int incomeCapPerJob, contactCooldownDays, attackCooldownDays;
     double maxClaimShare, grudgeSnoopThreshold, grudgeAttackThreshold;
+    int claimMailHours;
+    int contactMinRating;           // balance playtest: unprovoked "I have seen your work" mails wait until the player has this Uplink rating             // balance playtest: at most one "Contract taken" mail this often, and only for work the player could take
     RiRivalTuning ();
 };
 
@@ -70,7 +72,7 @@ public:
 
     // Eligible BBS contracts only. Returns -1 when no claim should happen. The
     // caller enforces protected/story exclusions and removes the real mission.
-    int ChooseClaim ( int missionType, int payment, int minRating, int eligibleContracts ) const;
+    int ChooseClaim ( int missionType, int payment, int minRating, int eligibleContracts, int pendingClaims = 0 ) const;     // pending: chosen, not yet taken (count toward the cap)
     int ClaimWindowHours ( int rival, int payment, int playerRating ) const;
     void RecordClaim ( int rival, int payment );
     void RecordOffer ();

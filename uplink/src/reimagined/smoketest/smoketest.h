@@ -50,6 +50,8 @@ void RiSmokeLog ( const char *fmt, ... );
 // "" when this is not a smoke-test run, else the mode name ("builtin" for the harness's own modes). Lets a feature
 // keep its pop-ups out of other modes' way.
 const char *RiSmokeModeName ();
+// Where screenshots and logs go (--smoketest-out).
+const char *RiSmokeOutDir ();
 
 struct RiSmokeModeRegistrar { RiSmokeModeRegistrar ( const RiSmokeMode &mode ) { RiSmokeRegisterMode ( mode ); } };
 #define RI_REGISTER_SMOKE_MODE(mode)  static RiSmokeModeRegistrar ri_smoke_mode_registrar_ ( mode )

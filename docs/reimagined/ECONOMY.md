@@ -45,7 +45,9 @@ used during the week, so downgrading just before the bill does not dodge it.
 ## 4.2 The fixer: Corvin Hale
 
 Introduced by mail once the player reaches rating 3. Offers arrive by mail every 48 hours and
-last 48 hours. The player accepts or declines on the phone (contact `econ.fixer`) or on the
+last 48 hours. Each offer passed over in a row (declined, or left to expire) stretches the wait to
+2x, 3x, up to `ignored_backoff_max` (4) times `offer_every_hours`; taking a job resets it. Without
+this a player who never wanted his work got about 10 offer mails a month (`BALANCE.md`). The player accepts or declines on the phone (contact `econ.fixer`) or on the
 Accounts screen.
 
 | Tier | Rating | Gross pay x board | Cut |

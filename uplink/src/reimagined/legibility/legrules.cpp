@@ -66,6 +66,23 @@ int RiDigestWeight ( const RiDigestEvent &e )
     return 0;
 }
 
+// Balance playtest: the digest went out almost every day (about 29 a month) because some other
+// agent's hack moved a share price somewhere. A day is worth a mail when something touches the
+// player (their holdings, standing, suspicion, the regulator, the feds, threats, ransom cases) or a
+// company fails or the market panics; hack fallout, big moves and takeovers then come along as
+// context, but never on their own. The player's own fallout is news only when it was too small for
+// a receipt mail of its own (RI_RECEIPT_MIN_FALL).
+bool RiDigestNewsworthy ( const RiDigestEvent &e )
+{
+    switch ( e.kind ) {
+        case RI_DG_FALLOUT:     return e.yours && e.value > -RI_RECEIPT_MIN_FALL;
+        case RI_DG_BIGMOVE:     return e.yours;
+        case RI_DG_TAKEOVER:
+        case RI_DG_WRAP:        return false;
+    }
+    return true;
+}
+
 void RiDigestDiff ( const RiDigestSnap &prev, const RiDigestSnap &cur, int64_t hour, std::vector<RiDigestEvent> &out )
 {
     if ( !prev.valid ) return;                  // first look: nothing to compare with
@@ -157,6 +174,9 @@ void RiDigestPick ( const std::vector<RiDigestEvent> &events, int64_t nowHour, i
     std::sort ( list.begin (), list.end (), Order ( events ) );
 
     if ( list.empty () ) return;                // nothing but the closing wrap: no mail
+    bool worth = false;
+    for ( size_t i = 0; i < list.size () && !worth; ++i ) worth = RiDigestNewsworthy ( events [list [i]] );
+    if ( !worth ) return;                       // only other people's news today: no mail (balance playtest)
     int room = max - ( wrap >= 0 && (int) list.size () < RI_DIGEST_MIN_LINES ? 1 : 0 );
     for ( size_t i = 0; i < list.size () && (int) picked.size () < room; ++i ) picked.push_back ( list [i] );
     if ( wrap >= 0 && (int) picked.size () < RI_DIGEST_MIN_LINES && (int) picked.size () < max ) picked.push_back ( wrap );

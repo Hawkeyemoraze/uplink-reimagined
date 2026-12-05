@@ -2,6 +2,16 @@
   "format": 1,
   "entries": [
     {
+      "id": 4,
+      "version": "ReImagined pacing",
+      "date": "2026-12-05",
+      "lines": [
+        "Changed: a calmer inbox. The daily digest only comes when something touches you, a market reaction mail only follows a fall of 5% or more, and rivals only tell you about contracts you could have taken, at most every three days.",
+        "Changed: the fixer writes less often if you keep passing on his offers, and a new agent no longer starts with mail dated before they existed.",
+        "Fixed: finishing a contract on a network known only by its host name no longer crashes the game."
+      ]
+    },
+    {
       "id": 3,
       "version": "ReImagined economy",
       "date": "2026-12-05",

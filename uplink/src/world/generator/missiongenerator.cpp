@@ -2319,9 +2319,11 @@ Mission *MissionGenerator::Generate_TraceHacker ( Mission *completedmission, Per
 	// Look up the computer that was hacked
 	//
 
-	char *hackedip = completedmission->links.GetData (0);
-	VLocation *vl = game->GetWorld ()->GetVLocation ( hackedip );
-	UplinkAssert (vl);
+	// ReImagined: host-name-only contracts (B8 DNS LAN jobs) carry no link; the target is completionA.
+	// Without this, finishing one crashed here (found by the balance playtest).
+	char *hackedip = completedmission->links.ValidIndex (0) ? completedmission->links.GetData (0) : completedmission->completionA;
+	VLocation *vl = hackedip ? game->GetWorld ()->GetVLocation ( hackedip ) : NULL;
+	if ( !vl ) return NULL;										// ReImagined: nothing to trace
 	Computer *comp = vl->GetComputer ();
 	UplinkAssert (comp);
 

@@ -39,6 +39,13 @@ one kept, most important first, at most **8 lines**. A day with nothing but the 
 **no mail**; with one or two real events the wrap is added as filler up to 3 lines. After sending,
 the told events are dropped.
 
+**Only newsworthy days** (balance playtest, `BALANCE.md`): a mail needs at least one line that is
+about the player (standing, suspicion, regulator, feds, notoriety, threat, ransom, a big move in
+shares the player holds, or the player's own hack when it was too small for a receipt) or a
+market-wide failure (administration, liquidation, rescue, panic). Other companies' hack fallout,
+big moves and takeovers come along as context but never send a mail on their own; before this the
+digest went out on about 29 days a month. No digest is sent before the game start date.
+
 ## 2. Receipts
 
 `RiMarket::AddShockObserver` (new, in `market.h`) lets a second listener see every outside shock
@@ -55,7 +62,7 @@ later: the same moment the follow-up news story appears), the receipt becomes on
 * the sector if its sentiment fell by 0.005 or more since the hack,
 * rivals whose price rose by 0.5% or more since the hack.
 
-A noticed break-in on its own (`BREACH`) only gets a mail when the fall is 1.5% or more, like its news story; the heavier kinds always do. Receipts older than 24 hours are dropped. A hack that moves nothing (company suspended, or a
+Since the balance playtest a receipt is its own mail only when the fall is **5% or more** (`RI_RECEIPT_MIN_FALL`, any kind); a smaller answer (including "slipped" and "shrugged off") is a line in the next digest, which it makes newsworthy. An aggressive player got about 23 receipt mails a month before. Receipts older than 24 hours are dropped. A hack that moves nothing (company suspended, or a
 second hack while the first answer is pending) has no receipt.
 
 ## 3. Radar

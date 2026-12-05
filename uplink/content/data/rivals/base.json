@@ -6,6 +6,10 @@
         "claim_window_min": 12,
         "claim_window_max": 48,
         "min_contracts_left": 4,
+        // At most one "Contract taken" mail this often, and only for contracts the player could accept.
+        "claim_mail_hours": 72,
+        // Unprovoked "I have seen your work" mails wait until the player has this Uplink rating.
+        "contact_min_rating": 3,
         "max_claim_share": 0.20,
         "income_cap_per_job": 6000,
         "contact_cooldown_days": 14,

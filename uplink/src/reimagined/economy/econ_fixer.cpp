@@ -152,6 +152,7 @@ bool RiFixerAccept ( std::string *why )
     g_fixer.jobDesc = m->description;
     g_fixer.jobEmployer = m->employer;
     g_fixer.jobTier = tier;
+    g_fixer.declined = 0;                                       // took one: back to the normal rhythm
     double c8share = RiDirtyMissionShare ( RiC8GetTuning (), RiMissionTypeName ( m->TYPE ) );
     double extra = o->dirty - c8share;
     g_fixer.jobDirtyPermille = extra > 0 ? (int) ( extra * 1000.0 + 0.5 ) : 0;
@@ -160,12 +161,23 @@ bool RiFixerAccept ( std::string *why )
     return true;
 }
 
+// Balance playtest: a player who never takes his work got an offer mail every three days. 'declined'
+// counts the offers passed over (declined or left to expire) since the last job taken; each one
+// stretches the wait, up to ignored_backoff_max times offer_every_hours.
+static int64_t PassedOverWait ()
+{
+    const RiEconTuning &t = RiEconGetTuning ();
+    int k = 1 + g_fixer.declined;
+    if ( k > t.ignoredBackoffMax ) k = t.ignoredBackoffMax;
+    return (int64_t) t.offerEveryHours * k;
+}
+
 void RiFixerDecline ()
 {
     if ( !g_fixer.HasOffer () ) return;
     ClearOffer ();
     ++g_fixer.declined;
-    g_fixer.nextOfferHour = RiEconHourNow () + RiEconGetTuning ().offerEveryHours;
+    g_fixer.nextOfferHour = RiEconHourNow () + PassedOverWait ();
 }
 
 void RiFixerStep ( int64_t hour )
@@ -182,7 +194,8 @@ void RiFixerStep ( int64_t hour )
     }
     if ( g_fixer.HasOffer () && ( hour >= g_fixer.offerExpires || tier < 0 ) ) {
         ClearOffer ();
-        g_fixer.nextOfferHour = hour + t.offerEveryHours / 2;
+        ++g_fixer.declined;                                     // ReImagined (balance): an ignored offer counts as passed over
+        g_fixer.nextOfferHour = hour + ( t.ignoredBackoffMax > 1 ? PassedOverWait () : t.offerEveryHours / 2 );
     }
     if ( g_fixer.HasJob () && !RiEconFindPlayerMission ( g_fixer.jobDesc, g_fixer.jobEmployer ) ) {
         // gone without a completion or failure we saw (removed by something else)

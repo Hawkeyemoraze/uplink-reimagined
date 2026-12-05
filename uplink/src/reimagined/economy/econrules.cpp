@@ -52,6 +52,7 @@ void RiEconTuningDefaults ( RiEconTuning &t )
     t.fixerContact = "econ.fixer";
     t.offerEveryHours = 48;
     t.offerLifeHours = 48;
+    t.ignoredBackoffMax = 1;
     t.quietFedHeat = 90;
     t.payCap = 1.5;
     t.cutDiscountPerJob = 0.005;
@@ -144,6 +145,8 @@ static void MergeFixer ( RiEconTuning &t, const RiJson &f, const std::string &so
     t.fixerContact    = Str ( f, "contact", t.fixerContact );
     t.offerEveryHours = (int) Num ( f, "offer_every_hours", t.offerEveryHours );
     t.offerLifeHours  = (int) Num ( f, "offer_life_hours", t.offerLifeHours );
+    t.ignoredBackoffMax = (int) Num ( f, "ignored_backoff_max", t.ignoredBackoffMax );
+    if ( t.ignoredBackoffMax < 1 ) t.ignoredBackoffMax = 1;
     t.quietFedHeat    = Num ( f, "quiet_fed_heat", t.quietFedHeat );
     t.payCap          = Num ( f, "pay_cap", t.payCap );
     t.cutDiscountPerJob = Num ( f, "cut_discount_per_job", t.cutDiscountPerJob );

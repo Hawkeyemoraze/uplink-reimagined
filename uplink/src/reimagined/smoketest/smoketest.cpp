@@ -1227,6 +1227,8 @@ void StepFinalPlainRoundTrip ( int )
 
 // ---------------------------------------------------------------------------
 
+const char *RiSmokeOutDir () { return s_outdir; }
+
 const char *RiSmokeModeName ()
 {
 	if ( s_mode == MODE_NONE ) return "";

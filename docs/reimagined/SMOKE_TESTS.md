@@ -36,6 +36,7 @@ A fast "did I break it" signal for every branch. Each mode below runs the **real
 
 | `savefixtures` | Batch 6: every registered save-extension block has a golden fixture for every version it has shipped (`tests/reimagined/fixtures/saveblocks/`), each loads clean through the real chunk reader, the loader consumes the whole payload, and save -> load -> save gives the same bytes. Then a truncated and a garbage `<handle>.tmp` are planted beside a real `App::SaveGame` save: the live `.usr` must not change and the next save replaces them; after the real save / log out / load round trip a garbage `.tmp` is planted and the agent logs in again from the `.usr`. | A block version has no fixture (bumping a version fails here), a fixture does not load or round-trip, or a leftover `.tmp` changes or replaces the save. See `SAVES.md`. |
 | `demo` | Batch 6: plays the demo scripts named in `RI_DEMO` (default all): `trade`, `portfolio`, `market`, `gateway`. Screenshots go to `<out>/<script>-<shot>.png` (`build/smoke/demo/`). See *Demo mode* below. | A script is unknown, a step fails, or a screenshot is blank. |
+| `playtest` | Balance playtest (`BALANCE.md`): new game and registration, then the **whole world** runs in 10-minute steps (scheduler, every feature notification, NPC agents, rivals, C1, C7, economy, digest) for `RI_PLAYTEST_MONTHS` (default 2) with a scripted player of profile `RI_PLAYTEST_PROFILE` (`quiet`, `normal` default, `aggressive`) who finishes contracts, trades, hacks, pays fines, launders and answers threats. Writes `playtest.log` (money, rating, heat, threats and every mail by sender, per month). Then the real save -> log out -> load round trip. | The agent's game ends, no contract was ever found, the agent ends in debt, mail averages more than `RI_PLAYTEST_MAX_MAILS` (6) a day, or state is lost across save/load. |
 
 Screenshots: `menu.bmp`, `registration.bmp`, `loaded.bmp` (CI converts them to PNG on Linux).
 Every line the harness prints starts with `[smoketest]` and goes to `debug.log`
@@ -56,6 +57,7 @@ cmake --preset linux && cmake --build --preset linux
 tools/ci/smoke-linux.sh                       # both modes, output in build/smoke/
 tools/ci/smoke-linux.sh build/linux/bin build/smoke saveload
 tools/ci/smoke-linux.sh build/linux/bin build/smoke pacing     # market and economy pacing report, see MARKET.md and ECONOMY.md
+RI_PLAYTEST_PROFILE=aggressive RI_PLAYTEST_MONTHS=6 SMOKE_TIMEOUT_SEC=600 tools/ci/smoke-linux.sh build/linux/bin build/smoke playtest   # whole-game balance run, see BALANCE.md
 ```
 
 It uses a throwaway `HOME`, so your own `~/.uplink` profile is never touched.

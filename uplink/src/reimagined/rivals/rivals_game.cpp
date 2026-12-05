@@ -18,6 +18,7 @@
 #include "world/company/mission.h"
 #include "world/generator/missiongenerator.h"
 
+#include "reimagined/core/gamestart.h"
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/notifyregistry.h"
 #include "reimagined/data/gamedata.h"
@@ -57,7 +58,7 @@ static std::string Key ( const Mission *m )
 }
 static void Mail ( const char *from, const std::string &subject, const std::string &body )
 {
-    if ( !Ready () ) return;
+    if ( !Ready () || RiBeforeGameStart () ) return;       // balance playtest: no mail before the agent exists
     Message *m = new Message ();
     m->SetTo ( "PLAYER" ); m->SetFrom ( (char *) from ); m->SetSubject ( (char *) subject.c_str () ); m->SetBody ( (char *) body.c_str () ); m->Send ();
 }
@@ -108,7 +109,7 @@ static void MissionEvent ( const RiMissionEventInfo &e, void * )
     RiRivalWorld &w = RiRivals ();
     if ( e.event == RI_MISSION_POSTED && e.mission && !ProtectedMission ( e.mission ) ) {
         w.RecordOffer ();
-        int r = w.ChooseClaim ( e.TYPE, e.amount, e.mission->minuplinkrating, EligibleMissionCount () );
+        int r = w.ChooseClaim ( e.TYPE, e.amount, e.mission->minuplinkrating, EligibleMissionCount (), (int) g_claims.size () );
         if ( r >= 0 ) {
             PendingClaim p;
             p.fingerprint = Key ( e.mission ); p.rival = r; p.payment = e.amount;
@@ -185,6 +186,7 @@ void RiRivalsDaily ()
         bool hostile = s.grudge >= w.tuning.grudgeSnoopThreshold;
         bool friendly = s.allied;
         if ( !hostile && !friendly && w.RandInt ( 100 ) >= 3 ) continue;
+        if ( !hostile && !friendly && game->GetWorld ()->GetPlayer ()->rating.uplinkrating < w.tuning.contactMinRating ) continue;     // nobody has seen any work yet
         if ( ( hostile || friendly ) && w.RandInt ( 100 ) >= 45 ) continue;
         const RiRivalDef &d = w.defs [i];
         std::string body = friendly ? d.tip : ( hostile ? d.warning : ( w.RandInt ( 2 ) ? d.taunt : d.offer ) );
@@ -220,8 +222,18 @@ void RiRivalsTick ()
         cu->missions.RemoveData ( i );
         RiRivals ().RecordClaim ( r, payment );
         RiStatAdd ( "b3rivals.contracts_claimed" );
-        Mail ( UT ( "rivals.bbs.sender", "Uplink Contract Exchange" ), UT ( "rivals.bbs.taken_subject", "Contract taken" ),
-               F ( UT ( "rivals.bbs.taken_body", "The contract '{1}' was taken by {2}. It is no longer available." ), m->description, handle.c_str () ) );
+        // Balance playtest: a mail for every claim was about 12 a month, most of them for work the player could
+        // not even accept. Only work within the player's rating is mailed, and at most once per claim_mail_hours.
+        static long long lastMail = -1000000;
+        Player *pl = game->GetWorld ()->GetPlayer ();
+        bool eligible = pl && m->acceptrating >= 0 && m->acceptrating <= pl->rating.uplinkrating && m->minuplinkrating <= pl->rating.uplinkrating;
+        long long nowMin = RiDefenseNow ();
+        if ( nowMin < lastMail ) lastMail = -1000000;          // a load went back in time
+        if ( eligible && nowMin - lastMail >= RiRivals ().tuning.claimMailHours * 60LL ) {
+            lastMail = nowMin;
+            Mail ( UT ( "rivals.bbs.sender", "Uplink Contract Exchange" ), UT ( "rivals.bbs.taken_subject", "Contract taken" ),
+                   F ( UT ( "rivals.bbs.taken_body", "The contract '{1}' was taken by {2}. It is no longer available." ), m->description, handle.c_str () ) );
+        }
         delete m;
         g_claims.erase ( it );
     }
