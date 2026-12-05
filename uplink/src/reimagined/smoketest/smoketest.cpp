@@ -49,6 +49,7 @@
 #include "world/computer/logbank.h"
 #include "app/opengl_interface.h"
 #include "reimagined/routes/routes.h"
+#include "reimagined/polish/polish_selftest.h"
 #include "reimagined/routes/routes_game.h"
 #include "reimagined/notes/notes.h"
 #include "reimagined/notes/notes_ids.h"
@@ -533,6 +534,11 @@ void StepFeatures2 ( int )
 	} else if ( s_featStage == 4 ) {
 		CHECK ( CaptureScreen ( "feat-market.bmp" ), "market monitor looks blank" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+
+		// P7 polish bundle: changelog flow, 1x/2x speed persistence, manual and notes search.
+		std::string polishReport;
+		CHECK ( RiPolishSelfTest ( polishReport ), "polish bundle: %s", polishReport.c_str () );
+		Log ( "P7 polish: %s", polishReport.c_str () );
 
 		// C1: rival attacks and gateway defence. Rules through the real game, then the monitor mid-attack.
 		std::string defenseReport;

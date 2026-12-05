@@ -18,7 +18,7 @@ Unit tests: `tests/reimagined/test_saveslots.cpp` (`ri_a3_tests`).
 ## Behaviour
 
 - **In game:** the toolbar has a `Save` button (hidden for Hardcore agents). Type a name and press
-  Save. Reusing a name asks for confirmation and keeps the old copy in `trash/`.
+  Save. Reusing a name replaces the slot without asking; the old copy is kept in `trash/` and the status line says so.
 - **Main menu:** type or click the agent name, press `Saves`. Choose a slot or an automatic backup,
   `Load selected` (confirmation; the current save is backed up first), or `Delete slot` (confirmation;
   moves it to `trash/`). The agent then logs in as normal.
