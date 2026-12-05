@@ -95,6 +95,9 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
     int hacks  = EnvInt ( "RI_PACING_HACKS", 0, 0, 200 );
     int insider = EnvInt ( "RI_PACING_INSIDER", 0, 0, 30 );     // puts bought before the player's own hack, a month
     int insiderRating = EnvInt ( "RI_PACING_RATING", 0, 0, 16 );    // the player's Uplink rating for those trades
+    const char *tamperMode = getenv ( "RI_PACING_TAMPER" ); // "all", "profit" or "fabricate"
+    if ( !tamperMode ) tamperMode = "";
+    int tampers = 0, auditMails = 0, fabricated = 0;
 
     RiMarketTick ();
     if ( !market.IsSeeded () || market.NumCompanies () < 10 ) { error = "the market did not list the world's companies"; return false; }
@@ -187,6 +190,18 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
             RiWorldEventsDaily ();
             RiEconPacingDay ( ( month - 1 ) * 30 + day );      // ReImagined (Batch 4)
             RiRivalsPacingDay ();       // ReImagined: world progresses with named rivals and no player
+            if ( tamperMode [0] ) {
+                for ( int i = 0; i < trading.NumDatabaseCases (); ++i ) {
+                    const RiRegCase *file = trading.GetDatabaseCase ( i );
+                    if ( file->npc || file->stage != RI_REG_REVIEW ) continue;
+                    int action = strcmp ( tamperMode, "profit" ) == 0 ? RI_TAMPER_PROFIT : RI_TAMPER_DELETE;
+                    if ( RiTradeTamper ( file->id, action, 0 ) == RI_TRADE_OK ) ++tampers;
+                }
+                if ( strcmp ( tamperMode, "fabricate" ) == 0 && !victims.empty () ) {
+                    const std::string &name = victims [( day * 7 + month ) % victims.size ()];
+                    if ( RiTradeFabricate ( "Pacing rival", name.c_str (), 12000 ) == RI_TRADE_OK ) ++fabricated;
+                }
+            }
             if ( hacks > 0 && !targets.empty () ) {
                 // spread the month's attacks over its days
                 int due = ( hacks * ( day + 1 ) ) / 30 - ( hacks * day ) / 30;
@@ -266,6 +281,12 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
     if ( insider > 0 ) {
         for ( int i = 0; i < player->messages.Size (); ++i )
             if ( player->messages.GetData ( i ) && strcmp ( player->messages.GetData ( i )->from, "Financial Conduct Commission" ) == 0 ) ++mailsFromRegulator;
+        if ( tamperMode [0] ) {
+            for ( int i = 0; i < player->messages.Size (); ++i ) {
+                Message *msg = player->messages.GetData ( i );
+                if ( msg && msg->GetSubject () && strcmp ( msg->GetSubject (), "Security audit: investigation database" ) == 0 ) ++auditMails;
+            }
+        }
         long long gross = payouts - premiums;
         long long net = (long long) player->GetBalance () - balanceStart;
         Line ( lines, "insider trading: %d put(s) before the player's own hack in %d month(s), Uplink rating %d (limit %.0fc a company)",
@@ -277,6 +298,10 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
                (long long) RiDirtyBalance (), RiHeatGet ( "feds" ), trading.Banned ( RiMarketHourNow () ) ? "yes" : "no" );
         Line ( lines, "  balance change %lld (%lld a month), of which clean %lld", net, net / months,
                net - ( (long long) trading.FlaggedProfit () - (long long) trading.FinesPaid () ) );
+        if ( tamperMode [0] )
+            Line ( lines, "  tamper scenario %s: %d file edit(s), %d fabrication(s), audit detection %d/%d (%d%%), net profit %lld, fed heat %d",
+                   tamperMode, tampers, fabricated, auditMails, tampers + fabricated,
+                   tampers + fabricated ? auditMails * 100 / ( tampers + fabricated ) : 0, net, RiHeatGet ( "feds" ) );
         if ( plays >= 6 && mailsFromRegulator == 0 ) { error = "the regulator never noticed blatant insider trading"; return false; }
         if ( plays >= 6 && gross <= 0 )              { error = "betting on your own hack lost money"; return false; }
     }

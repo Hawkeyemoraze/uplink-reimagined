@@ -8,6 +8,7 @@
 #include <math.h>
 
 #include "reimagined/market/trading.h"
+#include "reimagined/core/saveio.h"
 
 static int g_failures = 0;
 #define CHECK(cond) do { if ( !(cond) ) { ++g_failures; printf ( "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond ); } } while (0)
@@ -88,11 +89,11 @@ static void TestOrders ()
     CHECK ( t.NumOptions () == 1 );
     CHECK ( t.NotionalUsed ( c->name.c_str () ) > t.NotionalLimit ( 0 ) );
 
-    // Selling back at once loses the spread and nothing else.
+    // Selling back at once loses the spread and the opening order's impact.
     RiSettlement s;
     int premium = t.GetOption ( 0 )->premium;
     CHECK ( t.CloseOption ( t.GetOption ( 0 )->id, m, now, &s ) == RI_TRADE_OK );
-    CHECK ( s.payout < premium && s.payout > premium * 0.9 && s.profit == s.payout - premium && !s.opensCase );
+    CHECK ( s.payout < premium && s.payout > premium * 0.75 && s.profit == s.payout - premium && !s.opensCase );
     CHECK ( t.NumOptions () == 0 && t.RealisedProfit () == s.profit );
     CHECK ( t.CloseOption ( 12345, m, now, &s ) == RI_TRADE_NOT_FOUND );
 
@@ -346,6 +347,12 @@ static void TestSave ()
     m.Find ( aName.c_str () )->price *= 0.6;
     t.CloseOption ( id, m, now + 5, NULL );
     CHECK ( t.NumOptions () == 2 && t.NumCases () == 1 );
+    int margin = 0;
+    t.OpenShort ( *b, 3, now, 100000, &margin );
+    t.SetWatched ( b->name.c_str (), true );
+    t.AddOrder ( RI_ORDER_STOP, b->name.c_str (), 10, b->price * 0.8 );
+    t.AddPreview ( aName.c_str (), -1, 45, true );
+    t.GrantBurnerEdit ();
 
     const char *path = "ri_trading_test.tmp";
     FILE *f = fopen ( path, "wb" );
@@ -356,13 +363,14 @@ static void TestSave ()
 
     RiTrading u;
     f = fopen ( path, "rb" );
-    CHECK ( f && u.Load ( f, 1 ) );
+    CHECK ( f && u.Load ( f, 2 ) );
     if ( f ) { CHECK ( fgetc ( f ) == EOF ); fclose ( f ); }
     CHECK ( u.NumOptions () == 2 && u.NumCases () == 1 && u.RealisedProfit () == t.RealisedProfit () );
     CHECK ( u.GetOption ( 0 )->taint == 1.0 && u.GetOption ( 0 )->strike == t.GetOption ( 0 )->strike && u.GetOption ( 0 )->qty == 60 );
     CHECK ( u.GetOption ( 1 )->taint == t.tuning.gainerWeight && u.GetOption ( 1 )->expiryHour == now + 7 * 24 );
     CHECK ( u.LotShares ( b->name.c_str () ) == 250 );
     CHECK ( u.GetCase ( 0 )->profit == t.GetCase ( 0 )->profit && u.GetCase ( 0 )->reviewHour == t.GetCase ( 0 )->reviewHour );
+    CHECK ( u.NumShorts () == 1 && u.NumWatched () == 1 && u.NumOrders () == 1 && u.NumPreviews () == 1 && u.BurnerEdits () == 1 );
     // The remembered hack still taints a put opened within hours of it, after a load.
     u.BuyOption ( *m.Find ( aName.c_str () ), RI_TRADE_PUT, u.StrikeFor ( *m.Find ( aName.c_str () ), 2 ), 3, 5, now + 6, 1000000, 0, &cost, &id );
     CHECK ( u.FindOption ( id ) && u.FindOption ( id )->taint == 1.0 && id > t.GetOption ( 1 )->id );
@@ -384,6 +392,170 @@ static void TestSave ()
     CHECK ( !broken.Load ( f, 1 ) );
     fclose ( f );
     remove ( path );
+}
+
+static void TestTrading2 ()
+{
+    RiMarket m; Populate ( m, 12, 9182 );
+    RiTrading t;
+    RiMktCompany *c = m.GetCompany ( 2 );
+    int64_t now = m.LastHour ();
+
+    // Square-root impact starts above the volume threshold and is capped.
+    double spot = c->price, volume = c->size * 0.02;
+    CHECK ( t.ImpactPrice ( *c, (int) ( volume * 0.04 ), true ) == spot );
+    CHECK ( RiTrading::ImpactPrice ( spot, 20, 100, true, 0.05, 0.08, 0.12 ) > spot );
+    CHECK ( RiTrading::ImpactPrice ( spot, 20, 100, false, 0.05, 0.08, 0.12 ) < spot );
+    CHECK ( t.ImpactPrice ( *c, 1000000, true ) <= spot * ( 1 + t.tuning.impactMax ) );
+
+    // Shorts reserve margin, accrue fees, cover and force-cover on exhaustion.
+    int margin = 0, id = 0;
+    CHECK ( t.OpenShort ( *c, 20, now, 100000, &margin, &id ) == RI_TRADE_OK && margin > 0 );
+    c->price *= 0.8;
+    RiShortSettlement ss;
+    CHECK ( t.CoverShort ( id, m, now + 48, false, &ss ) == RI_TRADE_OK && ss.profit > 0 && ss.pos.fees > 0 );
+    CHECK ( t.OpenShort ( *c, 20, now, 100000, &margin, &id ) == RI_TRADE_OK );
+    c->price = c->price * 4;
+    std::vector<RiShortSettlement> forced;
+    t.UpdateShorts ( m, now + 24, forced );
+    CHECK ( forced.size () == 1 && forced [0].forced && t.NumShorts () == 0 );
+
+    // Bullish positions are tainted by pumps, shorts by bearish hacks.
+    RiTrading pump;
+    c->price = spot;
+    pump.OnPlayerPump ( c->name.c_str (), now );
+    int callId = 0, cost = 0;
+    pump.BuyOption ( *c, RI_TRADE_CALL, pump.StrikeFor ( *c, 2 ), 7, 2, now + 1, 100000, 0, &cost, &callId );
+    CHECK ( pump.FindOption ( callId )->taint == pump.tuning.gainerWeight );
+    pump.OpenShort ( *c, 2, now + 1, 100000, &margin, &id );
+    pump.OnPlayerShock ( c->name.c_str (), std::vector<std::string> (), now + 2 );
+    CHECK ( pump.GetShort ( 0 )->taint == 1.0 );
+
+    // NPC caseload, review and fabrication plausibility.
+    RiTrading npc;
+    npc.EnsureNpcCaseload ( m, now );
+    CHECK ( npc.NumDatabaseCases () == 8 );
+    std::vector<RiRegVerdict> verdicts;
+    npc.Review ( m, now + 1000, 1.0, verdicts );
+    CHECK ( verdicts.size () == 8 );
+    RiTamperResult tr;
+    CHECK ( npc.FabricateCase ( "Rival", c->name.c_str (), 12000, false, now, 0, m, 0.0, tr ) == RI_TRADE_OK );
+    const RiRegCase *weak = npc.GetDatabaseCase ( npc.NumDatabaseCases () - 1 );
+    CHECK ( weak->fabricated && weak->taint == npc.tuning.fabricatedChance );
+    npc.FabricateCase ( "Executive", c->name.c_str (), 12000, true, now, 0, m, 0.0, tr );
+    CHECK ( npc.GetDatabaseCase ( npc.NumDatabaseCases () - 1 )->taint > weak->taint );
+
+    // Partial edits change evidence; deletion prevents review and can be audited.
+    RiTrading tamper;
+    tamper.tuning.auditBase = 1.0;
+    tamper.OnPlayerPump ( c->name.c_str (), now );
+    tamper.BuyOption ( *c, RI_TRADE_CALL, tamper.StrikeFor ( *c, 2 ), 7, 20, now + 1, 1000000, 0, &cost, &callId );
+    c->price *= 2;
+    RiSettlement settlement;
+    tamper.CloseOption ( callId, m, now + 2, &settlement );
+    CHECK ( tamper.NumCases () == 1 );
+    int caseId = tamper.GetCase ( 0 )->id, oldProfit = tamper.GetCase ( 0 )->profit;
+    CHECK ( tamper.TamperCase ( caseId, RI_TAMPER_INFLATE, 10000, now + 3, 0, m, 0.0, tr ) == RI_TRADE_BAD_ORDER );
+    CHECK ( tamper.FindDatabaseCase ( caseId )->tampers == 0 && tamper.FindDatabaseCase ( caseId )->profit == oldProfit );
+    CHECK ( tamper.TamperCase ( caseId, RI_TAMPER_PROFIT, 0, now + 3, 0, m, 0.0, tr ) == RI_TRADE_OK );
+    CHECK ( tamper.FindDatabaseCase ( caseId )->profit < oldProfit && !tr.detected );
+    CHECK ( tamper.TamperCase ( caseId, RI_TAMPER_DELETE, 0, now + 4, 0, m, 1.0, tr ) == RI_TRADE_OK );
+    CHECK ( tr.detected && tr.caseId > 0 && tamper.FindDatabaseCase ( caseId )->stage == RI_REG_DELETED );
+
+    // Watch alerts and all standing-order trigger types.
+    RiTrading orders;
+    c->price = spot; c->dayOpen = spot * 0.9; c->prevClose = spot * 0.9;
+    orders.SetWatched ( c->name.c_str (), true );
+    std::vector<std::string> alerts;
+    orders.CheckAlerts ( m, now, alerts );
+    CHECK ( alerts.size () == 1 && alerts [0].find ( "MOVE|" ) == 0 );
+    int buy = orders.AddOrder ( RI_ORDER_BUY, c->name.c_str (), 5, c->price * 1.01 );
+    int sell = orders.AddOrder ( RI_ORDER_SELL, c->name.c_str (), 5, c->price * 0.99 );
+    int stop = orders.AddOrder ( RI_ORDER_STOP, c->name.c_str (), 5, c->price * 1.01 );
+    orders.BuyOption ( *c, RI_TRADE_CALL, orders.StrikeFor ( *c, 0 ), 7, 2, now, 100000, 0, &cost, &callId );
+    int target = orders.AddOrder ( RI_ORDER_OPTION_TARGET, "", 0, 1, callId );
+    std::vector<int> triggered;
+    orders.TriggeredOrders ( m, now, triggered );
+    CHECK ( buy && sell && stop && target && triggered.size () == 4 );
+
+    // The synthetic UPLX underlying uses the same pricing path and has no taint.
+    RiMktCompany index;
+    CHECK ( orders.Underlying ( m, RI_TRADE_INDEX, index ) && index.price == m.Index () );
+    orders.OnPlayerPump ( c->name.c_str (), now );
+    orders.BuyOption ( index, RI_TRADE_PUT, orders.StrikeFor ( index, 2 ), 7, 1, now + 1, 100000, 0, &cost, &callId );
+    CHECK ( orders.FindOption ( callId )->company == RI_TRADE_INDEX && orders.FindOption ( callId )->taint == 0 );
+
+    // Analytics and the Phantom Trader's one safe edit survive serialization below.
+    CHECK ( orders.ClosedTrades () == 0 && orders.WinningTrades () == 0 );
+    orders.SnapshotPnl ( now );
+    CHECK ( orders.NumPnlPoints () == 1 );
+}
+
+static void TestV1Fixture ()
+{
+    // A genuine hand-written v1 payload, not a v2 save with a changed version.
+    const char *path = "ri_trading_v1_fixture.tmp";
+    FILE *f = fopen ( path, "wb" );
+    CHECK ( f != NULL ); if ( !f ) return;
+    RiWriteInt ( f, 8 ); RiWriteInt ( f, 1 ); RiWriteI64 ( f, 10 ); RiWriteI64 ( f, 1000 );
+    RiWriteI64 ( f, 500 ); RiWriteI64 ( f, 200 ); RiWriteI64 ( f, 60 );
+    RiWriteInt ( f, 1 ); RiWriteInt ( f, 7 ); RiWriteStr ( f, "Legacy Corp" ); RiWriteInt ( f, RI_TRADE_PUT );
+    double d = 100.0; fwrite ( &d, sizeof ( d ), 1, f );
+    RiWriteInt ( f, 4 ); RiWriteI64 ( f, 20 ); RiWriteI64 ( f, 188 ); RiWriteInt ( f, 25 );
+    d = 400.0; fwrite ( &d, sizeof ( d ), 1, f );
+    d = 1.0; fwrite ( &d, sizeof ( d ), 1, f );
+    RiWriteInt ( f, 0 ); // lots
+    RiWriteInt ( f, 1 ); RiWriteStr ( f, "Legacy Corp" ); RiWriteInt ( f, RI_TRADE_PUT ); RiWriteInt ( f, 500 );
+    d = 0.7; fwrite ( &d, sizeof ( d ), 1, f ); RiWriteI64 ( f, 70 );
+    RiWriteInt ( f, 0 ); // shocks
+    fclose ( f );
+    RiTrading legacy;
+    f = fopen ( path, "rb" );
+    CHECK ( f && legacy.Load ( f, 1 ) );
+    if ( f ) { CHECK ( fgetc ( f ) == EOF ); fclose ( f ); }
+    CHECK ( legacy.NumOptions () == 1 && legacy.NumCases () == 1 && legacy.RealisedProfit () == 500 );
+    CHECK ( legacy.GetOption ( 0 )->id == 7 && legacy.GetCase ( 0 )->subject == "PLAYER" );
+    CHECK ( legacy.NumShorts () == 0 && legacy.NumOrders () == 0 && legacy.NumWatched () == 0 );
+    remove ( path );
+}
+
+static void TamperStats ()
+{
+    printf ( "tamper pacing, 4000 independent insider plays per scenario (rule-level deterministic seeds)\n" );
+    const char *names [] = { "none", "all", "profit", "fabricate" };
+    for ( int mode = 0; mode < 4; ++mode ) {
+        int detected = 0, actions = 0, heat = 0;
+        int64_t net = 0;
+        for ( int n = 0; n < 4000; ++n ) {
+            RiMarket m; Populate ( m, 12, (uint64_t) n * 7919 + 17 );
+            RiTrading t;
+            const RiMktCompany *c = m.GetCompany ( n % 12 );
+            int cost = 0, id = 0;
+            int64_t now = m.LastHour ();
+            t.BuyOption ( *c, RI_TRADE_PUT, t.StrikeFor ( *c, 2 ), 3, (int) ( 20000 / c->price ), now, 1000000, 0, &cost, &id );
+            t.OnPlayerShock ( c->name.c_str (), std::vector<std::string> (), now + 1 );
+            m.Find ( c->name.c_str () )->price *= 0.65;
+            RiSettlement s; t.CloseOption ( id, m, now + 2, &s );
+            int64_t cash = s.profit;
+            if ( mode == 3 ) {
+                RiTamperResult r;
+                t.FabricateCase ( "Rival", m.GetCompany ( ( n + 1 ) % 12 )->name.c_str (), 12000, n % 3 == 0, now + 3, 0, m, 1.0, r );
+                ++actions; cash -= t.tuning.fabricationCost; if ( r.detected ) { ++detected; heat += 12; }
+            }
+            else if ( mode != 0 && t.NumCases () ) {
+                RiTamperResult r;
+                int action = mode == 1 ? RI_TAMPER_DELETE : RI_TAMPER_PROFIT;
+                t.TamperCase ( t.GetCase ( 0 )->id, action, 0, now + 3, 0, m, 1.0, r );
+                ++actions; cash -= mode == 1 ? t.tuning.tamperDeleteCost : t.tuning.tamperEditCost;
+                if ( r.detected || r.noticedMissing ) { ++detected; heat += r.noticedMissing ? 18 : 12; }
+            }
+            std::vector<RiRegVerdict> v; t.Review ( m, now + 1000, 1.0, v );
+            for ( size_t i = 0; i < v.size (); ++i ) if ( !v [i].file.npc && v [i].flagged ) { cash -= v [i].fine; heat += v [i].fedHeat; }
+            net += cash;
+        }
+        printf ( "  %-9s detection %5.1f%%, net/play %7lldc, heat/play %5.2f, actions %d\n",
+                 names [mode], actions ? detected * 100.0 / actions : 0.0, net / 4000, heat / 4000.0, actions );
+    }
 }
 
 // What blind buying returns: every company, every strike, held to expiry.
@@ -447,12 +619,18 @@ int main ( int argc, char **argv )
         Stats ( argc > 2 ? atof ( argv [2] ) : 0.0 );
         return 0;
     }
+    if ( argc > 1 && strcmp ( argv [1], "tamper-stats" ) == 0 ) {
+        TamperStats ();
+        return 0;
+    }
 
     TestPricing ();
     TestOrders ();
     TestRegulator ();
     TestOdds ();
     TestSave ();
+    TestTrading2 ();
+    TestV1Fixture ();
 
     if ( g_failures ) { printf ( "%d trading check(s) failed\n", g_failures ); return 1; }
     printf ( "ri_trading_tests: all trading checks passed\n" );

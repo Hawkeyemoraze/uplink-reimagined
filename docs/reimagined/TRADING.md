@@ -1,5 +1,8 @@
 # Trading: shares, calls, puts and the regulator
 
+Trading 2 adds the hackable FCC caseload, shorts, alerts, market impact, standing orders and
+UPLX options; see [TRADING2.md](TRADING2.md). Its broker fee supersedes the no-fee note below.
+
 Owner request (2026-12-05): let the player trade on the living market (`MARKET.md`): buy and sell
 shares, buy call and put options, bet against a company and then crash it with a hack. Ordinary
 trading profit is clean money. Profit the regulator ties to the player's own hacks becomes dirty
