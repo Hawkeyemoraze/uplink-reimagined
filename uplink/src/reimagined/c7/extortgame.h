@@ -57,6 +57,24 @@ bool  RiExtWipe ( const char *ip );
 int   RiExtCountActive ();
 std::string RiExtSummary ();                        // one line for the tool bar, "" when no case is open
 
+// ---- the Ransom Desk (stage 4 and 5) ---------------------------------------------------------
+// Cases are RiExtGet ().cases, by index. Closed cases stay listed while their stolen files are
+// still in the gateway's memory.
+
+#define RI_LEAK_PUBLISH     0       // free: market shock, bad press, heat
+#define RI_LEAK_RIVAL       1       // sold to the company's strongest rival (dirty money)
+#define RI_LEAK_EXCHANGE    2       // sold on the Exchange (its screen does this through the goods provider)
+
+int   RiExtHeld ( const RiExtCase &c );                         // stolen files of the case still in memory
+bool  RiExtDeskCanMove ( size_t index, int move );              // RI_MOVE_*
+bool  RiExtDeskCanLeak ( size_t index );                        // case closed, data held, not yet leaked or sold
+int   RiExtDeskHoursToAnswer ( const RiExtCase &c );
+std::string RiExtDeskTitle ( size_t index );                    // "2/3  Company"
+std::string RiExtDeskText  ( size_t index );                    // five lines for the window
+// Both return a line for the window; ok tells whether it happened.
+std::string RiExtDeskMove ( size_t index, int move, bool *ok = NULL );
+std::string RiExtDeskLeak ( size_t index, int outlet, bool *ok = NULL );
+
 // Recon knowledge (bit 0 backups, 1 insurance, 2 retainer) and the truth, for the smoke test and the desk.
 int   RiExtKnown ( const char *company );
 int   RiExtTruthBackups ( const char *company );

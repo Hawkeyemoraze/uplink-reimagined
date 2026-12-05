@@ -35,6 +35,7 @@
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/c8rules.h"
+#include "reimagined/c8/exchange.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
 #include "reimagined/c7/extortion.h"
@@ -497,6 +498,7 @@ static void TracedCheck ( const RiExtCase &c, Computer *comp )
 // Applies the outcome of a case that just stopped being active.
 static void Settle ( RiExtCase &c )
 {
+    bool again = c.settled || c.threatened;     // second close, after a leak threat reopened the case
     c.settled = true;
     Computer *comp = RiC7ComputerAt ( c.ip.c_str () );
     if ( comp ) comp->SetIsRunning ( true );
@@ -518,8 +520,10 @@ static void Settle ( RiExtCase &c )
         RiMarketGet ().ApplyShock ( company, RI_SHOCK_BAD_NEWS, 0.2, true, false );
     }
     else {
-        RiC7CorpHeat ( company, RiC7Tune ().ransomHeatFailed, "ransomware failed" );
-        RiStatAdd ( "c7.ransom_restored" );
+        if ( !again ) {
+            RiC7CorpHeat ( company, RiC7Tune ().ransomHeatFailed, "ransomware failed" );
+            RiStatAdd ( "c7.ransom_restored" );
+        }
         const char *why;
         switch ( c.state ) {
             case RI_EXT_RESTORED: why = UT ( "reimagined.c7x.end_restored", "restored its systems from backups and stopped answering" ); break;
@@ -537,9 +541,266 @@ static void Settle ( RiExtCase &c )
         UtFormat ( story, sizeof ( story ), UT ( "reimagined.c7.news_restored_body", "{1} says its systems are back online after an attack that locked one of its computers. It refused the attackers' demands." ), company );
     }
     Mail ( subject, body );
-    RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, company, headline, story );
-    TracedCheck ( c, comp );
+    if ( !again || c.state == RI_EXT_PAID ) RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, company, headline, story );
+    if ( !again ) TracedCheck ( c, comp );
 }
+
+// The company's answer after a negotiation round, in its own voice.
+static void RoundMail ( const RiExtCase &c, int offerBefore )
+{
+    const char *company = c.company.c_str ();
+    char subject [128], part [400], from [128];
+    std::string body;
+    UtFormat ( from, sizeof ( from ), UT ( "reimagined.c7x.voice_from", "{1} crisis desk" ), company );
+    UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.offer_subject", "{1} answers: {2} credits" ), company, UtArg ( c.offer ) );
+    const char *voice;
+    if ( c.rounds == 1 )
+        voice = UT ( "reimagined.c7x.voice_first", "We have read your message. We do not accept your figure. Our board has authorised {1} credits and no more for the return of our systems." );
+    else if ( c.offer < offerBefore )
+        voice = UT ( "reimagined.c7x.voice_falling", "Our engineers are making progress without you. Every hour you wait, your key is worth less to us. Our offer is now {1} credits." );
+    else if ( c.offer == offerBefore )
+        voice = UT ( "reimagined.c7x.voice_flat", "Our position has not changed. {1} credits. We suggest you take it." );
+    else if ( c.threatened )
+        voice = UT ( "reimagined.c7x.voice_threat", "Do not publish those files. We can go to {1} credits if this ends today." );
+    else if ( c.proofSent )
+        voice = UT ( "reimagined.c7x.voice_proof", "We have verified the sample you sent. Our lawyers are involved now. We can go to {1} credits." );
+    else
+        voice = UT ( "reimagined.c7x.voice_rising", "This is costing us more than we would like. We can raise our offer to {1} credits." );
+    UtFormat ( part, sizeof ( part ), voice, UtArg ( c.offer ) );
+    body += part;
+    UtFormat ( part, sizeof ( part ), UT ( "reimagined.c7x.offer_tail", "\n\n(Your demand stands at {1} credits. They answer again in {2} hours; the case closes in {3}. Open the Ransom Desk from the Ransomware tool to respond.)" ),
+               UtArg ( c.demand ), UtArg ( RiExtTune ().roundHours ), UtArg ( c.deadline - c.hours ) );
+    body += part;
+    RiC7Mail ( from, subject, body.c_str () );
+}
+
+static void DealMail ( const RiExtCase &c )
+{
+    char subject [128], body [512];
+    UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.deal_subject", "Deal with {1}: {2} credits" ), c.company.c_str (), UtArg ( c.paid ) );
+    UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.deal_body", "{1} has agreed to pay {2} credits. The money should arrive in about {3} hours." ),
+               c.company.c_str (), UtArg ( c.paid ), UtArg ( c.payHour - c.hours ) );
+    Mail ( subject, body );
+}
+
+// ---- the Ransom Desk ------------------------------------------------------------------------
+
+int RiExtHeld ( const RiExtCase &c )
+{
+    DataBank &mem = ThePlayer ()->gateway.databank;
+    int n = 0;
+    for ( size_t i = 0; i < c.takenFiles.size (); ++i )
+        if ( mem.GetData ( (char *) c.takenFiles [i].c_str () ) ) ++n;
+    return n;
+}
+
+static void DropFiles ( const RiExtCase &c )
+{
+    DataBank &mem = ThePlayer ()->gateway.databank;
+    for ( size_t i = 0; i < c.takenFiles.size (); ++i )
+        for ( int d = mem.GetDataSize () - 1; d >= 0; --d ) {
+            Data *data = mem.GetDataFile ( d );
+            if ( data && c.takenFiles [i] == data->title ) mem.RemoveDataFile ( d );
+        }
+}
+
+static RiExtCase *DeskCase ( size_t index )
+{
+    std::vector<RiExtCase> &cases = RiExtGet ().cases;
+    return index < cases.size () ? &cases [index] : NULL;
+}
+
+bool RiExtDeskCanMove ( size_t index, int move )
+{
+    RiExtCase *c = DeskCase ( index );
+    if ( !c ) return false;
+    if ( move == RI_MOVE_THREATEN && RiExtHeld ( *c ) == 0 ) return false;
+    if ( move == RI_MOVE_PROOF && RiExtHeld ( *c ) == 0 ) return false;
+    RiExtCase trial = *c;
+    return RiExtMove ( trial, move ) == RI_MOVE_OK;
+}
+
+bool RiExtDeskCanLeak ( size_t index )
+{
+    RiExtCase *c = DeskCase ( index );
+    return c && !RiExtActive ( *c ) && RiExtCanLeak ( *c ) && RiExtHeld ( *c ) > 0;
+}
+
+int RiExtDeskHoursToAnswer ( const RiExtCase &c )
+{
+    int every = RiExtTune ().roundHours < 1 ? 1 : RiExtTune ().roundHours;
+    return every - c.hours % every;
+}
+
+std::string RiExtDeskTitle ( size_t index )
+{
+    RiExtCase *c = DeskCase ( index );
+    char text [160];
+    if ( !c ) return UT ( "reimagined.c7x.desk_empty", "Ransom Desk: no cases" );
+    UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_title", "Ransom Desk {1}/{2}: {3}" ),
+               UtArg ( (int) index + 1 ), UtArg ( (int) RiExtGet ().cases.size () ), c->company.c_str () );
+    return text;
+}
+
+std::string RiExtDeskText ( size_t index )
+{
+    RiExtCase *c = DeskCase ( index );
+    if ( !c ) return UT ( "reimagined.c7x.desk_none", "Lock a system with the Ransomware tool to open a case." );
+    char line [200];
+    std::string text;
+    switch ( c->state ) {
+        case RI_EXT_OPEN:
+            UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_open", "Talking. Answer in {1}h, case closes in {2}h" ),
+                       UtArg ( RiExtDeskHoursToAnswer ( *c ) ), UtArg ( c->deadline - c->hours ) );
+            break;
+        case RI_EXT_PAID:
+            if ( c->payLanded ) UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_paid", "Paid {1}c. Case closed" ), UtArg ( c->paid ) );
+            else UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_paying", "Deal at {1}c, money arrives in {2}h" ), UtArg ( c->paid ), UtArg ( c->payHour - c->hours ) );
+            break;
+        case RI_EXT_RESTORED: UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_restored", "They restored from backups. No deal" ) ); break;
+        case RI_EXT_REFUSED:  UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_refused", "They refuse to deal" ) ); break;
+        case RI_EXT_WALKED:   UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_walked", "You walked away" ) ); break;
+        default:              UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_expired", "Deadline passed. No deal" ) ); break;
+    }
+    text += line; text += "\n";
+    UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_money", "Your demand {1}c   Their offer {2}c" ), UtArg ( c->demand ), UtArg ( c->offer ) );
+    text += line; text += "\n";
+    int known = RiExtKnown ( c->company.c_str () );
+    UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_restore", "Restore {1}%   Backups: {2}{3}" ), UtArg ( (int) c->progress ),
+               BackupWord ( ( known & 1 ) ? c->backups : -1 ), c->wipedBackups ? UT ( "reimagined.c7x.desk_wiped", " (wiped)" ) : "" );
+    text += line; text += "\n";
+    UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_data", "Files held {1}/{2}   Leverage {3}%   Credibility {4}" ),
+               UtArg ( RiExtHeld ( *c ) ), UtArg ( (int) c->takenFiles.size () ), UtArg ( (int) ( c->leverage * 100.0f + 0.5f ) ), UtArg ( RiExtCredibility () ) );
+    text += line; text += "\n";
+    if ( RiExtDeskCanLeak ( index ) )
+        UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_sale", "Data sells for {1}c to a rival, {2}c on the Exchange" ),
+                   UtArg ( RiExtSalePrice ( *c, true ) ), UtArg ( RiExtSalePrice ( *c, false ) ) );
+    else if ( c->leaked ) UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_leaked", "Their files are public" ) );
+    else if ( c->sold )   UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_sold", "Their files are sold" ) );
+    else if ( c->irArrived ) UtFormat ( line, sizeof ( line ), UT ( "reimagined.c7x.desk_ir", "A response team is on site" ) );
+    else line [0] = '\0';
+    text += line;
+    return text;
+}
+
+std::string RiExtDeskMove ( size_t index, int move, bool *ok )
+{
+    if ( ok ) *ok = false;
+    RiExtCase *c = DeskCase ( index );
+    if ( !c || !RiExtDeskCanMove ( index, move ) ) return UT ( "reimagined.c7x.desk_cannot", "Not possible right now" );
+    bool wasOpen = c->state == RI_EXT_OPEN;
+    RiExtMove ( *c, move );
+    if ( ok ) *ok = true;
+    char text [200];
+    if ( wasOpen && c->state == RI_EXT_PAID ) {
+        DealMail ( *c );
+        UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_deal", "Deal: {1}c" ), UtArg ( c->paid ) );
+        return text;
+    }
+    switch ( move ) {
+        case RI_MOVE_LOWER:
+        case RI_MOVE_RAISE:  UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_demand", "Demand is now {1}c" ), UtArg ( c->demand ) ); break;
+        case RI_MOVE_PROOF:  UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_proof", "Sample of their files sent" ) ); RiStatAdd ( "c7x.proofs_sent" ); break;
+        case RI_MOVE_EXTEND: UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_extend", "Deadline extended by 24 hours" ) ); break;
+        case RI_MOVE_WALK:   UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_walk", "You walked away" ) ); Settle ( *c ); break;
+        case RI_MOVE_THREATEN:
+            UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_threat", "Threat sent. They have {1} hours" ), UtArg ( c->deadline - c->hours ) );
+            RiC7CorpHeat ( c->company.c_str (), RiExtTune ().heatExfil, "leak threat" );
+            RiStatAdd ( "c7x.threats" );
+            break;
+        default:             UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_hold", "Holding" ) ); break;
+    }
+    return text;
+}
+
+// Marks the data of a closed case as gone, with the heat and the broken word that go with it.
+static void LeakCommon ( RiExtCase &c, int corpHeat, const char *why )
+{
+    RiC7CorpHeat ( c.company.c_str (), corpHeat, why );
+    if ( c.state == RI_EXT_PAID ) {
+        RiExtCredOnBetray ();                   // they paid for silence
+        RiStatAdd ( "c7x.betrayals" );
+    }
+    DropFiles ( c );
+}
+
+std::string RiExtDeskLeak ( size_t index, int outlet, bool *ok )
+{
+    if ( ok ) *ok = false;
+    RiExtCase *c = DeskCase ( index );
+    if ( !c || !RiExtDeskCanLeak ( index ) ) return UT ( "reimagined.c7x.desk_cannot", "Not possible right now" );
+    const RiExtTuning &t = RiExtTune ();
+    const char *company = c->company.c_str ();
+    char text [200];
+    if ( outlet == RI_LEAK_PUBLISH ) {
+        float shock = RiExtLeakShock ( *c );
+        bool paid = c->state == RI_EXT_PAID;
+        LeakCommon ( *c, t.heatLeakCorp, "data leaked" );
+        c->leaked = true;
+        RiHeatAdd ( "feds", t.heatLeakFeds, "data leaked" );
+        RiMarketGet ().ApplyShock ( company, RI_SHOCK_DATA_STOLEN, shock, true, false );
+        char headline [128], story [512];
+        UtFormat ( headline, sizeof ( headline ), UT ( "reimagined.c7x.news_leak_head", "{1} files dumped online" ), company );
+        UtFormat ( story, sizeof ( story ), paid
+                   ? UT ( "reimagined.c7x.news_leak_paid", "Internal files stolen from {1} have been published, days after the company paid its attackers to keep them private. Other victims will take note." )
+                   : UT ( "reimagined.c7x.news_leak_body", "Internal files stolen from {1} in a recent attack have been published after the company refused to pay. Customers and regulators are asking questions." ), company );
+        RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, company, headline, story );
+        RiStatAdd ( "c7x.leaks_published" );
+        UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_publish", "{1}'s files are public" ), company );
+    }
+    else if ( outlet == RI_LEAK_RIVAL ) {
+        int price = RiExtSalePrice ( *c, true );
+        const RiMktCompany *mc = RiMarketGet ().Find ( company );
+        std::string rival = mc ? mc->rivals [0] : "";
+        if ( price <= 0 || rival.empty () ) return UT ( "reimagined.c7x.desk_no_rival", "No rival wants these files" );
+        LeakCommon ( *c, t.heatSaleRival, "data sold to a rival" );
+        c->sold = true;
+        char reason [128];
+        UtFormat ( reason, sizeof ( reason ), UT ( "reimagined.c7x.rival_reason", "{1}: market research" ), rival.c_str () );
+        RiC7Pay ( price, reason, "stolen data" );
+        RiMarketGet ().ApplyShock ( company, RI_SHOCK_DATA_STOLEN, 0.3, true, false, rival.c_str () );
+        RiStatAdd ( "c7x.data_sold" );
+        RiStatAdd ( "c7x.data_credits", price );
+        UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_rival", "{1} paid {2}c for the files" ), rival.c_str (), UtArg ( price ) );
+    }
+    else return UT ( "reimagined.c7x.desk_use_exchange", "Sell these on the Exchange" );
+    if ( ok ) *ok = true;
+    return text;
+}
+
+// The Exchange outlet: stolen data of closed cases shows up among the goods the player can sell.
+static void ExchangeList ( std::vector<RiExchangeGood> &out )
+{
+    if ( !g.enabled ) return;
+    const std::vector<RiExtCase> &cases = RiExtGet ().cases;
+    for ( size_t i = 0; i < cases.size (); ++i ) {
+        if ( !RiExtDeskCanLeak ( i ) ) continue;
+        int price = RiExtSalePrice ( cases [i], false );
+        if ( price <= 0 ) continue;
+        RiExchangeGood good;
+        char label [160];
+        UtFormat ( label, sizeof ( label ), UT ( "reimagined.c7x.exchange_label", "Stolen data: {1} ({2} files)" ), cases [i].company.c_str (), UtArg ( RiExtHeld ( cases [i] ) ) );
+        good.id = cases [i].ip;
+        good.label = label;
+        good.price = price;
+        out.push_back ( good );
+    }
+}
+
+static bool ExchangeSell ( const std::string &id, int )
+{
+    std::vector<RiExtCase> &cases = RiExtGet ().cases;
+    for ( size_t i = 0; i < cases.size (); ++i ) {
+        if ( cases [i].ip != id || !RiExtDeskCanLeak ( i ) ) continue;
+        LeakCommon ( cases [i], RiExtTune ().heatSaleExchange, "data sold" );
+        cases [i].sold = true;
+        RiStatAdd ( "c7x.data_sold" );
+        return true;
+    }
+    return false;
+}
+
+RI_REGISTER_EXCHANGE_GOODS ( "C7.data", ExchangeList, ExchangeSell );
 
 static void ExtortHour ()
 {
@@ -547,10 +808,11 @@ static void ExtortHour ()
     std::vector<RiExtCase> &cases = RiExtGet ().cases;
     for ( size_t i = 0; i < cases.size (); ++i ) {
         RiExtCase &c = cases [i];
-        if ( c.settled ) continue;
+        if ( c.settled && !RiExtActive ( c ) ) continue;
         bool wasOpen = c.state == RI_EXT_OPEN, hadIr = c.irArrived;
         int rounds = c.rounds;
         float before = c.progress;
+        int offerBefore = c.offer;
         RiExtHour ( c );
         const char *company = c.company.c_str ();
         char subject [128], body [512];
@@ -568,23 +830,14 @@ static void ExtortHour ()
             UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.restored_body", "{1} has restored its system from backups. The lock no longer worries them, but the files you took still do: they are still talking." ), company );
             Mail ( subject, body );
         }
-        if ( wasOpen && c.state == RI_EXT_OPEN && c.rounds == 1 && rounds == 0 ) {
-            UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.offer_subject", "{1} answers: {2} credits" ), company, UtArg ( c.offer ) );
-            UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.offer_body", "{1} offers {2} credits against your demand of {3}. They will answer again every {4} hours until the deadline in {5} hours." ),
-                       company, UtArg ( c.offer ), UtArg ( c.demand ), UtArg ( RiExtTune ().roundHours ), UtArg ( c.deadline - c.hours ) );
-            Mail ( subject, body );
-        }
-        if ( wasOpen && c.state == RI_EXT_PAID ) {
-            UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.deal_subject", "Deal with {1}: {2} credits" ), company, UtArg ( c.paid ) );
-            UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.deal_body", "{1} has agreed to pay {2} credits. The money should arrive in about {3} hours." ),
-                       company, UtArg ( c.paid ), UtArg ( c.payHour - c.hours ) );
-            Mail ( subject, body );
-        }
+        if ( wasOpen && c.state == RI_EXT_OPEN && c.rounds > rounds ) RoundMail ( c, offerBefore );
+        if ( wasOpen && c.state == RI_EXT_PAID ) DealMail ( c );
         if ( !RiExtActive ( c ) ) Settle ( c );
     }
     // closed cases stay only while their data can still be leaked or sold
     for ( int i = (int) cases.size () - 1; i >= 0; --i )
-        if ( cases [i].settled && !RiExtCanLeak ( cases [i] ) ) cases.erase ( cases.begin () + i );
+        if ( cases [i].settled && !RiExtActive ( cases [i] ) && ( !RiExtCanLeak ( cases [i] ) || RiExtHeld ( cases [i] ) == 0 ) )
+            cases.erase ( cases.begin () + i );
 }
 
 RI_C7_HOURLY ( ExtortHour );

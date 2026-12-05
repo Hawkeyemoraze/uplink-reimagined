@@ -4,6 +4,8 @@
 // Each tool is one status bar under the top toolbar, in the rows below the C1 tools.
 // Ransomware: click once to arm against the connected system, click again to lock it.
 // Once a result is shown, a click closes the tool.
+// On profiles with the extortion flow, a click while not on a target opens the Ransom Desk:
+// a window listing the cases, with the negotiation moves and the leak outlets.
 
 #ifdef WIN32
 #include <windows.h>
@@ -14,8 +16,12 @@
 #include <time.h>
 
 #include <string>
+#include <vector>
+
+#include <GL/gl.h>
 
 #include "eclipse.h"
+#include "gucci.h"
 #include "vanbakel.h"
 
 #include "app/app.h"
@@ -51,6 +57,198 @@ class Ransomware : public C7Bar
 
     std::string Line ( const char *text ) { return C7Bar::Line ( UT ( "reimagined.c7.ransom_label", "Ransomware" ), text ); }
 
+    // ---- the Ransom Desk ----
+    enum { DESK_X = 250, DESK_Y = 290, DESK_W = 300 };
+    size_t      deskCase;
+    std::string deskMessage, deskArmed;
+    time_t      deskMessageAt, deskArmedAt, deskRefreshed;
+
+    struct DeskAction { const char *what; const char *key; const char *english; const char *tipKey; const char *tip; int move; int leak; bool confirm; };
+    static const DeskAction *Actions ( int *count )
+    {
+        static const DeskAction actions [] = {
+            { "lower",   "reimagined.c7x.btn_lower",   "Lower",    "reimagined.c7x.tip_lower",   "Drop your demand. They move towards you faster next round",                   RI_MOVE_LOWER,    -1, false },
+            { "raise",   "reimagined.c7x.btn_raise",   "Raise",    "reimagined.c7x.tip_raise",   "Raise your demand. Needs stolen files, and they may walk away",               RI_MOVE_RAISE,    -1, false },
+            { "proof",   "reimagined.c7x.btn_proof",   "Proof",    "reimagined.c7x.tip_proof",   "Send a sample of the stolen files. They take the leak more seriously",       RI_MOVE_PROOF,    -1, false },
+            { "accept",  "reimagined.c7x.btn_accept",  "Accept",   "reimagined.c7x.tip_accept",  "Take their current offer",                                                    RI_MOVE_ACCEPT,   -1, true  },
+            { "extend",  "reimagined.c7x.btn_extend",  "Extend",   "reimagined.c7x.tip_extend",  "Give them 24 more hours, once",                                               RI_MOVE_EXTEND,   -1, false },
+            { "walk",    "reimagined.c7x.btn_walk",    "Walk away", "reimagined.c7x.tip_walk",   "End the talks with no deal. You keep any files you took",                     RI_MOVE_WALK,     -1, true  },
+            { "threat",  "reimagined.c7x.btn_threat",  "Threaten", "reimagined.c7x.tip_threat",  "After no deal: threaten to publish their files. One last round of talks",     RI_MOVE_THREATEN, -1, false },
+            { "publish", "reimagined.c7x.btn_publish", "Publish",  "reimagined.c7x.tip_publish", "Dump their files in public. Pays nothing, hurts their share price",          -1, RI_LEAK_PUBLISH, true },
+            { "rival",   "reimagined.c7x.btn_rival",   "Sell to rival", "reimagined.c7x.tip_rival", "Sell their files to their strongest rival for dirty money",              -1, RI_LEAK_RIVAL,   true },
+        };
+        *count = (int) ( sizeof ( actions ) / sizeof ( actions [0] ) );
+        return actions;
+    }
+
+    void DeskName ( char *out, size_t size, const char *what ) { UplinkSnprintf ( out, size, "ri_c7_desk_%s %d", what, SvbLookupPID ( this ) ); }
+
+    static Ransomware *DeskOwner ( Button *button, char *what, size_t size )
+    {
+        int pid = -1;
+        char w [32];
+        if ( sscanf ( button->name, "ri_c7_desk_%31s %d", w, &pid ) != 2 ) return NULL;
+        if ( what ) UplinkSnprintf ( what, size, "%s", w );
+        return static_cast<Ransomware *> ( (UplinkTask *) SvbGetTask ( pid ) );
+    }
+
+    static void DeskPanelDraw ( Button *button, bool, bool )
+    {
+        glBegin ( GL_QUADS );
+            glColor4f ( 0.18f, 0.05f, 0.05f, ALPHA );   glVertex2i ( button->x, button->y );
+            glColor4f ( 0.28f, 0.08f, 0.06f, ALPHA );   glVertex2i ( button->x + button->width, button->y );
+            glColor4f ( 0.18f, 0.05f, 0.05f, ALPHA );   glVertex2i ( button->x + button->width, button->y + button->height );
+            glColor4f ( 0.28f, 0.08f, 0.06f, ALPHA );   glVertex2i ( button->x, button->y + button->height );
+        glEnd ();
+        glColor4f ( 0.9f, 0.4f, 0.3f, 1.0f );
+        border_draw ( button );
+        glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
+        int y = button->y + 10;
+        const char *line = button->caption;
+        while ( line && *line ) {
+            const char *end = strchr ( line, '\n' );
+            std::string one = end ? std::string ( line, end - line ) : std::string ( line );
+            GciDrawText ( button->x + 5, y, (char *) one.c_str (), HELVETICA_10 );
+            y += 11;
+            line = end ? end + 1 : NULL;
+        }
+    }
+
+    bool DeskCan ( const char *what )
+    {
+        int count;
+        const DeskAction *actions = Actions ( &count );
+        for ( int i = 0; i < count; ++i )
+            if ( strcmp ( what, actions [i].what ) == 0 )
+                return actions [i].move >= 0 ? RiExtDeskCanMove ( deskCase, actions [i].move ) : RiExtDeskCanLeak ( deskCase );
+        return true;                // prev, next, close
+    }
+
+    // A desk button: dim while its move is not possible.
+    static void DeskButtonDraw ( Button *button, bool highlighted, bool clicked )
+    {
+        char what [32];
+        Ransomware *r = DeskOwner ( button, what, sizeof ( what ) );
+        bool can = r && r->DeskCan ( what );
+        float lit = !can ? 0.5f : ( highlighted || clicked ) ? 1.6f : 1.0f;
+        glBegin ( GL_QUADS );
+            glColor4f ( 0.22f * lit, 0.07f * lit, 0.06f * lit, ALPHA );
+            glVertex2i ( button->x, button->y );
+            glVertex2i ( button->x + button->width, button->y );
+            glVertex2i ( button->x + button->width, button->y + button->height );
+            glVertex2i ( button->x, button->y + button->height );
+        glEnd ();
+        glColor4f ( 0.9f, 0.4f, 0.3f, can ? 1.0f : 0.4f );
+        border_draw ( button );
+        glColor4f ( 1.0f, 1.0f, 1.0f, can ? 1.0f : 0.45f );
+        GciDrawText ( button->x + ( button->width > 20 ? 5 : 3 ), button->y + 10, button->caption, HELVETICA_10 );
+    }
+
+    bool DeskOpen ()
+    {
+        char name [48];
+        DeskName ( name, sizeof ( name ), "body" );
+        return EclGetButton ( name ) != NULL;
+    }
+
+    void DeskRefresh ()
+    {
+        if ( !DeskOpen () ) return;
+        size_t n = RiExtGet ().cases.size ();
+        if ( deskCase >= n ) deskCase = n ? n - 1 : 0;
+        std::string body = RiExtDeskText ( deskCase );
+        if ( !deskMessage.empty () && time ( NULL ) <= deskMessageAt + 6 ) body += "\n> " + deskMessage;
+        char name [48];
+        DeskName ( name, sizeof ( name ), "title" );
+        Button *b = EclGetButton ( name );
+        std::string title = RiExtDeskTitle ( deskCase );
+        if ( b && title != b->caption ) b->SetCaption ( (char *) title.c_str () );
+        DeskName ( name, sizeof ( name ), "body" );
+        b = EclGetButton ( name );
+        if ( b && body != b->caption ) b->SetCaption ( (char *) body.c_str () );
+    }
+
+    void DeskSay ( const std::string &text ) { deskMessage = text; deskMessageAt = time ( NULL ); DeskRefresh (); }
+
+    void DeskDo ( const char *what )
+    {
+        if ( strcmp ( what, "close" ) == 0 ) { DeskClose (); return; }
+        size_t n = RiExtGet ().cases.size ();
+        if ( strcmp ( what, "prev" ) == 0 ) { if ( n ) deskCase = ( deskCase + n - 1 ) % n; deskMessage.clear (); DeskRefresh (); return; }
+        if ( strcmp ( what, "next" ) == 0 ) { if ( n ) deskCase = ( deskCase + 1 ) % n; deskMessage.clear (); DeskRefresh (); return; }
+        int count;
+        const DeskAction *actions = Actions ( &count );
+        for ( int i = 0; i < count; ++i ) {
+            const DeskAction &a = actions [i];
+            if ( strcmp ( what, a.what ) != 0 ) continue;
+            bool can = a.move >= 0 ? RiExtDeskCanMove ( deskCase, a.move ) : RiExtDeskCanLeak ( deskCase );
+            if ( can && a.confirm && !( deskArmed == a.what && time ( NULL ) <= deskArmedAt + 6 ) ) {
+                deskArmed = a.what;
+                deskArmedAt = time ( NULL );
+                char text [160];
+                UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_confirm", "Click {1} again to confirm" ), UT ( a.key, a.english ) );
+                DeskSay ( text );
+                return;
+            }
+            deskArmed.clear ();
+            DeskSay ( a.move >= 0 ? RiExtDeskMove ( deskCase, a.move ) : RiExtDeskLeak ( deskCase, a.leak ) );
+            return;
+        }
+    }
+
+    static void DeskClick ( Button *button )
+    {
+        char what [32];
+        Ransomware *r = DeskOwner ( button, what, sizeof ( what ) );
+        if ( r ) r->DeskDo ( what );
+    }
+
+    void DeskButton ( const char *what, int x, int y, int w, const char *caption, const char *tip )
+    {
+        char name [48];
+        DeskName ( name, sizeof ( name ), what );
+        EclRegisterButton ( x, y, w, 14, (char *) caption, (char *) tip, name );
+        EclRegisterButtonCallbacks ( name, DeskButtonDraw, DeskClick, button_click, button_highlight );
+    }
+
+    void DeskCreate ()
+    {
+        if ( DeskOpen () ) return;
+        char name [48];
+        DeskName ( name, sizeof ( name ), "title" );
+        EclRegisterButton ( DESK_X, DESK_Y, DESK_W - 42, 14, (char *) "", (char *) UT ( "reimagined.c7x.desk_tip", "Ransom Desk: your open and closed cases" ), name );
+        EclRegisterButtonCallbacks ( name, DeskPanelDraw, NULL, NULL, NULL );
+        DeskButton ( "prev",  DESK_X + DESK_W - 41, DESK_Y, 13, "<", UT ( "reimagined.c7x.desk_prev_tip", "Previous case" ) );
+        DeskButton ( "next",  DESK_X + DESK_W - 27, DESK_Y, 13, ">", UT ( "reimagined.c7x.desk_next_tip", "Next case" ) );
+        DeskButton ( "close", DESK_X + DESK_W - 13, DESK_Y, 13, "x", UT ( "reimagined.c7x.desk_close_tip", "Close the Ransom Desk" ) );
+        DeskName ( name, sizeof ( name ), "body" );
+        EclRegisterButton ( DESK_X, DESK_Y + 15, DESK_W, 72, (char *) "", (char *) UT ( "reimagined.c7x.desk_body_tip", "The case as it stands" ), name );
+        EclRegisterButtonCallbacks ( name, DeskPanelDraw, NULL, NULL, NULL );
+        int count;
+        const DeskAction *actions = Actions ( &count );
+        for ( int i = 0; i < count; ++i ) {
+            bool top = i < 5;
+            int w = top ? 58 : 73, col = top ? i : i - 5;
+            DeskButton ( actions [i].what, DESK_X + col * ( w + 2 ), DESK_Y + ( top ? 88 : 104 ), w, UT ( actions [i].key, actions [i].english ), UT ( actions [i].tipKey, actions [i].tip ) );
+        }
+        DeskRefresh ();
+    }
+
+    void DeskEach ( void (*fn) ( char * ) )
+    {
+        static const char *fixed [] = { "title", "prev", "next", "close", "body" };
+        char name [48];
+        for ( int i = 0; i < 5; ++i ) { DeskName ( name, sizeof ( name ), fixed [i] ); fn ( name ); }
+        int count;
+        const DeskAction *actions = Actions ( &count );
+        for ( int i = 0; i < count; ++i ) { DeskName ( name, sizeof ( name ), actions [i].what ); fn ( name ); }
+    }
+
+    static void DeskRemoveOne ( char *name ) { if ( EclGetButton ( name ) ) EclRemoveButton ( name ); }
+    static void DeskFrontOne  ( char *name ) { if ( EclGetButton ( name ) ) EclButtonBringToFront ( name ); }
+
+    void DeskClose () { DeskEach ( DeskRemoveOne ); }
+
     void Say ( const char *key, const char *english, const char *arg = NULL, int number = -1 )
     {
         char text [160];
@@ -82,8 +280,15 @@ class Ransomware : public C7Bar
                            UtArg ( file.filesTaken ), UtArg ( file.filesTotal ), UtArg ( file.low / 1000 ), UtArg ( ( file.high + 999 ) / 1000 ) );
                 SetStatus ( Line ( text ) );
             }
-            else if ( ( r == RI_C7_NOTCONNECTED || r == RI_C7_NOACCESS || r == RI_C7_EXISTS ) && !summary.empty () )
+            else if ( ( r == RI_C7_NOTCONNECTED || r == RI_C7_NOACCESS || r == RI_C7_EXISTS ) && !RiExtGet ().cases.empty () ) {
+                if ( summary.empty () ) {
+                    char text [160];
+                    UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.summary_closed", "{1} closed case(s) with data" ), UtArg ( (int) RiExtGet ().cases.size () ) );
+                    summary = text;
+                }
+                if ( !DeskOpen () ) summary += UT ( "reimagined.c7x.summary_desk", ", click: desk" );
                 SetStatus ( Line ( summary.c_str () ) );
+            }
             else
                 SetStatus ( Line ( ErrorText ( r ) ) );
             return;
@@ -116,7 +321,11 @@ class Ransomware : public C7Bar
         }
         RiExtCaseFile file;
         int r = RiExtCheckTarget ( version, &file );
-        if ( r != RI_C7_OK ) { SetStatus ( Line ( ErrorText ( r ) ) ); return; }
+        if ( r != RI_C7_OK ) {
+            if ( state == IDLE && !RiExtGet ().cases.empty () ) { if ( DeskOpen () ) DeskClose (); else DeskCreate (); }
+            else SetStatus ( Line ( ErrorText ( r ) ) );
+            return;
+        }
         if ( state == IDLE ) {
             state = ARMED;
             armedAt = time ( NULL );
@@ -177,7 +386,11 @@ class Ransomware : public C7Bar
     }
 
 public:
-    Ransomware () : C7Bar ( 3 ), state ( IDLE ), armedAt ( 0 ), ticksDone ( 0 ), ticksNeeded ( 0 ) { status = Line ( "" ); }
+    Ransomware () : C7Bar ( 3 ), state ( IDLE ), armedAt ( 0 ), ticksDone ( 0 ), ticksNeeded ( 0 ),
+                    deskCase ( 0 ), deskMessageAt ( 0 ), deskArmedAt ( 0 ), deskRefreshed ( 0 ) { status = Line ( "" ); }
+
+    void RemoveInterface () { C7Bar::RemoveInterface (); DeskClose (); }
+    void ShowInterface ()   { C7Bar::ShowInterface (); DeskEach ( DeskFrontOne ); }
 
     const char *Tooltip () { return UT ( "reimagined.c7.ransom_tip", "Locks the connected system and demands a ransom. Needs admin access" ); }
 
@@ -212,6 +425,7 @@ public:
         if ( state == ARMED && time ( NULL ) > armedAt + 6 ) state = IDLE;   // confirmation times out
         if ( state >= ENCRYPTING && state <= WIPING ) TickExtortion ( n );
         Refresh ();
+        if ( time ( NULL ) != deskRefreshed ) { deskRefreshed = time ( NULL ); DeskRefresh (); }
     }
 };
 

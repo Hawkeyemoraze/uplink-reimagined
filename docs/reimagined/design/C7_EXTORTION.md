@@ -160,7 +160,30 @@ Lock-only pay rates match today's tool (30 / 44 / 74 %) within a few points.
   comes from `RiExtEncryptSeconds` and the CPU. Disconnecting mid-run locks what was done so far.
   Backup wipe needs V2+ and backups that exist.
 - **Hourly.** `RI_C7_HOURLY` runs open cases (`RiExtHour`), mails the milestones and settles pay
-  through `RiC7Pay`. Until the Ransom Desk lands (step 3) a case plays itself with HOLD.
+  through `RiC7Pay`. A case nobody touches plays itself with HOLD.
 - **Save.** Extension block `C7.extort` v1: enabled, salt, visited and known companies, then the
   rules state from `RiExtSave`.
 - **Smoke.** Mode `ransom` (`extort_smoke.cpp`).
+
+## 11. Ransom Desk and leaks (build step 3)
+
+- **Opening it.** Click the Ransomware bar while not on a lockable target and at least one case
+  exists. The desk is part of the Ransomware task (`c7tools.cpp`), so closing the tool closes it.
+- **Window.** Title with case n/m and the company, `<` `>` to switch case, five status lines
+  (`RiExtDeskText`) and one message line. Buttons: Lower, Raise, Proof, Accept, Extend, Walk away,
+  Threaten, Publish, Sell to rival. A button is dim while its move is not possible. Accept,
+  Walk away, Publish and Sell to rival need a second click within six seconds.
+- **Moves** go through `RiExtDeskMove` and take effect at once; the company answers at its next
+  round. Proof and Threaten need the stolen files still in gateway memory.
+- **Mails.** Every round the company answers in its own voice ("{company} crisis desk"), with a
+  different line for a first offer, a rising, flat or falling offer, after proof and after a threat.
+- **Leaks** are possible once a case is closed and at least one stolen file is still in memory:
+  - *Publish* (desk): market shock `RiExtLeakShock`, news story, corp and feds heat.
+  - *Sell to rival* (desk): `RiExtSalePrice(rival)` as dirty money from the company's first market
+    rival, a smaller shock that benefits the rival, corp heat.
+  - *Exchange*: goods provider `C7.data` lists the data on the Exchange's sell list.
+  All three delete the files from memory. Doing any of them to a company that paid costs
+  credibility (`cred_betray`).
+- **Threat.** Reopens a closed, unpaid case once for `threat_hours`. The second close sends the
+  outcome mail but no second news story, fine or failure heat.
+- **Clean-up.** A closed case leaves the list when its data is leaked, sold or deleted from memory.
