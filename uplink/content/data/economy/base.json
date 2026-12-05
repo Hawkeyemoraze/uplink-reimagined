@@ -1,0 +1,77 @@
+// Batch 4 economy pacing: money sinks, the fixer, front companies.
+// Design and balance tables: docs/reimagined/ECONOMY.md. Chains are in chains.json.
+// Mods: "line_plans" and "uplinks" replace the whole list; "offers" merge by id.
+{
+    "format": 1,
+
+    "bills": { "due_days": 3, "network_share": 0.7, "flood_shield_max": 0.75 },
+
+    // Index 0 is the line every gateway rental includes (always free).
+    "line_plans": [
+        { "id": "standard", "name": "Standard line",      "weekly": 0,    "speed": 1.0, "flood_shield": 0.00, "latency": 1.00 },
+        { "id": "business", "name": "Business line",      "weekly": 600,  "speed": 1.3, "flood_shield": 0.15, "latency": 0.90 },
+        { "id": "fibre",    "name": "Fibre",              "weekly": 1800, "speed": 1.7, "flood_shield": 0.25, "latency": 0.75 },
+        { "id": "backbone", "name": "Dedicated backbone", "weekly": 5000, "speed": 2.2, "flood_shield": 0.35, "latency": 0.60 }
+    ],
+    // Index = number of redundant uplinks.
+    "uplinks": [
+        { "weekly": 0,    "flood_shield": 0.00, "reroute": 1.0 },
+        { "weekly": 900,  "flood_shield": 0.25, "reroute": 1.5 },
+        { "weekly": 2400, "flood_shield": 0.45, "reroute": 2.0 }
+    ],
+
+    "fixer": {
+        "name": "Corvin Hale", "contact": "econ.fixer",
+        "offer_every_hours": 48, "offer_life_hours": 48,
+        "quiet_fed_heat": 90,
+        "pay_cap": 1.5,
+        "cut_discount_per_job": 0.005, "cut_discount_max": 0.05,
+        "tiers": [
+            { "name": "errands",  "rating": 3, "pay": 1.45, "cut": 0.15 },
+            { "name": "jobs",     "rating": 6, "pay": 1.60, "cut": 0.15 },
+            { "name": "specials", "rating": 9, "pay": 1.75, "cut": 0.15 }
+        ],
+        "offers": [
+            { "id": "quiet_copy",  "entry": "stealfile",      "tier": 1, "weight": 10,
+              "pitch": "{employer} wants a file lifted. Nobody notices, nobody gets hurt." },
+            { "id": "finance",     "entry": "finddata",       "tier": 1, "weight": 5,
+              "pitch": "{employer} needs some numbers dug out of somebody else's records." },
+            { "id": "rush_wipe",   "entry": "destroyfile",    "tier": 1, "weight": 6, "hours": 24, "pay": 1.1,
+              "pitch": "{employer} wants files gone, and they want it done inside {hours} hours. They pay for the hurry." },
+            { "id": "records",     "entry": "changedata",     "tier": 1, "weight": 8, "tool": "Log_Deleter",
+              "pitch": "A record needs correcting for {employer}. Bring a {tool}; the client doesn't want your logs left behind." },
+            { "id": "machine",     "entry": "removecomputer", "tier": 2, "weight": 4, "hours": 72, "pay": 1.15,
+              "pitch": "{employer} wants a machine taken off the map. {hours} hours." },
+            { "id": "ledger",      "entry": "changeaccount",  "tier": 2, "weight": 6, "dirty": 1.0, "pay": 1.1,
+              "pitch": "Money needs to move for {employer}. It's dirty work and it pays dirty money. You know what to do with that." },
+            { "id": "vanish",      "entry": "removeuser",     "tier": 3, "weight": 5, "dirty": 0.5, "hours": 48,
+              "pitch": "{employer} wants somebody to stop existing, on paper. {hours} hours, half of it paid the quiet way." },
+            { "id": "frame",       "entry": "frameuser",      "tier": 3, "weight": 4, "dirty": 0.5, "tool": "Log_Deleter",
+              "pitch": "{employer} has somebody who needs to take a fall. Bring a {tool}. Half of it is paid the quiet way." }
+        ]
+    },
+
+    "fronts": {
+        "stake_min": 40000, "setup_fee": 5000,
+        "weekly_yield": 0.015,
+        "life": { "stable": 1.0, "expanding": 1.25, "defensive": 0.8, "ruthless": 0.9,
+                  "distressed": 0.0, "investigated": 0.4, "administration": 0.0, "defunct": 0.0 },
+        "trend_min": 0.6, "trend_max": 1.4,
+        "distress_upkeep": 0.004, "admin_upkeep": 0.006,
+        "lose_below": 0.5,
+        "launder_fee": 0.07, "launder_daily_cap": 20000, "launder_settle_hours": 24,
+        "investigated_heat": 6,
+        "regulator_risk": 1.5,
+        "max_fronts": 3,
+        "shell": {
+            "cost": 120000, "weekly": 1500, "launder_fee": 0.05, "launder_daily_cap": 40000,
+            "names": [ "Halvard Consulting", "Greyline Logistics", "Mercer & Pell Holdings", "Northgate Facilities", "Quillon Data Services" ]
+        }
+    },
+
+    "chains": { "cooldown_days": 10, "daily_chance": 0.15 },
+
+    // Reference players for the pacing smoke: weekly contract income and power bill of a mid-game
+    // agent (HARDWARE.md: a ZION at quarter load), and a late-game agent's weekly income.
+    "pacing": { "mid_weekly_income": 12000, "mid_weekly_power": 424, "rich_weekly_income": 50000 }
+}

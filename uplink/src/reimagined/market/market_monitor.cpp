@@ -28,6 +28,7 @@
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_monitor.h"
 #include "reimagined/market/trading_game.h"
+#include "reimagined/economy/econ_game.h"      // ReImagined (Batch 4): front companies
 
 #include "world/world.h"
 #include "world/player.h"
@@ -41,7 +42,7 @@ enum { PAGE_OVERVIEW = 0, PAGE_LIST, PAGE_DETAIL, PAGE_TRADE, PAGE_PORTFOLIO, PA
 // What a click on a row does (0 = open the company named in g_rowCompany).
 enum { ACT_NONE = 0, ACT_OPEN_TRADE, ACT_OPEN_PORTFOLIO, ACT_BUY_SHARES, ACT_SELL_SHARES,
        ACT_CYCLE_KIND, ACT_CYCLE_STRIKE, ACT_CYCLE_EXPIRY, ACT_CYCLE_QTY, ACT_BUY_OPTION,
-       ACT_OPEN_POSITION, ACT_SELL_OPTION };
+       ACT_OPEN_POSITION, ACT_SELL_OPTION, ACT_MAKE_FRONT };      // ReImagined (Batch 4): ACT_MAKE_FRONT
 
 static int          g_page = PAGE_OVERVIEW;
 static int          g_back = PAGE_OVERVIEW;     // where "back" from the detail page goes
@@ -441,6 +442,13 @@ static void DoAction ( int act, int arg, const std::string &company )
                 g_page = PAGE_PORTFOLIO;
             }
             break;
+        case ACT_MAKE_FRONT: {      // ReImagined (Batch 4): buy a controlling stake
+            std::string msg;
+            RiFrontBuyStake ( name, &msg );
+            g_message = msg;
+            Rebuild ();
+            return;
+        }
         default: return;
     }
 
@@ -652,6 +660,20 @@ static void BuildTrade ( char *status, size_t statusSize )
         UtFormat ( l, sizeof ( l ), UT ( "trade.mon.sell_all", "Sell all {1}" ), UtArg ( owned ) );
         UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) owned * price ).c_str () );
         i = ActRow ( i, 0, l, sellTip, v, ACT_SELL_SHARES, 0 );
+    }
+
+    // ReImagined (Batch 4): a controlling stake makes the company one of your fronts (ECONOMY.md).
+    if ( RiFrontOwned ( name ) )
+        i = Row ( i, 0, UT ( "reimagined.econ.trade_is_front", "Your front company (see Accounts)" ), UT ( "reimagined.econ.trade_is_front_tip", "The regulator looks harder at your trades in it" ), none );
+    else {
+        int stake = 0, frontCost = RiFrontStakeCost ( name, &stake );
+        if ( frontCost >= 0 ) {
+            UtFormat ( l, sizeof ( l ), UT ( "reimagined.econ.trade_make_front", "Make it a front ({1} shares + fees)" ), UtArg ( stake ) );
+            UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( frontCost ).c_str () );
+            i = ActRow ( i, 0, l, UT ( "reimagined.econ.trade_make_front_tip",
+                         "Buy a controlling stake: weekly income by the company's health, laundering through its books, and a closer look from the regulator" ),
+                         v, ACT_MAKE_FRONT );
+        }
     }
 
     // The option ticket: click a line to change it.

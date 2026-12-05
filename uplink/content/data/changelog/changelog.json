@@ -2,6 +2,17 @@
   "format": 1,
   "entries": [
     {
+      "id": 3,
+      "version": "ReImagined economy",
+      "date": "2026-12-05",
+      "lines": [
+        "New: an Accounts screen on the toolbar. Upgrade your line and add redundant uplinks for a weekly bill; an unpaid bill downgrades the service, it never locks you out.",
+        "New: a fixer, Corvin Hale, offers better-paid private contracts for a cut once your rating is high enough.",
+        "New: front companies. Buy a stake from the Stock screen or set up a shell, earn from it each week and launder dirty money through it.",
+        "New: employer chains. A named employer offers a run of jobs with rising pay and trust, and an ending that depends on you."
+      ]
+    },
+    {
       "id": 2,
       "version": "ReImagined polish",
       "date": "2026-12-05",

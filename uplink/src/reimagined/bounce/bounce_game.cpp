@@ -45,6 +45,7 @@
 #include "reimagined/missions/hubs.h"
 #include "reimagined/bounce/bounce_ids.h"
 #include "reimagined/bounce/bounce_game.h"
+#include "reimagined/economy/econ_game.h"      // ReImagined (Batch 4): line plans and uplinks
 
 // ---- config and state ----------------------------------------------------------------------
 
@@ -277,7 +278,7 @@ RiBounceRouteInfo RiBounceRouteInfoFor ( const std::vector<std::string> &ips )
         d.push_back ( pts.front () ); d.push_back ( pts.back () );
         direct = RiBounceRouteLatency ( c, d, 0 );
     }
-    info.bandwidth = RiBounceBandwidthFactor ( c, info.latencyMs - direct );
+    info.bandwidth = RiBounceBandwidthFactor ( c, ( info.latencyMs - direct ) * RiEconLatencyFactorNow () );    // ReImagined (Batch 4): line plan
     return info;
 }
 
@@ -406,6 +407,7 @@ double RiBounceBandwidthNow ()
     std::vector<std::string> ips;
     RiBouncePlayerRouteIps ( ips );
     std::string key = g_state.liveAnon;
+    char plan [24]; snprintf ( plan, sizeof ( plan ), "|%.3f", RiEconLatencyFactorNow () ); key += plan;      // ReImagined (Batch 4): line plan
     for ( size_t i = 0; i < ips.size (); ++i ) key += "|" + ips [i];
     if ( key != lastKey ) { lastKey = key; lastFactor = RiBounceRouteInfoFor ( ips ).bandwidth; }
     return lastFactor;
@@ -423,11 +425,12 @@ void RiBounceDropHop ( const char *ip )
 {
     if ( !ip || !g_state.droppedIp.empty () ) return;
     g_state.droppedIp = ip;
-    g_state.rerouteDeadline = RiBounceSecondNow () + RiBounceConf ().rerouteSeconds;
+    int window = (int) ( RiBounceConf ().rerouteSeconds * RiEconRerouteFactorNow () + 0.5 );     // ReImagined (Batch 4): redundant uplinks
+    g_state.rerouteDeadline = RiBounceSecondNow () + window;
     Computer *comp = ComputerAt ( ip );
     char msg [300];
     UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.bounce.dropped", "{1} went offline. Reroute within {2} seconds (Reroute button) or you lose the connection." ),
-               comp ? comp->name : ip, UtArg ( RiBounceConf ().rerouteSeconds ) );
+               comp ? comp->name : ip, UtArg ( window ) );
     create_msgbox ( UT ( "reimagined.bounce.title", "Bounce route" ), msg );
 }
 
