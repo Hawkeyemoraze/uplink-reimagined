@@ -253,7 +253,6 @@ public:
     int  LotShares ( const char *company ) const;
     int  NumLots () const { return (int) lots.size (); }                                       // ReImagined (P7): cost basis for the sell-at-loss confirm
     const RiShareLot *GetLot ( int i ) const { return i >= 0 && i < (int) lots.size () ? &lots [i] : NULL; }
-    int LotShares ( const char *company ) const;
 
     int OpenShort ( const RiMktCompany &c, int qty, int64_t hour, int cash, int *margin, int *id = NULL );
     int CoverShort ( int id, RiMarket &market, int64_t hour, bool forced, RiShortSettlement *out );
