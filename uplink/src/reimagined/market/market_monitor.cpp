@@ -177,6 +177,52 @@ static void OpenCompany ( const std::string &name )
 
 static void DoAction ( int act, int arg, const std::string &company );
 
+static std::string Credits ( long long value );
+
+// ReImagined (P7): selling at a loss asks first, naming the loss. Profitable sales stay one click.
+static int         g_pendAct = 0, g_pendArg = 0;
+static std::string g_pendCompany;
+
+static void SellLossYes ( Button * )
+{
+    remove_msgbox ();
+    DoAction ( g_pendAct, g_pendArg, g_pendCompany );
+}
+
+// True (and a message in 'msg') when this click would sell below what was paid.
+static bool SaleAtLoss ( int act, int arg, char *msg, size_t size )
+{
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    if ( act == ACT_SELL_SHARES ) {
+        const RiMktCompany *c = m.Find ( g_company.c_str () );
+        int owned = RiTradeSharesOwned ( g_company.c_str () );
+        int qty = arg > 0 && arg < owned ? arg : owned;
+        long long held = 0; double paid = 0;
+        for ( int k = 0; k < t.NumLots (); ++k )
+            if ( t.GetLot ( k )->company == g_company ) { held += t.GetLot ( k )->qty; paid += t.GetLot ( k )->qty * t.GetLot ( k )->price; }
+        if ( !c || held <= 0 || qty <= 0 ) return false;
+        double avg = paid / held;
+        long long loss = (long long) ( ( avg - (int) ( c->price + 0.5 ) ) * qty + 0.5 );
+        if ( loss <= 0 ) return false;
+        UtFormat ( msg, size, UT ( "trade.mon.loss_shares", "Sell {1} {2} shares at {3}c each?\nYou paid {4}c on average, so this locks in a loss of {5}c." ),
+                   UtArg ( qty ), g_company.c_str (), Credits ( (int) ( c->price + 0.5 ) ).c_str (), Credits ( (long long) ( avg + 0.5 ) ).c_str (), Credits ( loss ).c_str () );
+        return true;
+    }
+    if ( act == ACT_SELL_OPTION ) {
+        for ( int k = 0; k < t.NumOptions (); ++k ) {
+            const RiOptionPos *o = t.GetOption ( k );
+            if ( o->id != arg ) continue;
+            int worth = t.OptionWorth ( *o, m, RiMarketHourNow () );
+            if ( worth >= o->premium ) return false;
+            UtFormat ( msg, size, UT ( "trade.mon.loss_option", "Sell this option back for {1}c?\nYou paid {2}c, so this locks in a loss of {3}c." ),
+                       Credits ( worth ).c_str (), Credits ( o->premium ).c_str (), Credits ( (long long) o->premium - worth ).c_str () );
+            return true;
+        }
+    }
+    return false;
+}
+
 static void RowClick ( Button *button )
 {
     int i = -1;
@@ -185,6 +231,12 @@ static void RowClick ( Button *button )
     if ( i < 0 || i >= MAX_ROWS ) return;
     if ( g_rowAct [i] != ACT_NONE ) {
         std::string company = g_rowCompany [i];
+        char lossMsg [320];
+        if ( SaleAtLoss ( g_rowAct [i], g_rowArg [i], lossMsg, sizeof ( lossMsg ) ) ) {         // ReImagined (P7)
+            g_pendAct = g_rowAct [i]; g_pendArg = g_rowArg [i]; g_pendCompany = company;
+            create_yesnomsgbox ( UT ( "trade.mon.loss_title", "Sell at a loss" ), lossMsg, SellLossYes );
+            return;
+        }
         DoAction ( g_rowAct [i], g_rowArg [i], company );
         return;
     }
@@ -874,6 +926,49 @@ static const RiHudButton kMarketButton = {
     NULL, NULL, NULL, SCREEN_RI_MARKET, NULL, NULL, 45
 };
 RI_REGISTER_HUD_BUTTON ( kMarketButton );
+
+// ReImagined (Batch 6): one page of the monitor for the RI_DEMO scripts (smoketest/demo.h). The first call also
+// gives the agent a few positions, so the portfolio and position pages have something to show.
+// Pages: overview, list, detail, trade, portfolio, position.
+bool RiMarketMonitorDemoPage ( const char *page, std::string &error )
+{
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    li->RunScreen ( SCREEN_RI_MARKET );
+    if ( !EclGetButton ( "ri_b5_title" ) ) { error = "market monitor did not open"; return false; }
+
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    std::string target;
+    for ( int k = 0; k < m.NumCompanies () && target.empty (); ++k ) {
+        const RiMktCompany *c = m.GetCompany ( k );
+        if ( c->IsTrading () && !c->isProtected && !c->isBank ) target = c->name;
+    }
+    if ( target.empty () ) { error = "no company to trade"; return false; }
+
+    if ( t.NumOptions () == 0 ) {
+        game->GetWorld ()->GetPlayer ()->ChangeBalance ( 200000, "demo" );
+        DoAction ( ACT_OPEN_TRADE, 0, target );
+        DoAction ( ACT_BUY_SHARES, 100, "" );
+        g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 1; g_tQty = 0;
+        Rebuild ();
+        DoAction ( ACT_BUY_OPTION, 0, "" );
+        g_tKind = RI_TRADE_CALL; g_tStrike = 3; g_tExpiry = 2;
+        DoAction ( ACT_BUY_OPTION, 0, "" );
+        g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 0; g_tQty = 2;
+        if ( t.NumOptions () == 0 ) { error = "the demo positions could not be bought"; return false; }
+    }
+
+    g_message.clear ();
+    g_top = 0;
+    if      ( strcmp ( page, "overview" ) == 0 )  { g_page = PAGE_OVERVIEW; Rebuild (); }
+    else if ( strcmp ( page, "list" ) == 0 )      { g_page = PAGE_LIST; Rebuild (); }
+    else if ( strcmp ( page, "detail" ) == 0 )    OpenCompany ( target );
+    else if ( strcmp ( page, "trade" ) == 0 )     DoAction ( ACT_OPEN_TRADE, 0, target );
+    else if ( strcmp ( page, "portfolio" ) == 0 ) DoAction ( ACT_OPEN_PORTFOLIO, 0, "" );
+    else if ( strcmp ( page, "position" ) == 0 )  DoAction ( ACT_OPEN_POSITION, t.GetOption ( 0 )->id, "" );
+    else { error = std::string ( "unknown market monitor page '" ) + page + "'"; return false; }
+    return true;
+}
 
 // For the smoke test: every page with every company, without a click.
 bool RiMarketMonitorSelfTest ( std::string &report )

@@ -113,21 +113,17 @@ static void DoSave ( const std::string &name )
 {
     char *handle = g_handle;
     app->SaveGame ( handle );                          // writes the live save first
+    bool replacing = RiSlotExists ( app->userpath, handle, RI_SLOTS_NAMED, name.c_str () );
     if ( RiSlotSave ( app->userpath, handle, name.c_str () ) ) {
         RiStatAdd ( "a3.slot_saves", 1 );
         std::string st = std::string ( UT ( "reimagined.a3.saved", "Saved slot" ) ) + ": " + name;
+        if ( replacing ) st += " " + std::string ( UT ( "reimagined.p7.old_in_trash", "(old copy kept in the trash folder)" ) );
         g_selected = -1;
         Refresh ();
         SetStatus ( st.c_str () );
     }
     else
         SetStatus ( UT ( "reimagined.a3.save_failed", "Could not save the slot" ) );
-}
-
-static void SaveOverwriteYes ( Button * )
-{
-    remove_msgbox ();
-    DoSave ( g_pendingName );
 }
 
 static void SaveClick ( Button * )
@@ -139,14 +135,8 @@ static void SaveClick ( Button * )
         SetStatus ( UT ( "reimagined.a3.need_name", "Type a name for the slot first" ) );
         return;
     }
-    if ( RiSlotExists ( app->userpath, g_handle, RI_SLOTS_NAMED, name.c_str () ) ) {
-        g_pendingName = name;
-        char msg [256];
-        UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.a3.overwrite_confirm",
-                   "Slot '{1}' already exists.\nOverwrite it? (the old copy is kept in the trash folder)" ), name.c_str () );
-        create_yesnomsgbox ( UT ( "reimagined.a3.save_title", "Save slot" ), msg, SaveOverwriteYes );
-        return;
-    }
+    // ReImagined: P7. Re-using a slot name is routine (quick-saving) and the old copy goes to the trash folder,
+    // so it no longer asks; the status line says where the old copy went.
     DoSave ( name );
 }
 
@@ -171,7 +161,7 @@ static void LoadClick ( Button * )
     g_pendingName = sel;
     char msg [256];
     UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.a3.load_confirm",
-               "Load '{1}' for agent {2}?\nYour current save is kept as a backup first." ), sel, g_handle );
+               "Load '{1}' for agent {2}?\nProgress since that save is lost. Your current save is kept as a backup first, so you can come back to it." ), sel, g_handle );
     create_yesnomsgbox ( UT ( "reimagined.a3.load_title", "Load save" ), msg, LoadYes );
 }
 

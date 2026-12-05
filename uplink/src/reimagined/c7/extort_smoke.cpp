@@ -58,6 +58,7 @@ int s_known = 0, s_credibility = 0;
 size_t s_cases = 0;
 int s_marked = 0;
 std::string s_npcCompany;
+int s_npcActive = 0;
 
 Player *ThePlayer () { return game->GetWorld ()->GetPlayer (); }
 
@@ -399,10 +400,11 @@ Mission *IrOnBoard ( const std::string &company, int *index )
 // NPC gangs and the incident-response contract.
 int Npc ( std::string &shot, std::string &error )
 {
+    int before = RiExtNpcActive ();
     std::string company = RiExtNpcStart ( s_company.c_str () );
     if ( company.empty () ) { error = "no company for an NPC attack"; return -1; }
     Computer *comp = IsmOf ( company );
-    if ( !comp || comp->isrunning || RiExtNpcActive () != 1 || !RiExtNpcAttacked ( company.c_str () ) ) { error = "the NPC attack did not lock the system"; return -1; }
+    if ( !comp || comp->isrunning || RiExtNpcActive () != before + 1 || !RiExtNpcAttacked ( company.c_str () ) ) { error = "the NPC attack did not lock the system"; return -1; }
     int index = -1;
     Mission *m = IrOnBoard ( company, &index );
     if ( !m ) { error = "the victim posted no incident-response contract"; return -1; }
@@ -429,12 +431,15 @@ int Npc ( std::string &shot, std::string &error )
     // one more attack, left running for the save
     s_npcCompany = RiExtNpcStart ( s_company.c_str () );
     if ( s_npcCompany.empty () ) { error = "no company for the second NPC attack"; return -1; }
+    s_npcActive = RiExtNpcActive ();
     shot = "ransom-npc.bmp";
     return 0;
 }
 
 int Stage ( int stage, std::string &shot, std::string &error )
 {
+    // the days that pass in these stages must not start NPC attacks by chance; the NPC stage starts its own
+    RiExtTune ().npcDailyChance = 0;
     return stage == 0 ? ReconAndLock ( shot, error ) : stage == 1 ? Negotiate ( shot, error ) : stage == 2 ? Desk ( shot, error ) : stage == 3 ? Responses ( shot, error ) : Npc ( shot, error );
 }
 
@@ -445,7 +450,7 @@ bool AfterLoad ( std::string &error )
     if ( RiExtCredibility () != s_credibility ) { error = "credibility did not survive the save"; return false; }
     if ( RiExtGet ().cases.size () != s_cases ) { error = "closed cases with data did not survive the save"; return false; }
     if ( RiExtMarkedCredits () != s_marked ) { error = "marked money did not survive the save"; return false; }
-    if ( RiExtNpcActive () != 1 || !RiExtNpcAttacked ( s_npcCompany.c_str () ) ) { error = "the NPC attack did not survive the save"; return false; }
+    if ( RiExtNpcActive () != s_npcActive || !RiExtNpcAttacked ( s_npcCompany.c_str () ) ) { error = "the NPC attack did not survive the save"; return false; }
     if ( Computer *c = IsmOf ( s_npcCompany ) ) if ( c->isrunning ) { error = "the NPC victim's system came back up by itself"; return false; }
     RiSmokeLog ( "ransom after load: known %d, credibility %d, %d case(s) kept", s_known, s_credibility, (int) s_cases );
     return true;

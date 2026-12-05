@@ -21,6 +21,7 @@
 #include "reimagined/ui/themefonts.h"    // ReImagined (GW-2): theme fonts
 #include "reimagined/ui/themestyle.h"    // ReImagined (GW-3): theme style switches
 
+#include "reimagined/platform/atomicfile.h"          // ReImagined: crash-safe writes
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -179,6 +180,7 @@ void Options::CreateDefaultOptions ()
 	if ( !GetOption ( "game_difficulty" ) )				SetOptionValue ( "game_difficulty", 1, "ReImagined: difficulty of new agents (position in the list on the login screen, 1 = Agent)", false, false );	// ReImagined: C6
 	if ( !GetOption ( "game_story_delay_days" ) )		SetOptionValue ( "game_story_delay_days", 0, "ReImagined: the main plot (Revelation) runs this many days later (0 to 365)", false, true );	// ReImagined: B3
 	if ( !GetOption ( "game_c5_classic_story" ) )		SetOptionValue ( "game_c5_classic_story", 1, "ReImagined: new agents get puzzle hacks in the ARC Infiltration and Darwin missions", true, true );	// ReImagined: C5
+	if ( !GetOption ( "game_world_digest" ) )			SetOptionValue ( "game_world_digest", 1, "ReImagined: send a short daily mail about what changed in the world (new agents; each agent can switch it on the Threat Radar)", true, true );	// ReImagined: Batch 2 legibility
 
 #ifndef TESTGAME
 	if ( !GetOption ( "game_firsttime" ) ) {
@@ -542,7 +544,11 @@ void Options::Save ( FILE *file )
 
 	printf ( "Saving uplink options to %s...", filename );
 
-	FILE *optionsfile = fopen ( filename, "wb" );
+	// ReImagined: crash-safe write: options.tmp, flushed, then renamed over options
+	char filenametmp [256];
+	UplinkSnprintf ( filenametmp, sizeof ( filenametmp ), "%s.tmp", filename );
+
+	FILE *optionsfile = fopen ( filenametmp, "wb" );
 
 	if ( optionsfile ) {
 
@@ -559,9 +565,13 @@ void Options::Save ( FILE *file )
 		fwrite(&themeLen, sizeof(themeLen), 1, optionsfile);
 		fwrite(themeName, themeLen, 1, optionsfile);
 
+		RiFlushToDisk ( optionsfile );		// ReImagined
 		fclose ( optionsfile );
 
-		RsEncryptFile ( filename );
+		RsEncryptFile ( filenametmp );
+		RiSyncPath ( filenametmp );			// ReImagined
+		if ( !RiReplaceFile ( filenametmp, filename ) )
+			printf ( "Options::Save, Failed to replace %s\n", filename );
 
 	}
 	else {

@@ -844,6 +844,7 @@ void RiMarket::ApplyShock ( const char *company, int kind, double severity,
     severity = Clamp ( severity, 0.0, 1.0 );
 
     if ( shockObserver ) shockObserver ( *c, kind, spec.sign < 0, byPlayer, beneficiary );
+    for ( size_t o = 0; o < extraObservers.size (); ++o ) extraObservers [o] ( *c, kind, spec.sign < 0, byPlayer, beneficiary );   // ReImagined (Batch 2)
 
     if ( byPlayer ) {
         c->heat = Clamp ( c->heat + spec.heat, 0.0, 100.0 );

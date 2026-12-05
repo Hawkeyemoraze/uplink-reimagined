@@ -223,6 +223,8 @@ public:
     // Returns true if a sale opened a regulator case.
     bool OnShareTrade ( const char *company, int qty, double price, int64_t hour, RiMarket &market );
     int  LotShares ( const char *company ) const;
+    int  NumLots () const { return (int) lots.size (); }                                       // ReImagined (P7): cost basis for the sell-at-loss confirm
+    const RiShareLot *GetLot ( int i ) const { return i >= 0 && i < (int) lots.size () ? &lots [i] : NULL; }
 
     // --- Regulator ----------------------------------------------------------------
 

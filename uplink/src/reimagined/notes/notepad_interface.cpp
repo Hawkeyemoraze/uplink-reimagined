@@ -35,6 +35,7 @@
 #include "reimagined/notes/notes.h"
 #include "reimagined/notes/notes_ids.h"
 #include "reimagined/notes/notepad_interface.h"
+#include "reimagined/polish/polish.h"
 #include "reimagined/stats/lifestats.h"
 
 #define ROW_H 17
@@ -45,6 +46,11 @@ static int  g_rows = 8;
 static int  g_x0, g_y0, g_w, g_h;
 
 struct PageRef { std::string key, title; };
+
+// ReImagined: P7. While the search box has text, the list shows matching lines from every page.
+static std::string g_filter;
+struct Hit { std::string key; int index; };
+static std::vector<Hit> g_hits;
 
 static std::vector<PageRef> BuildPages ()
 {
@@ -120,6 +126,7 @@ static void RemoveRows ()
         UplinkSnprintf ( n, sizeof ( n ), "ri_a5_check %d", i );   EclRemoveButton ( n );
         UplinkSnprintf ( n, sizeof ( n ), "ri_a5_text %d", i );    EclRemoveButton ( n );
         UplinkSnprintf ( n, sizeof ( n ), "ri_a5_del %d", i );     EclRemoveButton ( n );
+        UplinkSnprintf ( n, sizeof ( n ), "ri_p7_hit %d", i );     EclRemoveButton ( n );
     }
 }
 
@@ -140,7 +147,7 @@ static void ScrollClick ( Button *button )
 {
     SyncRows ();
     RiNotePage *p = CurrentPage ( false );
-    int total = p ? (int) p->items.size () : 0;
+    int total = !g_filter.empty () ? (int) g_hits.size () : p ? (int) p->items.size () : 0;     // ReImagined: P7
     int top = g_top + ( strcmp ( button->name, "ri_a5_up" ) == 0 ? -g_rows : g_rows );
     if ( top < 0 ) top = 0;
     if ( top >= total ) return;
@@ -235,6 +242,46 @@ static void ClearClick ( Button * )
     SetStatus ( msg );
 }
 
+static void HitClick ( Button *button )
+{
+    int row = atoi ( button->name + strlen ( "ri_p7_hit " ) );
+    int at = g_top + row;
+    if ( at < 0 || at >= (int) g_hits.size () ) return;
+    g_pageKey = g_hits [at].key;
+    g_top = ( g_hits [at].index / g_rows ) * g_rows;
+    g_filter.clear ();
+    if ( EclGetButton ( "ri_p7_notes_search" ) ) EclRegisterCaptionChange ( "ri_p7_notes_search", "" );
+    Rebuild ();
+}
+
+// Matching lines of every page (title + line text).
+static void ShowSearch ( const std::vector<PageRef> &pages )
+{
+    g_hits.clear ();
+    std::vector<std::string> shown;
+    std::vector<RiNotePage> book;
+    for ( int pi = 0; pi < RiNotesPageCount (); ++pi ) { book.push_back ( *RiNotesPageAt ( pi ) ); book.back ().title = PageTitle ( pages, book.back ().key ); }
+    std::vector<RiNoteHit> found = RiNotesSearch ( book, g_filter );
+    for ( size_t f = 0; f < found.size (); ++f ) {
+        const RiNotePage &page = book [found [f].page];
+        Hit h; h.key = page.key; h.index = found [f].item;
+        g_hits.push_back ( h );
+        std::string line = page.title.substr ( 0, 14 ) + ": " + page.items [found [f].item].text;
+        if ( line.size () > 70 ) line.resize ( 70 );
+        shown.push_back ( line );
+    }
+    if ( g_top >= (int) g_hits.size () ) g_top = 0;
+    for ( int i = 0; i < g_rows && g_top + i < (int) g_hits.size (); ++i ) {
+        char n [32];
+        UplinkSnprintf ( n, sizeof ( n ), "ri_p7_hit %d", i );
+        EclRegisterButton ( g_x0, g_y0 + 44 + i * ROW_H, g_w, 15, (char *) shown [g_top + i].c_str (), UT ( "reimagined.p7.hit_tip", "Open this line's page" ), n );
+        EclRegisterButtonCallbacks ( n, textbutton_draw, HitClick, button_click, button_highlight );
+    }
+    char st [96];
+    UtFormat ( st, sizeof ( st ), UT ( "reimagined.p7.hits", "{1} matching line(s)" ), UtArg ( (int) g_hits.size () ) );
+    SetStatus ( st );
+}
+
 static void Rebuild ()
 {
     if ( !EclGetButton ( "ri_a5_title" ) ) return;
@@ -242,6 +289,7 @@ static void Rebuild ()
     RiNotePage *p = CurrentPage ( false );
 
     std::vector<PageRef> pages = BuildPages ();
+    if ( !g_filter.empty () ) { ShowSearch ( pages ); return; }
     char cap [128];
     UtFormat ( cap, sizeof ( cap ), UT ( "reimagined.a5.page", "Page: {1}  (click for next)" ), PageTitle ( pages, g_pageKey ).c_str () );
     EclGetButton ( "ri_a5_page" )->SetCaption ( cap );
@@ -288,7 +336,7 @@ void NotepadInterface::Create ()
     g_x0 = screenw - panelwidth;
     g_y0 = paneltop + 3;
     g_w = panelwidth - 7;
-    g_rows = ( g_h - 44 - 78 ) / ROW_H;
+    g_rows = ( g_h - 44 - 98 ) / ROW_H;		// ReImagined: P7, room for the search box
     if ( g_rows < 3 ) g_rows = 3;
     if ( g_rows > 40 ) g_rows = 40;
 
@@ -319,7 +367,7 @@ void NotepadInterface::Create ()
     EclRegisterButton ( g_x0 + g_w - 26, g_y0 + 20, 24, 15, "v", UT ( "reimagined.a5.down", "Later lines" ), "ri_a5_down" );
     EclRegisterButtonCallbacks ( "ri_a5_down", textbutton_draw, ScrollClick, button_click, button_highlight );
 
-    int by = g_y0 + g_h - 74;
+    int by = g_y0 + g_h - 94;
     EclRegisterButton ( g_x0, by, g_w - 54, 15, "", UT ( "reimagined.a5.new_tip", "Type a new line here" ), "ri_a5_new" );
     EclRegisterButtonCallbacks ( "ri_a5_new", textbutton_draw, NULL, button_click, button_highlight );
     EclMakeButtonEditable ( "ri_a5_new" );
@@ -337,6 +385,13 @@ void NotepadInterface::Create ()
     EclRegisterButton ( g_x0, by + 42, g_w, 15, "", "", "ri_a5_status" );
     EclRegisterButtonCallbacks ( "ri_a5_status", textbutton_draw, NULL, NULL, NULL );
 
+    g_filter.clear ();
+    EclRegisterButton ( g_x0, by + 62, 40, 15, UT ( "reimagined.p7.find", "Find" ), "", "ri_p7_notes_find" );
+    EclRegisterButtonCallbacks ( "ri_p7_notes_find", textbutton_draw, NULL, NULL, NULL );
+    EclRegisterButton ( g_x0 + 44, by + 62, g_w - 44, 15, "", UT ( "reimagined.p7.search_notes_tip", "Type to search the lines of every page" ), "ri_p7_notes_search" );
+    EclRegisterButtonCallbacks ( "ri_p7_notes_search", textbutton_draw, NULL, button_click, button_highlight );
+    EclMakeButtonEditable ( "ri_p7_notes_search" );
+
     Rebuild ();
 }
 
@@ -352,7 +407,7 @@ void NotepadInterface::Remove ()
     }
     RemoveRows ();
     const char *names [] = { "ri_a5_title", "ri_a5_page", "ri_a5_up", "ri_a5_down", "ri_a5_new", "ri_a5_add",
-                             "ri_a5_paste", "ri_a5_ip", "ri_a5_clear", "ri_a5_status", NULL };
+                             "ri_a5_paste", "ri_a5_ip", "ri_a5_clear", "ri_a5_status", "ri_p7_notes_search", "ri_p7_notes_find", NULL };
     for ( int i = 0; names [i]; ++i ) EclRemoveButton ( (char *) names [i] );
     LocalInterfaceScreen::Remove ();
 }
@@ -360,6 +415,12 @@ void NotepadInterface::Remove ()
 void NotepadInterface::Update ()
 {
     SyncRows ();
+    Button *s = EclGetButton ( "ri_p7_notes_search" );             // ReImagined: P7
+    if ( s && g_filter != ( s->caption ? s->caption : "" ) ) {
+        g_filter = s->caption ? s->caption : "";
+        g_top = 0;
+        Rebuild ();
+    }
 }
 
 bool NotepadInterface::IsVisible ()

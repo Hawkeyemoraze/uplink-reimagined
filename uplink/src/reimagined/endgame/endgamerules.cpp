@@ -9,6 +9,7 @@
 
 #include "reimagined/data/rijson.h"
 #include "reimagined/endgame/endgamerules.h"
+#include "reimagined/platform/atomicfile.h"
 
 namespace {
 
@@ -370,6 +371,7 @@ bool RiEgProfileRead ( const std::string &path, RiEgProfile &out )
 {
     std::string text;
     out = RiEgProfile ();
+    RiNoteLeftoverTemp ( path );                    // a .tmp from an interrupted write is ignored
     if ( !RiReadWholeFile ( path.c_str (), text ) ) return false;
     RiEgProfileFromText ( text, out );
     return true;
@@ -377,13 +379,5 @@ bool RiEgProfileRead ( const std::string &path, RiEgProfile &out )
 
 bool RiEgProfileWrite ( const std::string &path, const RiEgProfile &p )
 {
-    std::string tmp = path + ".tmp";
-    FILE *f = fopen ( tmp.c_str (), "wb" );
-    if ( !f ) return false;
-    std::string text = RiEgProfileToText ( p );
-    bool ok = fwrite ( text.data (), 1, text.size (), f ) == text.size ();
-    ok = fclose ( f ) == 0 && ok;
-    if ( !ok ) { remove ( tmp.c_str () ); return false; }
-    remove ( path.c_str () );
-    return rename ( tmp.c_str (), path.c_str () ) == 0;
+    return RiAtomicWriteText ( path, RiEgProfileToText ( p ) );     // tmp, flush, rename
 }

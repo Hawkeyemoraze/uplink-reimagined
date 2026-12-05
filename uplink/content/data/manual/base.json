@@ -65,6 +65,9 @@
             "When you connect to a system with a monitor, a trace starts. It moves back along your route one server at a time, and it is complete when it reaches your gateway.",
             "Trace Tracker shows the time left. Disconnect, or delete your logs along the route, to stop it. A system's trace action decides what happens if it completes: a fine, disconnection, or arrest.",
             "Difficulty settings change how fast traces move." ] },
+        { "id": "sys.speed", "category": "system", "title": "World speed", "lines": [
+            "The 1x button on the toolbar switches game time between normal and 2x. At 2x a game minute passes in half the real time.",
+            "Traces and timed missions run on game time, so they speed up too: you get the same number of game seconds in half the real time. The pause and fast-forward buttons work as before." ] },
         { "id": "sys.routes", "category": "system", "title": "Bounce routes", "lines": [
             "A longer route means a slower trace, but you must delete a log on every server you passed.",
             "Save a route by name on the map and redial it later. The Redial button remembers your last route." ] },

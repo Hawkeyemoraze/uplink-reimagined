@@ -62,7 +62,7 @@ rule). It then:
 A **Hardcore** death (not a normal-mode death, which lives on in the last autosave) is archived as "fell" and
 earns nothing. That is the difference between dying and retiring.
 
-The login screen has **Hall of Agents** (newest first, paged) under Saves. When a legacy is on record a
+The login screen has **Hall of Agents** (newest first, paged) to the left of Saves. When a legacy is on record a
 **Legacy:** button cycles keep for later / Nest egg / Old toolkit / An old friend. The legacy is used up
 when a new agent registers with a choice; "keep for later" keeps it.
 
@@ -101,9 +101,9 @@ Stats `c6.raised` and `e5.raised`.
 
 ## Saves and profile
 
-* Agent: block **`E5.endgame` v1**: flags (initialised, applied, raised), last title announced, best rank,
+* Agent: block **`E5.endgame` v1** (golden fixture `tests/reimagined/fixtures/saveblocks/E5.endgame.v1.rixc`): flags (initialised, applied, raised), last title announced, best rank,
   variant, legacy used, notable personas passed. A save without it is an ordinary agent.
-* Profile: `endgame.txt` next to `lifetime_stats.txt` (`legacy_from`, `last_score`, `last_handle`, one
+* Profile: `endgame.txt` next to `lifetime_stats.txt`, written through `platform/atomicfile.h` (`legacy_from`, `last_score`, `last_handle`, one
   tab-separated `hall` line per agent). The Hall of Agents is never in a save.
 * `C6.difficulty` is unchanged; the variant is re-derived from `E5.endgame`.
 

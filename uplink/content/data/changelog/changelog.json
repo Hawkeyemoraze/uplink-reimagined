@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "entries": [
+    {
+      "id": 2,
+      "version": "ReImagined polish",
+      "date": "2026-12-05",
+      "lines": [
+        "New: a What's new button on the main menu lists changes since you last looked.",
+        "New: 2x world speed. Press the Speed button on the toolbar to make game time run twice as fast; traces and timed missions scale with it.",
+        "New: Manual and Notes have a search box that filters entries as you type.",
+        "Changed: confirmation boxes now say what an action costs, and routine saves no longer ask."
+      ]
+    },
+    {
+      "id": 1,
+      "version": "ReImagined",
+      "date": "2026-12-01",
+      "lines": [
+        "Glasswire is the default theme, with a reworked world map and tutorial.",
+        "Stock and options trading, ransomware contracts and opening-day contracts."
+      ]
+    }
+  ]
+}

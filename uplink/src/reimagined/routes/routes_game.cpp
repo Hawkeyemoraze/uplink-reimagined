@@ -304,7 +304,7 @@ static void SaveClick ( Button * )
     if ( RiRouteFind ( name.c_str () ) ) {
         g_pending = name;
         char msg [200];
-        UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.a4.overwrite", "A route named '{1}' exists.\nReplace it?" ), name.c_str () );
+        UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.a4.overwrite", "A route named '{1}' already exists.\nReplace it? The old route is lost." ), name.c_str () );
         create_yesnomsgbox ( UT ( "reimagined.a4.title", "Routes" ), msg, OverwriteYes );
         return;
     }
@@ -345,7 +345,7 @@ static void RemoveClick ( Button * )
     if ( !Selected () ) { SetStatus ( UT ( "reimagined.a4.pick", "Select a route first." ) ); return; }
     g_pending = Selected ()->name;
     char msg [200];
-    UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.a4.remove_confirm", "Remove the saved route '{1}'?" ), g_pending.c_str () );
+    UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.a4.remove_confirm", "Remove the saved route '{1}'?\nThis cannot be undone." ), g_pending.c_str () );
     create_yesnomsgbox ( UT ( "reimagined.a4.title", "Routes" ), msg, RemoveYes );
 }
 

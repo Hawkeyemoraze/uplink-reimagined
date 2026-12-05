@@ -238,6 +238,9 @@ public:
 
     RiMarketTuning tuning;              // not saved; survives Reset
     RiShockObserverFn shockObserver;    // not saved; survives Reset; may be NULL
+    // ReImagined (Batch 2): further observers (consequence receipts); called after shockObserver.
+    std::vector<RiShockObserverFn> extraObservers;      // not saved; survives Reset
+    void AddShockObserver ( RiShockObserverFn fn )      { if ( fn ) extraObservers.push_back ( fn ); }
 
     void Reset ();
     void Seed ( uint64_t seed );

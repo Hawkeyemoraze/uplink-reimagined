@@ -8,7 +8,7 @@
 param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\smoke",
-    [string[]] $Modes  = @("menu", "saveload", "opening"),
+    [string[]] $Modes  = @("menu", "saveload", "opening", "savefixtures"),
     [int]      $TimeoutSec = 180
 )
 $ErrorActionPreference = "Stop"
@@ -16,6 +16,8 @@ $BinDir = (Resolve-Path $BinDir).Path
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
 $exe = Join-Path $BinDir "uplink.exe"
+# Batch 6: golden save fixtures live in the repo (the savefixtures mode reads them)
+if (-not $env:RI_SAVE_FIXTURES) { $env:RI_SAVE_FIXTURES = (Resolve-Path (Join-Path $PSScriptRoot "..\..\tests\reimagined\fixtures\saveblocks")).Path }
 
 # Where the game keeps debug.log/saves: next to the exe today; %APPDATA% after F0-2.
 $userDirs = @((Join-Path $BinDir "users"), (Join-Path $env:APPDATA "UplinkReImagined"))
