@@ -55,6 +55,7 @@
 #include "app/app.h"
 #include "app/globals.h"
 #include "app/opengl.h"
+#include "reimagined/smoketest/smoketest.h"		// ReImagined: F0-4 smoke tests
 #include "app/opengl_interface.h"
 #include "app/miscutils.h"
 #include "app/serialise.h"
@@ -400,6 +401,7 @@ void RunUplink ( int argc, char **argv )
 		Init_App      ( br_find_exe(NULL) );
 #endif
 		Init_Options  ( argc, argv );
+		ReSmokeTest_Init ( argc, argv );			// ReImagined: F0-4, no-op without --smoketest=
 
 #if defined(FULLGAME) || defined(TESTGAME)
 #if defined(WIN32)
@@ -426,6 +428,7 @@ void RunUplink ( int argc, char **argv )
 		Init_Fonts	  ();
 		Init_Sound    ();
 		Init_Music    ();
+		ReSmokeTest_Start ();					// ReImagined: F0-4, no-op without --smoketest=
 
 		// Run everything
 

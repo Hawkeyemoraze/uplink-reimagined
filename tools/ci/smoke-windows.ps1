@@ -1,0 +1,61 @@
+# ReImagined: F0-4 smoke tests for Windows (CI and local use).
+#
+#   pwsh tools/ci/smoke-windows.ps1 [-BinDir build\windows-x64\bin\RelWithDebInfo] [-OutDir build\smoke] [-Modes menu,saveload]
+#
+# Runs the real uplink.exe windowed with --smoketest=<mode>. Needs a desktop
+# session with OpenGL (GitHub's windows runners have one, but only Microsoft's
+# GDI OpenGL 1.1, which is enough for Uplink's fixed-function renderer).
+param(
+    [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
+    [string]   $OutDir = "build\smoke",
+    [string[]] $Modes  = @("menu", "saveload"),
+    [int]      $TimeoutSec = 180
+)
+$ErrorActionPreference = "Stop"
+$BinDir = (Resolve-Path $BinDir).Path
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$OutDir = (Resolve-Path $OutDir).Path
+$exe = Join-Path $BinDir "uplink.exe"
+
+# Where the game keeps debug.log/saves: next to the exe today; %APPDATA% after F0-2.
+$userDirs = @((Join-Path $BinDir "users"), (Join-Path $env:APPDATA "UplinkReImagined"))
+
+function Add-Summary([string]$line) { if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $line } }
+Add-Summary "### Smoke tests (Windows)"
+
+$failed = $false
+foreach ($mode in $Modes) {
+    $out = Join-Path $OutDir $mode
+    if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+    New-Item -ItemType Directory -Force -Path $out | Out-Null
+    # Fresh profile for every run (CI runners are clean; locally this clears test leftovers only).
+    foreach ($d in $userDirs) {
+        foreach ($f in @("debug.log", "SmokeTestAgent.usr", "SmokeTestAgent.tmp")) {
+            $p = Join-Path $d $f; if (Test-Path $p) { Remove-Item -Force $p }
+        }
+    }
+
+    Write-Host "::group::smoke test: $mode"
+    $gameArgs = @("-graphics_fullscreen", "--smoketest=$mode", "--smoketest-out=$out", "--smoketest-timeout=$TimeoutSec")
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $p = Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $BinDir -PassThru
+    $null = $p.Handle   # keep a handle so ExitCode is available after the wait
+    if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) { $p.Kill(); $rc = 124 } else { $rc = $p.ExitCode }
+    $secs = [int]$sw.Elapsed.TotalSeconds
+
+    $log = $userDirs | ForEach-Object { Join-Path $_ "debug.log" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($log) {
+        Copy-Item $log (Join-Path $out "debug.log")
+        Select-String -Path $log -Pattern '\[smoketest\]' | ForEach-Object { $_.Line }
+        if ($rc -ne 0) { Write-Host "--- last lines of debug.log ---"; Get-Content $log -Tail 60 }
+    } else { Write-Host "(no debug.log found in $($userDirs -join ', '))" }
+    Write-Host "::endgroup::"
+
+    if ($rc -eq 0) { Write-Host "PASS  $mode (${secs}s)"; Add-Summary "- ✅ ``$mode`` passed in ${secs}s" }
+    else {
+        Write-Host "::error title=Smoke test $mode failed::exit code $rc after ${secs}s (2 = watchdog timeout, 124 = hung)"
+        Add-Summary "- ❌ ``$mode`` failed (exit code $rc) after ${secs}s"
+        $failed = $true
+    }
+}
+if ($failed) { exit 1 }

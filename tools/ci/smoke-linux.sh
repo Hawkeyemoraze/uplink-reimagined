@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# ReImagined: F0-4 smoke tests for Linux (CI and local use).
+#
+#   tools/ci/smoke-linux.sh [BIN_DIR] [OUT_DIR] [MODES...]
+#
+# BIN_DIR defaults to build/linux/bin, OUT_DIR to build/smoke, MODES to
+# "menu saveload". Each mode runs the real game under Xvfb with a fresh HOME,
+# so no existing ~/.uplink profile is read or touched. Needs xvfb-run;
+# ImageMagick (convert) is optional and turns the BMP screenshots into PNGs.
+set -uo pipefail
+
+BIN_DIR=$(realpath "${1:-build/linux/bin}")
+OUT_DIR=$(realpath -m "${2:-build/smoke}")
+shift 2 2>/dev/null || shift $#
+MODES=("$@")
+[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload)
+
+TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
+mkdir -p "$OUT_DIR"
+export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
+
+summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$*" >> "$GITHUB_STEP_SUMMARY"; return 0; }
+summary "### Smoke tests (Linux)"
+
+failed=0
+for mode in "${MODES[@]}"; do
+    out="$OUT_DIR/$mode"
+    home="$OUT_DIR/$mode/home"
+    rm -rf "$out"; mkdir -p "$home"
+
+    echo "::group::smoke test: $mode"
+    start=$(date +%s)
+    # Outer timeout is a backstop; the game has its own watchdog (exit code 2).
+    ( cd "$BIN_DIR" && HOME="$home" timeout $((TIMEOUT_SEC + 30)) \
+        xvfb-run -a -s "-screen 0 1024x768x24" \
+        ./uplink -graphics_fullscreen \
+        "--smoketest=$mode" "--smoketest-out=$out" "--smoketest-timeout=$TIMEOUT_SEC" \
+        > "$out/console.log" 2>&1 )
+    rc=$?
+    secs=$(( $(date +%s) - start ))
+
+    log="$home/.uplink/debug.log"
+    [ -f "$log" ] && cp "$log" "$out/debug.log"
+    grep -h '\[smoketest\]' "$out/debug.log" 2>/dev/null || echo "(no [smoketest] lines; see console.log)"
+    if [ $rc -ne 0 ]; then
+        echo "--- last lines of debug.log ---"; tail -n 60 "$out/debug.log" 2>/dev/null
+        echo "--- console.log ---"; tail -n 30 "$out/console.log"
+    fi
+    echo "::endgroup::"
+
+    if command -v convert >/dev/null; then
+        for bmp in "$out"/*.bmp; do [ -f "$bmp" ] && convert "$bmp" "${bmp%.bmp}.png" && rm -f "$bmp"; done
+    fi
+    rm -rf "$home"   # profile and saves; the plain round-trip saves stay in $out
+
+    if [ $rc -eq 0 ]; then
+        echo "PASS  $mode (${secs}s)"; summary "- ✅ \`$mode\` passed in ${secs}s"
+    else
+        echo "::error title=Smoke test $mode failed::exit code $rc after ${secs}s (2 = watchdog timeout, 124 = hung)"
+        summary "- ❌ \`$mode\` failed (exit code $rc) after ${secs}s"
+        failed=1
+    fi
+done
+exit $failed

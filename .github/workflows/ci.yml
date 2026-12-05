@@ -1,0 +1,134 @@
+# ReImagined: F0-4 continuous integration.
+#
+# Private repo: Actions minutes are limited (Windows minutes count double), so
+#  - it runs on pushes to main, on pull requests and on demand, not on every
+#    branch push (a PR branch would otherwise run twice);
+#  - a newer push cancels the older run of the same branch/PR;
+#  - doc-only changes skip it;
+#  - vcpkg binaries (Windows) and compiler output (Linux, ccache) are cached.
+# Artifacts (screenshots, logs) stay private to the repo and expire after 7 days.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'other/**', '**/*.txt', '**/*.html']
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**', 'other/**', '**/*.txt', '**/*.html']
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux build + smoke tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 400M
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            build-essential cmake ninja-build ccache xvfb xauth imagemagick \
+            libsdl2-dev libsdl2-mixer-dev libfreetype-dev libftgl-dev libtiff-dev \
+            libmikmod-dev libgl-dev libglu1-mesa-dev libgl1-mesa-dri
+
+      - name: Restore ccache
+        uses: actions/cache@v5
+        with:
+          path: .ccache
+          key: ccache-linux-${{ github.sha }}
+          restore-keys: ccache-linux-
+
+      - name: Configure
+        run: cmake --preset linux
+
+      - name: Build
+        run: |
+          cmake --build --preset linux
+          ccache --show-stats
+
+      - name: Smoke tests (boot to menu, save/load round trip)
+        run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: smoke-linux
+          path: |
+            build/smoke/**/*.png
+            build/smoke/**/*.log
+            build/smoke/**/*.sav
+          retention-days: 7
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows build (MSVC x64, vcpkg)
+    runs-on: windows-2022
+    timeout-minutes: 75   # first run builds every vcpkg port (~20 min); cached runs are much shorter
+    env:
+      # Use the vcpkg that ships on the runner image; it is a full clone, so the
+      # builtin-baseline in vcpkg.json resolves. Binaries are cached in a folder
+      # that actions/cache saves (vcpkg's own x-gha cache backend was removed).
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\.vcpkg-bincache,readwrite
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Point VCPKG_ROOT at the runner's vcpkg
+        shell: pwsh
+        run: |
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force -Path .vcpkg-bincache | Out-Null
+          # Make sure the pinned builtin-baseline exists in that clone (the image's
+          # copy is refreshed weekly, so a newer pin may need a fetch).
+          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          git -C $env:VCPKG_INSTALLATION_ROOT cat-file -e "$baseline^{commit}" 2>$null
+          if ($LASTEXITCODE -ne 0) { git -C $env:VCPKG_INSTALLATION_ROOT fetch --quiet origin }
+          git -C $env:VCPKG_INSTALLATION_ROOT log -1 --format="vcpkg baseline %h %cs %s" $baseline
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v5
+        with:
+          path: .vcpkg-bincache
+          # vcpkg's own ABI hashes decide reuse; the key only has to change when
+          # new binaries may have been produced (manifest edit or runner image update).
+          key: vcpkg-${{ runner.os }}-${{ env.ImageOS }}-${{ env.ImageVersion }}-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-${{ env.ImageOS }}-
+
+      - name: Configure (installs vcpkg dependencies)
+        run: cmake --preset windows-x64
+
+      - name: Build
+        run: cmake --build --preset windows-release -- /m /v:minimal
+
+      - name: Smoke tests (experimental on Windows)
+        # Not blocking yet: the first MSVC build (F0-1) is still being verified, and
+        # the hosted runner only offers GDI OpenGL 1.1. Promote once it is green.
+        continue-on-error: true
+        shell: pwsh
+        run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: smoke-windows
+          path: |
+            build/smoke/**/*.bmp
+            build/smoke/**/*.log
+          retention-days: 7
+          if-no-files-found: ignore
