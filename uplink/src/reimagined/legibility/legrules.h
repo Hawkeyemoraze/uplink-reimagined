@@ -28,7 +28,7 @@
 #define RI_RECEIPT_MAX          8
 #define RI_RECEIPT_LIFE_HOURS   24
 #define RI_RECEIPT_MAX_RIVALS   3
-#define RI_RECEIPT_MIN_FALL     50      // balance playtest: tenths of a percent; a smaller answer to the player's hack is a digest line, not its own mail
+#define RI_RECEIPT_MIN_FALL     100     // balance playtest: tenths of a percent; a smaller answer to the player's hack is a digest line, not its own mail
 
 // Digest event kinds (saved: never renumber).
 #define RI_DG_FALLOUT       1       // a = company, value = % change since the incident x10, yours = the player caused it

@@ -19,6 +19,7 @@ struct RiOpeningBackgroundDef
 {
     std::string id, title, tip;
     RiOpeningTool tool;
+    int money = 0;                      // ReImagined: owner pick 14B, extra starting credits
 };
 
 struct RiOpeningData

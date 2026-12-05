@@ -46,7 +46,7 @@
         { "id": "phantom",  "title": "Phantom",  "score": 600,  "line": "Half the stories told about you are not true. The other half are worse." },
         { "id": "legend",   "title": "Legend",   "score": 1500, "line": "New agents study your old jobs." }
     ],
-    "raise": { "top": 10, "min_score": 300 },
+    "raise": { "top": 0, "min_score": 300 },
     "legacy": {
         "min_score": 220,
         "max_money": 3000,

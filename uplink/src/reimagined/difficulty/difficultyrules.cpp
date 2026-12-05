@@ -147,12 +147,15 @@ std::string RiDiffLowerTarget ( const RiDiffData &data, const std::string &prese
 {
     if ( presetId == "custom" || !data.FindPreset ( presetId ) ) {
         const RiDiffPresetDef *p = HardestNoHarderThan ( data, table, true );
-        return p ? p->id : "";
+        const RiDiffPresetDef *ag = data.FindPreset ( "agent" );     // ReImagined: pick 4C, never below Agent
+        return p && ( !ag || p->rank >= ag->rank ) ? p->id : "";
     }
     int rank = data.FindPreset ( presetId )->rank;
+    const RiDiffPresetDef *agent = data.FindPreset ( "agent" );
+    int agentRank = agent ? agent->rank : 0;           // ReImagined: owner pick 4C, lowering never goes below Agent
     const RiDiffPresetDef *best = NULL;
     for ( size_t i = 0; i < data.presets.size (); ++i )
-        if ( data.presets [i].rank < rank && ( !best || data.presets [i].rank > best->rank ) ) best = &data.presets [i];
+        if ( data.presets [i].rank < rank && data.presets [i].rank >= agentRank && ( !best || data.presets [i].rank > best->rank ) ) best = &data.presets [i];
     return best ? best->id : "";
 }
 

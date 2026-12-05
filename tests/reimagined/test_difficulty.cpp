@@ -61,7 +61,7 @@ int main ()
     // spec table spot checks
     RiDiffTable story = RiDiffResolve ( d, "story" ), elite = RiDiffResolve ( d, "elite" ), vet = RiDiffResolve ( d, "veteran" );
     CHECK ( story ["trace_speed"] == 0.6f && story ["payment"] == 1.25f && story ["security_level"] == -1.0f );
-    CHECK ( elite ["trace_speed"] == 1.5f && elite ["c1_aggression"] == 1.6f && elite ["trace_min_seconds"] == 0.5f );
+    CHECK ( elite ["trace_speed"] == 1.75f && elite ["c1_aggression"] == 1.6f && elite ["trace_min_seconds"] == 0.5f );
     CHECK ( vet ["crack_time"] == 1.15f && vet ["c1_damage"] == 1.0f );          // unlisted knob keeps its default
     CHECK ( RiDiffResolve ( d, "nonsense" ) == agent );
 
@@ -84,7 +84,7 @@ int main ()
     CHECK ( RiDiffRank ( d, "story", story ) == 0 && RiDiffRank ( d, "agent", agent ) == 1 && RiDiffRank ( d, "elite", elite ) == 3 );
     CHECK ( RiDiffLowerTarget ( d, "elite", elite ) == "veteran" );
     CHECK ( RiDiffLowerTarget ( d, "veteran", vet ) == "agent" );
-    CHECK ( RiDiffLowerTarget ( d, "agent", agent ) == "story" );
+    CHECK ( RiDiffLowerTarget ( d, "agent", agent ) == "" );
     CHECK ( RiDiffLowerTarget ( d, "story", story ) == "" );
     CHECK ( RiDiffNoHarder ( d, story, agent ) && RiDiffNoHarder ( d, agent, vet ) && RiDiffNoHarder ( d, vet, elite ) );
     CHECK ( !RiDiffNoHarder ( d, elite, vet ) && !RiDiffNoHarder ( d, agent, story ) );
@@ -94,11 +94,11 @@ int main ()
     mixed ["payment"] = 0.5f;                                     // harder than veteran in one knob only
     CHECK ( RiDiffRank ( d, "custom", mixed ) == 2 );             // at least as hard as Veteran everywhere
     CHECK ( RiDiffLowerTarget ( d, "custom", mixed ) == "veteran" );
-    CHECK ( RiDiffRank ( d, "custom", agent ) == 1 && RiDiffLowerTarget ( d, "custom", agent ) == "story" );
+    CHECK ( RiDiffRank ( d, "custom", agent ) == 1 && RiDiffLowerTarget ( d, "custom", agent ) == "" );
     CHECK ( RiDiffRank ( d, "custom", story ) == 0 && RiDiffLowerTarget ( d, "custom", story ) == "" );
     RiDiffTable easier = agent;
     easier ["trace_speed"] = 0.9f;                                // a little easier than Agent, harder than Story
-    CHECK ( RiDiffRank ( d, "custom", easier ) == 0 && RiDiffLowerTarget ( d, "custom", easier ) == "story" );
+    CHECK ( RiDiffRank ( d, "custom", easier ) == 0 && RiDiffLowerTarget ( d, "custom", easier ) == "" );
 
     // security levels stay between 1 and 5
     CHECK ( RiDiffSecurityLevel ( 3, 0 ) == 3 && RiDiffSecurityLevel ( 3, 1 ) == 4 && RiDiffSecurityLevel ( 5, 1 ) == 5 );
@@ -107,7 +107,7 @@ int main ()
     // custom table text round trip
     std::map<std::string, float> back;
     RiDiffTableFromText ( RiDiffTableToText ( elite ), back );
-    CHECK ( back.size () == elite.size () && back ["trace_speed"] == 1.5f && back ["security_level"] == 1.0f );
+    CHECK ( back.size () == elite.size () && back ["trace_speed"] == 1.75f && back ["security_level"] == 1.0f );
 
     // mods: add a knob and a preset, replace a value, remove a preset, bad input is reported
     RiDiffData m = d;
@@ -125,7 +125,7 @@ int main ()
     RiDiffReset ();
     CHECK ( RiDiff ( "trace_speed" ) == 1.0f && RiDiffAdd ( "security_level" ) == 0 && strcmp ( RiDiffPreset (), "agent" ) == 0 && RiDiffRankNow () == 1 );
     RiDiffSetTable ( elite, "elite", 3 );
-    CHECK ( RiDiff ( "trace_speed" ) == 1.5f && RiDiffAdd ( "security_level" ) == 1 && strcmp ( RiDiffPreset (), "elite" ) == 0 && RiDiffRankNow () == 3 );
+    CHECK ( RiDiff ( "trace_speed" ) == 1.75f && RiDiffAdd ( "security_level" ) == 1 && strcmp ( RiDiffPreset (), "elite" ) == 0 && RiDiffRankNow () == 3 );
     CHECK ( RiDiffI ( "trace_min_seconds", 2 ) == 1 && RiDiffI ( "crack_time", 100 ) == 130 );
     RiDiffSetTable ( story, "story", 0 );
     CHECK ( RiDiffI ( "trace_min_seconds", 2 ) == 4 );

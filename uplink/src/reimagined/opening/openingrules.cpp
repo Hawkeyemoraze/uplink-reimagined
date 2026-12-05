@@ -36,6 +36,7 @@ void RiOpeningMerge ( const RiJson &root, const std::string &source, RiOpeningDa
         b.id = id;
         b.title = row.GetString ( "title", "" );
         b.tip = row.GetString ( "tip", "" );
+        b.money = row.GetInt ( "money", 0 );
         const RiJson *tool = row.Get ( "tool" );
         if ( tool && tool->IsObject () ) {
             b.tool.name = tool->GetString ( "name", "" );

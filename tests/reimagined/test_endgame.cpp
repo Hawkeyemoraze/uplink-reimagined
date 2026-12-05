@@ -105,14 +105,14 @@ int main ()
     CHECK ( RiEgRaiseTarget ( diff, "elite", elite ).empty () );
     CHECK ( RiEgRaiseTarget ( diff, "custom", agent ) == "veteran" );           // Agent table as Custom: not "agent" itself
     RiDiffTable mixed = agent;
-    mixed ["trace_speed"] = 1.6f;                                                // harder than Elite in one knob only
+    mixed ["trace_speed"] = 1.9f;                                                // harder than Elite in one knob only
     CHECK ( RiEgRaiseTarget ( diff, "custom", mixed ).empty () );
     RiDiffTable soft = agent;
     soft ["payment"] = 1.1f;                                                     // easier than Agent in one knob
     CHECK ( RiEgRaiseTarget ( diff, "custom", soft ) == "agent" );
 
     CHECK ( !RiEgRaiseAllowed ( data, 0, 50, false, true ) );
-    CHECK ( RiEgRaiseAllowed ( data, 0, data.raiseTop, false, true ) );
+    CHECK ( !RiEgRaiseAllowed ( data, 0, 1, false, true ) );   // pick 4C: only the score opens a raise
     CHECK ( RiEgRaiseAllowed ( data, data.raiseMinScore, 50, false, true ) );
     CHECK ( !RiEgRaiseAllowed ( data, data.raiseMinScore, 1, true, true ) );     // once per agent
     CHECK ( !RiEgRaiseAllowed ( data, data.raiseMinScore, 1, false, false ) );   // nothing harder
@@ -141,7 +141,7 @@ int main ()
     CHECK ( RiDiffNoHarder ( diff, agent, burned ) && !RiDiffNoHarder ( diff, burned, agent ) );
     RiDiffTable eliteBurned = elite;
     RiEgApplyVariant ( diff, eliteBurned, *data.FindVariant ( "burned" ) );
-    CHECK ( eliteBurned ["fine"] <= 2.0f && fabsf ( eliteBurned ["fine"] - 1.875f ) < 1e-5f );
+    CHECK ( eliteBurned ["fine"] <= 2.0f && eliteBurned ["fine"] == 2.0f );
     RiDiffTable nameless = vet;
     RiEgApplyVariant ( diff, nameless, *data.FindVariant ( "nameless" ) );
     CHECK ( nameless == vet );
