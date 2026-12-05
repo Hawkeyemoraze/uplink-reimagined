@@ -84,6 +84,9 @@ void RiDirtyDaily ()
     if ( heat > 0 ) RiHeatAdd ( "feds", heat, "unlaundered money" );
 }
 
+static RiDirtyLeadBoostFn g_leadBoost = NULL;
+void RiDirtySetLeadBoost ( RiDirtyLeadBoostFn fn ) { g_leadBoost = fn; }
+
 void RiDirtyHourly ()
 {
     if ( !RiC8GameUp () || g_ledger.pending.empty () ) return;
@@ -94,6 +97,7 @@ void RiDirtyHourly ()
     if ( version < 1 ) version = 1;
     if ( version > RI_TUMBLER_VERSIONS ) version = RI_TUMBLER_VERSIONS;
 
+    double boost = g_leadBoost ? g_leadBoost () : 1.0;      // read before the batches leave the books
     long long settled = 0;
     int n = RiTumblerSettle ( g_ledger, RiC8HourNow (), &settled );
     if ( n <= 0 ) return;
@@ -101,7 +105,7 @@ void RiDirtyHourly ()
 
     bool lead = false;
     for ( int i = 0; i < n; ++i )
-        if ( NumberGenerator::RandomUniformNumber () < t.tumbler [version - 1].leadChance ) lead = true;
+        if ( NumberGenerator::RandomUniformNumber () < t.tumbler [version - 1].leadChance * boost ) lead = true;
     if ( lead && t.leadHeat > 0 ) {
         RiHeatAdd ( "feds", t.leadHeat, "tumbler traced" );
         RiStatAdd ( "c8.tumbler_leads" );

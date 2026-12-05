@@ -76,7 +76,7 @@ A deal pays after 2 to 6 game hours, or 8 when an insurer pays.
 |---|---|
 | Refuse to talk | `refuse_base` 45 / 37 / 15 % by tool version, x (1 - 0.3 x leverage), +20 points for Expanding companies. Decided when the case opens, shown at the first round |
 | Restore | `restore_rate` 3 % per hour x (1 + 0.15 x security) x 1.25 for large companies / `tier_resist` (1.0/1.2/1.4) x backup quality (None 0, Stale 0.5, Nightly 1.0, Offsite 1.5). A restored company with leverage under 0.3 closes the case |
-| Incident-response team | 30 % (60 % for size 30+), arrives after 6 to 12 hours, restore x1.5. PR 4 adds its sweep for leftover logs, pentest backdoors and implants |
+| Incident-response team | 30 % (60 % for size 30+), arrives after 6 to 12 hours, restore x1.5. its arrival sweeps the machine (section 12) |
 | Feds | 20 % at open; a company that had not called them does so 40 % of the time when a leak threat goes out; banks and Government always. Reserve x0.7 and a 30 % chance that the payment is **marked** |
 | Refuse late | Once restore passes 70 % and leverage is under 0.3 |
 | Banks and Government | Never pay (pay modifier 0); their data still sells |
@@ -187,3 +187,22 @@ Lock-only pay rates match today's tool (30 / 44 / 74 %) within a few points.
 - **Threat.** Reopens a closed, unpaid case once for `threat_hours`. The second close sends the
   outcome mail but no second news story, fine or failure heat.
 - **Clean-up.** A closed case leaves the list when its data is leaked, sold or deleted from memory.
+
+## 12. Responses and money (build step 4)
+
+- **Response team sweep** (`Sweep`, on arrival): a leftover ransom log is traced to the player at
+  once (fine, feds +5, corp +15) instead of at the case close, so the player has 6 to 12 hours to
+  delete it. The company's white hat backdoors are rolled for discovery (`RiC7AttackNoticed`) and
+  `RiImplantSweep` finds an unshipped supply-chain implant of that company or closes the open
+  backdoors of a shipped one. A mail says what was found.
+- **Feds** are called at open (feds +`heat_feds`, a mail) or when a leak threat makes them join.
+- **Marked payments**: a marked payment is added to a marked total (`C7.extort.resp`). While it is
+  on the books the feds get +`marked_daily_heat` a day, and the tumbler's lead chance is multiplied
+  by `marked_lead_mult` (hook `RiDirtySetLeadBoost` in `dirtymoney.h`). The total shrinks as the
+  ledger's exposure does.
+- **Public refusal**: a refusing company posts a "we do not negotiate" story and its share price
+  edges up; banks and Government use a policy statement.
+- **Bounty**: a company that traced the player or was leaked on posts a C1 bounty contract once
+  its corp heat reaches `bounty_heat`.
+- **Save**: block `C7.extort.resp` v1 (marked total, machines already traced, companies that
+  posted a bounty).

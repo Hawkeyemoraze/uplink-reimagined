@@ -104,6 +104,9 @@ struct RiExtTuning
     int    backupOdds [4];                  // % of companies: none, stale, nightly, offsite
     int    insuranceOdds [3];               // % of companies: none, capped, generous
     float  alarmTraceSpeed;                 // trace speed multiplier after a transfer alarm
+    int    bountyHeat;                      // corp heat at which a traced or leaked-on company posts a bounty
+    int    markedDailyHeat;                 // feds heat a day while marked money is unlaundered
+    float  markedLeadMult;                  // multiplies the tumbler lead chance while marked money is in the mix
     int    heatLock, heatExfil, heatLeakCorp, heatLeakFeds, heatWipe, heatFeds, heatSaleExchange, heatSaleRival;
 
     RiExtTuning ();

@@ -55,6 +55,7 @@ bool  RiExtCanWipe ( const char *ip );
 bool  RiExtWipe ( const char *ip );
 
 int   RiExtCountActive ();
+int   RiExtMarkedCredits ();                        // marked ransom money still on the books
 std::string RiExtSummary ();                        // one line for the tool bar, "" when no case is open
 
 // ---- the Ransom Desk (stage 4 and 5) ---------------------------------------------------------

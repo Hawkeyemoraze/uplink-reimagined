@@ -70,6 +70,7 @@ RiExtTuning::RiExtTuning ()
     backupOdds [0] = 15; backupOdds [1] = 25; backupOdds [2] = 40; backupOdds [3] = 20;
     insuranceOdds [0] = 50; insuranceOdds [1] = 30; insuranceOdds [2] = 20;
     alarmTraceSpeed = 1.25f;
+    bountyHeat = 60; markedDailyHeat = 2; markedLeadMult = 3.0f;
     heatLock = 20; heatExfil = 5; heatLeakCorp = 10; heatLeakFeds = 3; heatWipe = 5; heatFeds = 8;
     heatSaleExchange = 6; heatSaleRival = 8;
 }
@@ -197,6 +198,9 @@ void RiExtTuneMerge ( const RiJson &root, const std::string &source, std::vector
     m.ArrI ( "backup_odds", t.backupOdds, 4, 0, 100 );
     m.ArrI ( "insurance_odds", t.insuranceOdds, 3, 0, 100 );
     m.Flt  ( "alarm_trace_speed", t.alarmTraceSpeed, 1.0f, 10.0f );
+    m.Int  ( "bounty_heat", t.bountyHeat, 0, 100 );
+    m.Int  ( "marked_daily_heat", t.markedDailyHeat, 0, 100 );
+    m.Flt  ( "marked_lead_mult", t.markedLeadMult, 1.0f, 10.0f );
     m.Int  ( "heat_lock", t.heatLock, 0, 100 );
     m.Int  ( "heat_exfil", t.heatExfil, 0, 100 );
     m.Int  ( "heat_leak_corp", t.heatLeakCorp, 0, 100 );

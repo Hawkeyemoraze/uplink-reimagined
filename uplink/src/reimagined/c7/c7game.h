@@ -48,6 +48,9 @@ int  RiImplantPlant       ( float version );
 int  RiImplantSellable    ();                                       // credits the next list would fetch, 0 if none
 int  RiImplantSell        ();                                       // credits paid
 std::string RiImplantSummary ();
+// An incident-response team is combing this company's systems (C7 extortion): an implant not yet
+// shipped is found, and the open backdoors of a shipped one are closed. Returns how many things were found.
+int  RiImplantSweep ( const char *company );
 
 // ---- shared by the three tools (c7game.cpp) -----------------------------------------
 

@@ -28,4 +28,9 @@ RiDirtyLedger &RiDirtyGetLedger ();
 void           RiDirtyDaily ();                 // the daily heat step (also run by the daily notification)
 void           RiDirtyHourly ();                // tumbler batches settle
 
+// C7 extortion: marked ransom money. A feature may register a function that multiplies the lead
+// chance of the batches settling this hour (1.0 = no change). NULL removes it.
+typedef float (*RiDirtyLeadBoostFn) ();
+void           RiDirtySetLeadBoost ( RiDirtyLeadBoostFn fn );
+
 #endif

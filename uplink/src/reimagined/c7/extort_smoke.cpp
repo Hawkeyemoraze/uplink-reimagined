@@ -50,6 +50,7 @@ Computer *s_target = NULL;
 std::string s_company;
 int s_known = 0, s_credibility = 0;
 size_t s_cases = 0;
+int s_marked = 0;
 
 Player *ThePlayer () { return game->GetWorld ()->GetPlayer (); }
 
@@ -305,12 +306,57 @@ int Desk ( std::string &shot, std::string &error )
     s_credibility = RiExtCredibility ();
     s_cases = RiExtGet ().cases.size ();
     shot = "ransom-desk.bmp";
+    return 500;
+}
+
+// Responses: a second company with the feds, a response team and a marked payment, forced so the
+// test does not depend on the dice.
+int Responses ( std::string &shot, std::string &error )
+{
+    DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+    Computer *other = NULL;
+    for ( int i = 0; i < all->Size () && !other; ++i ) {
+        Computer *c = all->ValidIndex ( i ) ? all->GetData ( i ) : NULL;
+        if ( !c || c->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE || !c->isrunning || s_company == c->companyname ) continue;
+        if ( RiC7ProtectedCompany ( c->companyname ) ) continue;
+        ConnectAdmin ( c );
+        if ( RiExtCheckTarget ( 3.0f, NULL ) == RI_C7_OK ) other = c;
+    }
+    delete all;
+    if ( !other ) { error = "no second system to lock"; return -1; }
+    int fedsBefore = RiHeatGet ( "feds" );
+    if ( RiExtLock ( other->ip, 3.0f, false ) != RI_C7_OK ) { error = "the second lock failed"; return -1; }
+    RiExtCase &c = RiExtGet ().cases.back ();
+    c.feds = true; c.marked = true; c.refuseAtOpen = false; c.irHour = c.hours + 1; c.payMod = 100;
+    if ( c.demand < 5000 ) c.demand = 5000;
+    c.offer = c.demand - 500;                                      // an offer to take at once
+    int mails = ThePlayer ()->messages.Size (), missions = ThePlayer ()->missions.Size ();
+    Tick ( 2 );                                                    // the response team arrives, finds the log
+    if ( !RiExtGet ().cases.back ().irArrived ) { error = "the response team never arrived"; return -1; }
+    if ( ThePlayer ()->missions.Size () <= missions ) { error = "the response team did not trace the log to the player"; return -1; }
+    if ( ThePlayer ()->messages.Size () <= mails ) { error = "the sweep sent no mail"; return -1; }
+    RiExtCase &cc = RiExtGet ().cases.back ();
+    if ( RiExtMove ( cc, RI_MOVE_ACCEPT ) != RI_MOVE_OK || cc.state != RI_EXT_PAID ) { error = "could not take the offer"; return -1; }
+    cc.marked = true;                                              // the deal rolls this; force it
+    int guard = 0;
+    while ( RiExtCountActive () > 0 && ++guard < 40 ) Tick ( 1 );
+    if ( RiExtMarkedCredits () <= 0 ) { error = "a marked payment left no mark on the money"; return -1; }
+    int heat = RiHeatGet ( "feds" );
+    RiSmokeLog ( "responses: feds heat %d -> %d, marked %d", fedsBefore, heat, RiExtMarkedCredits () );
+    int beforeDaily = RiHeatGet ( "feds" );
+    Tick ( 24 );                                                   // a day passes with the money unwashed
+    if ( RiHeatGet ( "feds" ) <= beforeDaily ) { error = "marked money added no daily heat"; return -1; }
+    s_credibility = RiExtCredibility ();
+    s_known = RiExtKnown ( s_company.c_str () );
+    s_cases = RiExtGet ().cases.size ();
+    s_marked = RiExtMarkedCredits ();
+    shot = "ransom-responses.bmp";
     return 0;
 }
 
 int Stage ( int stage, std::string &shot, std::string &error )
 {
-    return stage == 0 ? ReconAndLock ( shot, error ) : stage == 1 ? Negotiate ( shot, error ) : Desk ( shot, error );
+    return stage == 0 ? ReconAndLock ( shot, error ) : stage == 1 ? Negotiate ( shot, error ) : stage == 2 ? Desk ( shot, error ) : Responses ( shot, error );
 }
 
 bool AfterLoad ( std::string &error )
@@ -319,6 +365,7 @@ bool AfterLoad ( std::string &error )
     if ( RiExtKnown ( s_company.c_str () ) != s_known ) { error = "recon knowledge did not survive the save"; return false; }
     if ( RiExtCredibility () != s_credibility ) { error = "credibility did not survive the save"; return false; }
     if ( RiExtGet ().cases.size () != s_cases ) { error = "closed cases with data did not survive the save"; return false; }
+    if ( RiExtMarkedCredits () != s_marked ) { error = "marked money did not survive the save"; return false; }
     RiSmokeLog ( "ransom after load: known %d, credibility %d, %d case(s) kept", s_known, s_credibility, (int) s_cases );
     return true;
 }

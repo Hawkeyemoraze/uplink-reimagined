@@ -36,6 +36,8 @@
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/c8rules.h"
 #include "reimagined/c8/exchange.h"
+#include "reimagined/c8/dirtymoney.h"
+#include "reimagined/defense/bountymission.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
 #include "reimagined/c7/extortion.h"
@@ -56,6 +58,16 @@ struct State
 
 State g;
 std::string g_alarmIp;                          // transfer alarm on this system, until the player connects elsewhere
+
+// Consequences of the responses (stage 4): marked money, traces found by response teams, bounties.
+struct Resp
+{
+    Resp () : marked ( 0 ) {}
+    int marked;                                 // marked ransom credits that may still be unlaundered
+    std::set<std::string> traced;               // machines where a response team already found the player's log
+    std::set<std::string> bountied;             // companies that already posted a bounty because of extortion
+};
+Resp g_resp;
 
 Player *ThePlayer () { return game->GetWorld ()->GetPlayer (); }
 
@@ -141,6 +153,9 @@ const char *RetainerWord ( int r )
 
 } // namespace
 
+static void MaybeBounty ( const char *company );
+static void FedsCalled ( const RiExtCase &c );
+
 // ---- profile switch, truth and recon ------------------------------------------------------
 
 bool RiExtEnabled () { return g.enabled; }
@@ -152,6 +167,7 @@ void RiExtOnNewGame ()
     for ( int i = 0; i < 4; ++i ) g.salt = ( g.salt << 8 ) | (unsigned int) NumberGenerator::RandomNumber ( 256 );
     if ( !g.salt ) g.salt = 0xC7E7u;
     g_alarmIp.clear ();
+    g_resp = Resp ();
     RiExtGet ().Clear ();
 }
 
@@ -457,6 +473,7 @@ int RiExtLock ( const char *ip, float version, bool partial )
                UtArg ( t.roundHours ), UtArg ( c.deadline ), comp->name );
     body += part;
     Mail ( subject, body.c_str () );
+    if ( c.feds ) FedsCalled ( c );
     return RI_C7_OK;
 }
 
@@ -493,6 +510,27 @@ static void TracedCheck ( const RiExtCase &c, Computer *comp )
     UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7.ransom_traced_body", "{1}'s investigators found the log you left on {2}. A fine has been issued." ), c.company.c_str (), comp->name );
     Mail ( subject, body );
     RiStatAdd ( "c7.ransom_traced" );
+    g_resp.traced.insert ( c.ip );
+    MaybeBounty ( c.company.c_str () );
+}
+
+// A response team arrives: it combs the company's systems for what the player left behind.
+static void Sweep ( const RiExtCase &c )
+{
+    Computer *comp = RiC7ComputerAt ( c.ip.c_str () );
+    bool log = comp && RiC7HasLog ( comp, RI_RANSOM_LOG_TEXT ) && !g_resp.traced.count ( c.ip );
+    if ( log ) TracedCheck ( c, comp );
+    RiC7AttackNoticed ( c.company.c_str () );                       // white hat backdoors left in this company may be found
+    int found = RiImplantSweep ( c.company.c_str () );
+    char subject [128], body [400];
+    UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.sweep_subject", "{1}'s response team found something" ), c.company.c_str () );
+    if ( log )
+        UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.sweep_log", "The response team found the log you left behind and traced it to you. A fine has been issued." ) );
+    else if ( found > 0 )
+        UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.sweep_implant", "The response team found {1} piece(s) of your code on {2}'s systems and removed them." ), UtArg ( found ), c.company.c_str () );
+    else return;
+    Mail ( subject, body );
+    RiStatAdd ( "c7x.sweeps_found" );
 }
 
 // Applies the outcome of a case that just stopped being active.
@@ -510,6 +548,12 @@ static void Settle ( RiExtCase &c )
         char reason [96];
         UtFormat ( reason, sizeof ( reason ), UT ( "reimagined.c7.ransom_pay_reason", "Settlement from {1}" ), company );
         RiC7Pay ( c.paid, reason, "ransom" );
+        if ( c.marked ) {
+            g_resp.marked += c.paid;
+            RiStatAdd ( "c7x.marked_payments" );
+            RiC7Mail ( UT ( "reimagined.c7x.marked_from", "Tumbler operator" ), UT ( "reimagined.c7x.marked_subject", "Careful with that payment" ),
+                       UT ( "reimagined.c7x.marked_body", "The serial numbers on that payment were recorded by the police. Until it is washed it will keep drawing attention, and a mix that carries it is more likely to be traced." ) );
+        }
         RiExtCredOnPaid ();
         RiStatAdd ( "c7.ransom_paid" );
         RiStatAdd ( "c7.ransom_credits", c.paid );
@@ -537,12 +581,44 @@ static void Settle ( RiExtCase &c )
                        company, why, sysname, UtArg ( (int) c.takenFiles.size () ) );
         else
             UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.end_body", "{1} {2}. {3} is running again. The case is closed." ), company, why, sysname );
-        UtFormat ( headline, sizeof ( headline ), UT ( "reimagined.c7.news_restored_head", "{1} recovers from attack without paying" ), company );
-        UtFormat ( story, sizeof ( story ), UT ( "reimagined.c7.news_restored_body", "{1} says its systems are back online after an attack that locked one of its computers. It refused the attackers' demands." ), company );
+        if ( c.state == RI_EXT_REFUSED ) {
+            // a public refusal: the company says it will never deal, and the market likes the stance
+            UtFormat ( headline, sizeof ( headline ), UT ( "reimagined.c7x.news_refuse_head", "{1}: we do not negotiate with criminals" ), company );
+            UtFormat ( story, sizeof ( story ), c.payMod <= 0
+                       ? UT ( "reimagined.c7x.news_refuse_policy", "{1} said today that, as a matter of policy, it will never pay or talk to the group that attacked one of its computer systems. Police are investigating." )
+                       : UT ( "reimagined.c7x.news_refuse_body", "{1} has told reporters it will not pay the group that locked one of its systems, and has called in the police. Its share price edged up on the news." ), company );
+            if ( !again ) RiMarketGet ().ApplyShock ( company, RI_SHOCK_GOOD_NEWS, 0.15, true, false );
+        }
+        else {
+            UtFormat ( headline, sizeof ( headline ), UT ( "reimagined.c7.news_restored_head", "{1} recovers from attack without paying" ), company );
+            UtFormat ( story, sizeof ( story ), UT ( "reimagined.c7.news_restored_body", "{1} says its systems are back online after an attack that locked one of its computers. It refused the attackers' demands." ), company );
+        }
     }
     Mail ( subject, body );
     if ( !again || c.state == RI_EXT_PAID ) RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, company, headline, story );
-    if ( !again ) TracedCheck ( c, comp );
+    if ( !again && !g_resp.traced.count ( c.ip ) ) TracedCheck ( c, comp );
+}
+
+// A company that traced or was leaked on posts a bounty once its heat is high enough.
+static void MaybeBounty ( const char *company )
+{
+    if ( !company || g_resp.bountied.count ( company ) ) return;
+    if ( RiHeatGet ( RiHeatKey ( RI_HEAT_KIND_CORP, company ).c_str () ) < RiExtTune ().bountyHeat ) return;
+    if ( !RiDefenseBountyPost ( company ) ) return;
+    g_resp.bountied.insert ( company );
+    RiStatAdd ( "c7x.bounties" );
+}
+
+// The feds were called: heat now, and a heads-up so the player knows what to expect.
+static void FedsCalled ( const RiExtCase &c )
+{
+    RiHeatAdd ( "feds", RiExtTune ().heatFeds, "ransomware reported" );
+    char subject [128], body [400];
+    UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.feds_subject", "{1} has called the federal police" ), c.company.c_str () );
+    UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.feds_body",
+               "Federal investigators are working with {1}. Expect them to pay less, and to watch where the money goes." ), c.company.c_str () );
+    Mail ( subject, body );
+    RiStatAdd ( "c7x.feds_called" );
 }
 
 // The company's answer after a negotiation round, in its own voice.
@@ -688,9 +764,10 @@ std::string RiExtDeskMove ( size_t index, int move, bool *ok )
     if ( ok ) *ok = false;
     RiExtCase *c = DeskCase ( index );
     if ( !c || !RiExtDeskCanMove ( index, move ) ) return UT ( "reimagined.c7x.desk_cannot", "Not possible right now" );
-    bool wasOpen = c->state == RI_EXT_OPEN;
+    bool wasOpen = c->state == RI_EXT_OPEN, hadFeds = c->feds;
     RiExtMove ( *c, move );
     if ( ok ) *ok = true;
+    if ( move == RI_MOVE_THREATEN && c->feds && !hadFeds ) FedsCalled ( *c );
     char text [200];
     if ( wasOpen && c->state == RI_EXT_PAID ) {
         DealMail ( *c );
@@ -746,6 +823,7 @@ std::string RiExtDeskLeak ( size_t index, int outlet, bool *ok )
                    : UT ( "reimagined.c7x.news_leak_body", "Internal files stolen from {1} in a recent attack have been published after the company refused to pay. Customers and regulators are asking questions." ), company );
         RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, company, headline, story );
         RiStatAdd ( "c7x.leaks_published" );
+        MaybeBounty ( company );
         UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.desk_did_publish", "{1}'s files are public" ), company );
     }
     else if ( outlet == RI_LEAK_RIVAL ) {
@@ -802,6 +880,30 @@ static bool ExchangeSell ( const std::string &id, int )
 
 RI_REGISTER_EXCHANGE_GOODS ( "C7.data", ExchangeList, ExchangeSell );
 
+// Marked money is only marked while it is still on the books: washing it removes the mark.
+static void TrimMarked ()
+{
+    if ( g_resp.marked <= 0 ) return;
+    long long exposure = RiDirtyGetLedger ().Exposure ();
+    if ( g_resp.marked > exposure ) g_resp.marked = (int) exposure;
+}
+
+int RiExtMarkedCredits () { return g_resp.marked; }
+
+static float LeadBoost () { return g_resp.marked > 0 ? RiExtTune ().markedLeadMult : 1.0f; }
+
+struct LeadBoostRegistrar { LeadBoostRegistrar () { RiDirtySetLeadBoost ( LeadBoost ); } };
+static LeadBoostRegistrar g_leadBoostReg;
+
+static void ExtortDaily ()
+{
+    if ( !g.enabled ) return;
+    TrimMarked ();
+    if ( g_resp.marked > 0 ) RiHeatAdd ( "feds", RiExtTune ().markedDailyHeat, "marked money" );
+}
+
+RI_C7_DAILY ( ExtortDaily );
+
 static void ExtortHour ()
 {
     if ( !g.enabled ) return;
@@ -817,6 +919,7 @@ static void ExtortHour ()
         const char *company = c.company.c_str ();
         char subject [128], body [512];
 
+        if ( c.irArrived && !hadIr ) Sweep ( c );
         if ( c.irArrived && !hadIr && c.state == RI_EXT_OPEN ) {
             UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7x.ir_subject", "{1} has called in a response team" ), company );
             UtFormat ( body, sizeof ( body ), UT ( "reimagined.c7x.ir_body", "Specialists are now working on {1}'s systems. The restore will go half as fast again, and they are looking for traces of you." ), company );
@@ -834,6 +937,7 @@ static void ExtortHour ()
         if ( wasOpen && c.state == RI_EXT_PAID ) DealMail ( c );
         if ( !RiExtActive ( c ) ) Settle ( c );
     }
+    TrimMarked ();
     // closed cases stay only while their data can still be leaked or sold
     for ( int i = (int) cases.size () - 1; i >= 0; --i )
         if ( cases [i].settled && !RiExtActive ( cases [i] ) && ( !RiExtCanLeak ( cases [i] ) || RiExtHeld ( cases [i] ) == 0 ) )
@@ -895,3 +999,32 @@ static void Extort_Reset ()
 }
 
 static RiSaveExtRegistrar g_extortReg ( "C7.extort", 1, Extort_Save, Extort_Load, Extort_Reset, NULL );
+
+// ---- save block "C7.extort.resp" v1: marked money, traces found, bounties -------------------------
+
+static void Resp_Save ( FILE *f )
+{
+    RiWriteInt ( f, g_resp.marked );
+    RiWriteInt ( f, (int) g_resp.traced.size () );
+    for ( std::set<std::string>::const_iterator it = g_resp.traced.begin (); it != g_resp.traced.end (); ++it ) RiWriteStr ( f, *it );
+    RiWriteInt ( f, (int) g_resp.bountied.size () );
+    for ( std::set<std::string>::const_iterator it = g_resp.bountied.begin (); it != g_resp.bountied.end (); ++it ) RiWriteStr ( f, *it );
+}
+
+static bool Resp_Load ( FILE *f, int )
+{
+    Resp r;
+    int32_t marked, n;
+    if ( !RiReadInt ( f, marked ) || marked < 0 || !RiReadCount ( f, n, 100000 ) ) return false;
+    r.marked = marked;
+    for ( int i = 0; i < n; ++i ) { std::string ip; if ( !RiReadStr ( f, ip, 64 ) ) return false; r.traced.insert ( ip ); }
+    if ( !RiReadCount ( f, n, 100000 ) ) return false;
+    for ( int i = 0; i < n; ++i ) { std::string name; if ( !RiReadStr ( f, name, 256 ) ) return false; r.bountied.insert ( name ); }
+    g_resp = r;
+    return true;
+}
+
+static void Resp_Reset () { g_resp = Resp (); }
+static bool Resp_ShouldSave () { return g.enabled; }
+
+static RiSaveExtRegistrar g_respReg ( "C7.extort.resp", 1, Resp_Save, Resp_Load, Resp_Reset, Resp_ShouldSave );

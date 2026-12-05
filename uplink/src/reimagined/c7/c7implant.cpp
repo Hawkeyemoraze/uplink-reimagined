@@ -259,6 +259,30 @@ static void ImplantDaily ()
 
 RI_C7_DAILY ( ImplantDaily );
 
+int RiImplantSweep ( const char *company )
+{
+    std::vector<RiImplant> &all = RiC7Get ().implants;
+    int found = 0;
+    for ( int i = (int) all.size () - 1; i >= 0; --i ) {
+        RiImplant &m = all [i];
+        if ( !company || m.vendor != company ) continue;
+        if ( !m.shipped ) {
+            RiImplant copy = m;
+            all.erase ( all.begin () + i );
+            Found ( copy );
+            ++found;
+            continue;
+        }
+        for ( int d = (int) m.doors.size () - 1; d >= 0; --d ) {
+            CloseBackdoor ( m.doors [d] );
+            m.doors.erase ( m.doors.begin () + d );
+            ++m.found; ++found;
+        }
+        if ( RiImplantFinished ( m ) ) all.erase ( all.begin () + i );
+    }
+    return found;
+}
+
 // ---- selling ------------------------------------------------------------------------
 
 int RiImplantSellable ()

@@ -83,6 +83,9 @@
         "backup_odds": [15, 25, 40, 20],    // % of companies with no, stale, nightly, offsite backups
         "insurance_odds": [50, 30, 20],     // % with no, capped, generous cyber insurance
         "alarm_trace_speed": 1.25,          // the trace runs this much faster after a transfer alarm
+        "bounty_heat": 60,                  // corp heat at which a company that traced you or was leaked on posts a bounty
+        "marked_daily_heat": 2,             // feds heat a day while marked ransom money is unlaundered
+        "marked_lead_mult": 3.0,            // tumbler lead chance multiplier while marked money is in the mix
         "heat_lock": 20,
         "heat_exfil": 5,
         "heat_leak_corp": 10,
