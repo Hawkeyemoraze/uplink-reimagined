@@ -33,6 +33,7 @@
 #include "world/computer/computer.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/polish/polish_ui.h"	// ReImagined: P7 world speed
 #include "mmgr.h"
 
 
@@ -235,7 +236,7 @@ void TraceTracker::Tick ( int n )
 
             int timeremaining = game->GetWorld ()->GetPlayer ()->TimeRemaining ();
 
-            traceestimate = (int) ( EclGetAccurateTime () + timeremaining * 1000 );
+            traceestimate = (int) ( EclGetAccurateTime () + timeremaining * 1000 / RiWorldSpeedFactor () );		// ReImagined: P7, trace time is game time; at 2x it passes in half the real time
             traceprogress = connection->traceprogress;
 
         }

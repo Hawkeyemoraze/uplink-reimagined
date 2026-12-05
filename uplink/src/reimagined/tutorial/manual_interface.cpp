@@ -25,6 +25,7 @@
 #include "reimagined/data/gamedata.h"
 #include "reimagined/data/rijson.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/polish/polish.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/tutorial/manual_interface.h"
 #include "reimagined/tutorial/tutorial_ids.h"
@@ -50,8 +51,23 @@ int g_top = 0;                              // first row shown (list or text)
 std::string g_category = "software";
 std::string g_topic;                        // "" = the list
 std::string g_pendingTopic;                 // set before the screen opens
+std::string g_filter;                       // P7: words typed in the search box ("" = no search)
+
+// P7: the topics on show: one category, or (while searching) every topic whose title or text matches.
+std::vector<int> VisibleTopics ( const RiManualData &d )
+{
+    if ( g_filter.empty () ) return RiManualTopicsIn ( d, g_category );
+    return RiManualSearch ( d, g_filter );
+}
 
 void Rebuild ();
+
+// P7: list rows are taller than text rows and the search box sits under them.
+int ListRows ()
+{
+    int n = ( g_h - 40 - 50 ) / ROW_H;
+    return n < 3 ? 3 : ( n > g_rows ? g_rows : n );
+}
 
 std::string Localized ( const RiManualTopic &t, size_t line )
 {
@@ -68,6 +84,8 @@ void CategoryClick ( Button * )
     size_t at = 0;
     while ( at < cats.size () && cats [at] != g_category ) ++at;
     g_category = cats [( at + 1 ) % cats.size ()];
+    g_filter.clear ();
+    if ( EclGetButton ( (char *) "ri_p7_man_search" ) ) EclRegisterCaptionChange ( (char *) "ri_p7_man_search", (char *) "" );     // ReImagined: P7
     g_top = 0;
     g_topic.clear ();
     Rebuild ();
@@ -77,7 +95,8 @@ void BackClick ( Button * ) { g_topic.clear (); g_top = 0; Rebuild (); }
 
 void ScrollClick ( Button *button )
 {
-    g_top += strcmp ( button->name, "ri_c6_man_down" ) == 0 ? g_rows - 1 : -( g_rows - 1 );
+    int page = ( g_topic.empty () ? ListRows () : g_rows ) - 1;
+    g_top += strcmp ( button->name, "ri_c6_man_down" ) == 0 ? page : -page;
     if ( g_top < 0 ) g_top = 0;
     Rebuild ();
 }
@@ -86,7 +105,7 @@ void TopicClick ( Button *button )
 {
     int row = 0;
     if ( sscanf ( button->name, "ri_c6_man_row %d", &row ) != 1 ) return;
-    std::vector<int> list = RiManualTopicsIn ( RiManualGet (), g_category );
+    std::vector<int> list = VisibleTopics ( RiManualGet () );
     int i = g_top + row;
     if ( i < 0 || i >= (int) list.size () ) return;
     g_topic = RiManualGet ().topics [list [i]].id;
@@ -121,11 +140,11 @@ void Rebuild ()
     const int bodyY = g_y0 + 40;
 
     if ( g_topic.empty () ) {
-        EclRegisterCaptionChange ( (char *) "ri_c6_man_cat", (char *) CategoryLabel ( g_category ).c_str () );
+        EclRegisterCaptionChange ( (char *) "ri_c6_man_cat", (char *) ( g_filter.empty () ? CategoryLabel ( g_category ) : std::string ( UT ( "reimagined.p7.search_results", "Search results" ) ) ).c_str () );
         EclRemoveButton ( (char *) "ri_c6_man_back" );
-        std::vector<int> list = RiManualTopicsIn ( d, g_category );
+        std::vector<int> list = VisibleTopics ( d );
         if ( g_top >= (int) list.size () ) g_top = 0;
-        for ( int r = 0; r < g_rows && g_top + r < (int) list.size (); ++r ) {
+        for ( int r = 0; r < ListRows () && g_top + r < (int) list.size (); ++r ) {
             char n [48];
             snprintf ( n, sizeof ( n ), "ri_c6_man_row %d", r );
             const RiManualTopic &t = d.topics [list [g_top + r]];
@@ -141,7 +160,7 @@ void Rebuild ()
     std::string title = UT ( ( "reimagined.manual." + t->id + ".title" ).c_str (), t->title.c_str () );
     EclRegisterCaptionChange ( (char *) "ri_c6_man_cat", (char *) title.c_str () );
     if ( !EclGetButton ( (char *) "ri_c6_man_back" ) ) {
-        EclRegisterButton ( g_x0, g_y0 + g_h - 22, g_w - 56, 15, UT ( "reimagined.c6.manual_back", "Back to the list" ), "", (char *) "ri_c6_man_back" );
+        EclRegisterButton ( g_x0, g_y0 + g_h - 40, g_w - 56, 15, UT ( "reimagined.c6.manual_back", "Back to the list" ), "", (char *) "ri_c6_man_back" );
         EclRegisterButtonCallbacks ( (char *) "ri_c6_man_back", textbutton_draw, BackClick, button_click, button_highlight );
     }
     std::vector<std::string> lines, wrapped;
@@ -202,7 +221,7 @@ void ManualInterface::Create ()
     g_x0 = screenw - panelwidth;
     g_y0 = paneltop + 3;
     g_w = panelwidth - 7;
-    g_rows = ( g_h - 40 - 30 ) / 13;
+    g_rows = ( g_h - 40 - 50 ) / 13;		// ReImagined: P7, room for the search box
     if ( g_rows < 4 ) g_rows = 4;
     if ( g_rows > 38 ) g_rows = 38;
 
@@ -225,6 +244,13 @@ void ManualInterface::Create ()
     if ( !g_pendingTopic.empty () ) { g_topic = g_pendingTopic; g_pendingTopic.clear (); }
     else g_topic.clear ();
     g_top = 0;
+    g_filter.clear ();
+    // ReImagined: P7, live search over titles and text
+    EclRegisterButton ( g_x0, g_y0 + g_h - 20, 40, 15, UT ( "reimagined.p7.find", "Find" ), "", (char *) "ri_p7_man_find" );
+    EclRegisterButtonCallbacks ( (char *) "ri_p7_man_find", textbutton_draw, NULL, NULL, NULL );
+    EclRegisterButton ( g_x0 + 44, g_y0 + g_h - 20, g_w - 44, 15, "", UT ( "reimagined.p7.search_tip", "Type to search every entry by title and text" ), (char *) "ri_p7_man_search" );
+    EclRegisterButtonCallbacks ( (char *) "ri_p7_man_search", textbutton_draw, NULL, button_click, button_highlight );
+    EclMakeButtonEditable ( (char *) "ri_p7_man_search" );
     Rebuild ();
 }
 
@@ -232,12 +258,22 @@ void ManualInterface::Remove ()
 {
     if ( !IsVisible () ) return;
     RemoveRows ();
-    const char *names [] = { "ri_c6_man_title", "ri_c6_man_cat", "ri_c6_man_up", "ri_c6_man_down", "ri_c6_man_back", NULL };
+    const char *names [] = { "ri_c6_man_title", "ri_c6_man_cat", "ri_c6_man_up", "ri_c6_man_down", "ri_c6_man_back", "ri_p7_man_search", "ri_p7_man_find", NULL };
     for ( int i = 0; names [i]; ++i ) EclRemoveButton ( (char *) names [i] );
     LocalInterfaceScreen::Remove ();
 }
 
-void ManualInterface::Update () {}
+void ManualInterface::Update ()
+{
+    Button *s = EclGetButton ( (char *) "ri_p7_man_search" );
+    if ( !s ) return;
+    std::string now = s->caption ? s->caption : "";
+    if ( now == g_filter ) return;
+    g_filter = now;
+    g_topic.clear ();           // a search always starts from the list
+    g_top = 0;
+    Rebuild ();
+}
 
 bool ManualInterface::IsVisible () { return EclGetButton ( (char *) "ri_c6_man_title" ) != NULL; }
 

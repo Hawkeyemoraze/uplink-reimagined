@@ -39,6 +39,7 @@
 #include "reimagined/ngplus/ngplus.h"                  // ReImagined: B3 New Game+
 #include "reimagined/difficulty/difficulty_game.h"      // ReImagined: C6
 #include "reimagined/opening/opening.h"                 // ReImagined: C6 opening-day backgrounds
+#include "reimagined/polish/polish_ui.h"                // ReImagined: P7 What's new
 
 #include "mmgr.h"
 
@@ -169,7 +170,7 @@ void LoginInterface::RetireAgentClick ( Button *button )
 	char caption [384];
 	// ReImagined: D1-core demo of UT() + UtFormat ({1} placeholders instead of printf conversions).
 	if ( found ) {
-		UtFormat ( caption, sizeof ( caption ), UT("mainmenu.login.retire_confirm", "Are you sure you want to remove '{1}' from the roster?"), agentfile );
+		UtFormat ( caption, sizeof ( caption ), UT("mainmenu.login.retire_confirm", "Retire agent '{1}'?\nThe agent leaves the roster and cannot log in again. The save is moved to the usersold folder, not erased."), agentfile );		// ReImagined: P7, retire wording names the cost
 		create_yesnomsgbox ( UT("mainmenu.login.retire_title", "Retire"), caption, RetireAgentMsgboxClick );
 	}
 	else {
@@ -447,6 +448,7 @@ void LoginInterface::Create ()
 
 		EclRegisterButton ( buttonsX - 95, buttonsY + 165, 130, 20, UT("reimagined.a3.saves", "Saves"), UT("reimagined.a3.saves_tip", "Save slots and automatic backups of the agent named above"), "ri_a3_saves" );
 		EclRegisterButtonCallbacks ( "ri_a3_saves", LargeTextBoxDraw, SavesClick, button_click, button_highlight );
+		RiChangelogMenuCreate ( buttonsX - 95, buttonsY + 190, LargeTextBoxDraw );		// ReImagined: P7, What's new (only while there is news)
 
 		// TODO : Look at this alpha stuff - it don't work no more
 		if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) {
@@ -551,6 +553,7 @@ void LoginInterface::Remove ()
 		RiOpeningPanelRemove ();					// ReImagined: C6 opening
 		EclRemoveButton ( "ri_a3_saves" );
 		RiSlotPanelClose ();
+		RiChangelogMenuRemove ();					// ReImagined: P7
 		
 		EclRemoveButton ( "options" );
 		EclRemoveButton ( "options_text" );

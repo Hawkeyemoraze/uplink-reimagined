@@ -17,6 +17,7 @@
 #include "world/company/company.h"
 
 #include "world/generator/numbergenerator.h"
+#include "reimagined/polish/polish_ui.h"	// ReImagined: P7 world speed
 
 
 #include "mmgr.h"
@@ -353,7 +354,7 @@ void Date::Update ()
 		
 		if ( game->GameSpeed () == GAMESPEED_NORMAL ) {
 		
-			if ( nummilliseconds > 1000 ) {
+			if ( nummilliseconds > 1000 / RiWorldSpeedFactor () ) {		// ReImagined: P7, 2x world speed halves the real time per game second
 				
 				AdvanceSecond ( 1 );				
 				previousupdate = (int)EclGetAccurateTime ();
