@@ -1,0 +1,5 @@
+// Example mod: market and trading tuning merges key by key, later files win.
+{
+    "lifestyle_min_days": 45,
+    "trading": { "spread": 0.05 }
+}

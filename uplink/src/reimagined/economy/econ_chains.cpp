@@ -174,7 +174,7 @@ static bool IssueStage ( bool onBBS )
     UtFormat ( prefix, sizeof ( prefix ), UT ( "reimagined.econ.chain_prefix", "{1}, part {2} of {3}: " ),
                d->character.c_str (), UtArg ( r.stage + 1 ), UtArg ( (int) d->stages.size () ) );
     RiMissionPrefixDescription ( m, prefix );
-    std::string brief = RiEconFill ( sd.brief, Vars ( *d ) );
+    std::string brief = RiEconFill ( RiEconTr ( "chain." + d->id + ".stage" + std::to_string ( r.stage + 1 ) + ".brief", sd.brief ), Vars ( *d ) );
     UtFormat ( note, sizeof ( note ), UT ( "reimagined.econ.chain_note", "FROM {1}, {2}: \"{3}\" Complete it and {1} will send the next part." ),
                d->character.c_str (), d->role.c_str (), brief.c_str () );
     RiMissionAddNote ( m, note, note );
@@ -229,7 +229,7 @@ static bool IssueStage ( bool onBBS )
             r.rivalDesc = x->description;
             r.rivalEmployer = x->employer;
             r.state = RI_CHAIN_CHOICE;
-            std::string pitch = RiEconFill ( d->rivalPitch, Vars ( *d ) );
+            std::string pitch = RiEconFill ( RiEconTr ( "chain." + d->id + ".rival_pitch", d->rivalPitch ), Vars ( *d ) );
             pitch += "\n\n";
             pitch += x->GetFullDetails () ? x->GetFullDetails () : "";
             SendMail ( r.rival.c_str (), UT ( "reimagined.econ.chain_counter_subject", "A better offer" ), pitch );
@@ -271,7 +271,7 @@ bool RiChainStart ( const char *chainid, std::string *why )
     }
     char subject [128];
     UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.econ.chain_intro_subject", "A proposal from {1}" ), d->character.c_str () );
-    SendMail ( d->character.c_str (), subject, RiEconFill ( d->intro, Vars ( *d ) ) );
+    SendMail ( d->character.c_str (), subject, RiEconFill ( RiEconTr ( "chain." + d->id + ".intro", d->intro ), Vars ( *d ) ) );
     RiStatAdd ( "econ.chains_started" );
     return true;
 }
@@ -296,7 +296,7 @@ static void EndLoyal ( const RiEmployerChainDef &d )
         if ( d.betrayHeat > 0 ) RiHeatAdd ( "feds", d.betrayHeat, "betrayed by an employer" );
         RiWorldAdjustHeat ( r.employer.c_str (), 20 );
         std::string text = d.betrayText.empty () ? std::string ( UT ( "reimagined.econ.chain_betrayed_default",
-            "We've decided we no longer require your services. Don't contact us again. Someone else may contact you." ) ) : d.betrayText;
+            "We've decided we no longer require your services. Don't contact us again. Someone else may contact you." ) ) : RiEconTr ( "chain." + d.id + ".betray", d.betrayText );
         SendMail ( d.character.c_str (), UT ( "reimagined.econ.chain_end_subject", "The end of our arrangement" ), RiEconFill ( text, Vars ( d ) ) );
         RiStatAdd ( "econ.chains_betrayed" );
         Finish ( "betrayed" );
@@ -305,7 +305,7 @@ static void EndLoyal ( const RiEmployerChainDef &d )
     int bonus = RiChainBonus ( d, r.paid );
     if ( bonus > 0 ) game->GetWorld ()->GetPlayer ()->ChangeBalance ( bonus, (char *) r.employer.c_str () );
     RiWorldAdjustStanding ( r.employer.c_str (), 20 );
-    std::string text = d.loyalText.empty () ? std::string ( UT ( "reimagined.econ.chain_loyal_default", "All done. {bonus} on top, as promised." ) ) : d.loyalText;
+    std::string text = d.loyalText.empty () ? std::string ( UT ( "reimagined.econ.chain_loyal_default", "All done. {bonus} on top, as promised." ) ) : RiEconTr ( "chain." + d.id + ".loyal", d.loyalText );
     SendMail ( d.character.c_str (), UT ( "reimagined.econ.chain_end_subject", "The end of our arrangement" ), RiEconFill ( text, Vars ( d, bonus ) ) );
     RiStatAdd ( "econ.chains_loyal" );
     Finish ( "loyal" );
@@ -318,7 +318,7 @@ static void EndRival ( const RiEmployerChainDef &d )
     RiWorldAdjustStanding ( r.employer.c_str (), (int) d.rivalStanding );
     RiWorldAdjustHeat ( r.employer.c_str (), 30 );
     RiWorldAdjustStanding ( r.rival.c_str (), 10 );
-    SendMail ( d.character.c_str (), UT ( "reimagined.econ.chain_end_subject", "The end of our arrangement" ), RiEconFill ( d.rivalText, Vars ( d ) ) );
+    SendMail ( d.character.c_str (), UT ( "reimagined.econ.chain_end_subject", "The end of our arrangement" ), RiEconFill ( RiEconTr ( "chain." + d.id + ".rival", d.rivalText ), Vars ( d ) ) );
     RiStatAdd ( "econ.chains_sold_out" );
     Finish ( "rival" );
 }
@@ -390,7 +390,7 @@ static void OnMission ( const RiMissionEventInfo &e, void * )
     if ( r.stage + 1 >= (int) d->stages.size () ) { r.pendingStage = PENDING_LOYAL; return; }
     if ( !d->praise.empty () ) {
         const std::string &p = d->praise [NumberGenerator::RandomNumber ( (int) d->praise.size () )];
-        SendMail ( d->character.c_str (), UT ( "reimagined.econ.chain_praise_subject", "Received" ), RiEconFill ( p, Vars ( *d ) ) );
+        SendMail ( d->character.c_str (), UT ( "reimagined.econ.chain_praise_subject", "Received" ), RiEconFill ( RiEconTr ( "chain." + d->id + ".praise" + std::to_string ( &p - &d->praise [0] + 1 ), p ), Vars ( *d ) ) );
     }
     r.missionDesc.clear (); r.missionEmployer.clear ();
     ++r.stage;

@@ -270,7 +270,7 @@ void SecurityPuzzleScreenInterface::Create ( ComputerScreen *newcs )
 	}
 
 #ifdef CHEATMODES_ENABLED
-	EclRegisterButton ( 3, 20, 30, 15, "#", "Click here to bypass this screen (DEBUG MODE ONLY)", "ri_b2_bypass" );
+	EclRegisterButton ( 3, 20, 30, 15, "#", UT("reimagined.security.puzzlescreen.click_here_to_bypass_this_tip", "Click here to bypass this screen (DEBUG MODE ONLY)"), "ri_b2_bypass" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallbacks ( "ri_b2_bypass", textbutton_draw, BypassClick, button_click, button_highlight );
 #endif
 }

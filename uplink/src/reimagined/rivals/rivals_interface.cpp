@@ -60,7 +60,7 @@ static void RebuildRivals ()
         char n [64], text [512];
         snprintf ( n, sizeof ( n ), "ri_b3rivals_row %d", (int) i );
         snprintf ( text, sizeof ( text ), "%s (%s)  %s  |  %s  |  grudge %d", d.handle.c_str (), d.name.c_str (), d.specialty.c_str (), RiRivalsStatus ( (int) i ), s.grudge );
-        RivalText ( n, x, y + (int) i * 58, w, text, d.personality.c_str () );
+        RivalText ( n, x, y + (int) i * 58, w, text, UT ( ( "rivals.data." + d.id + ".personality" ).c_str (), d.personality.c_str () ) );
         snprintf ( n, sizeof ( n ), "ri_b3rivals_info %d", (int) i );
         snprintf ( text, sizeof ( text ), "%s  |  %lldc  |  score %lld  |  contracts %d", d.homeServer.c_str (), s.money, s.score, s.contracts );
         RivalText ( n, x + 12, y + 17 + (int) i * 58, w - 12, text, UT ( "rivals.ui.notes_tip", "Counter-trace an attack, breach the home server and copy the case notes to unlock neutralize actions." ) );

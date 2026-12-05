@@ -75,6 +75,22 @@ Left in English on purpose (button ids such as BBmessage/HWsale/SWsale stay Engl
 written into criminal records (other code searches it), `"Unlisted"` in `company.cpp` (compared as a key),
 and plot text (`runplotsceneevent.cpp`, `plotgenerator.cpp`), which belongs to the story work.
 
+## Text that comes from data files
+
+Names and prose that live in JSON go through `UT` with a key built from the entry's id, the JSON
+text being the English fallback (a mod's own words stay when no locale entry exists):
+
+| Data | Key |
+|---|---|
+| economy line plan name | `reimagined.econ.plan.<plan id>` |
+| fixer tier name, offer pitch | `reimagined.econ.tier.<n>`, `reimagined.econ.offer.<id>.pitch` |
+| employer chain mails | `reimagined.econ.chain.<id>.intro`, `.stage<n>.brief`, `.praise<n>`, `.loyal`, `.betray`, `.rival`, `.rival_pitch` |
+| rival personality and mail | `rivals.data.<id>.personality`, `.tip`, `.warning`, `.taunt`, `.offer` |
+| changelog, achievements, perks, titles, backgrounds | see `POLISH.md`, `ACHIEVEMENTS.md` and the code that shows them |
+
+Not translated on purpose: shell company names (they are saved as company names), debug and heat log
+lines, and the original tutorial (`tutorial.cpp`), which the C6 tutorial replaces.
+
 ## Known limits (for D1-bulk)
 
 - Fixed `char[]` buffers (`SIZE_MISSION_DESCRIPTION 128` ...) are byte sizes; non-Latin text needs up to 2 to 3 times more.

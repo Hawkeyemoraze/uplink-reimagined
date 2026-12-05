@@ -1,0 +1,18 @@
+// Example mod: an entry for the "What's new" button on the main menu. Use an id above the
+// game's own (they count up from 1) so it is listed as new once. Line text goes through
+// UT("reimagined.changelog.<id>.<n>", english), so a locale file can translate it.
+{
+    "format": 1,
+    "entries": [
+        {
+            "id": 1000,
+            "version": "ReImagined example mod 1.1",
+            "date": "2026-12-05",
+            "lines": [
+                "New: Halcyon Archives and its vault server, with their own LAN.",
+                "New: a private cleanup job from the fixer, and 20% cheaper data theft.",
+                "Changed: gateway bills are due after five days, and you can hold two front companies."
+            ]
+        }
+    ]
+}

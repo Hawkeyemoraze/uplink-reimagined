@@ -28,6 +28,7 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-3): glass theme style
 #include "reimagined/ui/themestyle.h"
 #include "reimagined/ui/themeimage.h"   // ReImagined (GW-9)
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 local int tooltipanimindex = -1;                // Index of animation running on tooltip button
@@ -1907,7 +1908,7 @@ void create_msgbox ( char *title, char *message, void (*closeclick) (Button *) /
 
 		// Title bar
 
-		EclRegisterButton ( screenw / 2 - 100 + 2, screenh / 3 + 2, 195, 15, title, "Close the message box", "msgbox_title" );
+		EclRegisterButton ( screenw / 2 - 100 + 2, screenh / 3 + 2, 195, 15, title, UT("app.opengl.close_the_message_box_tip", "Close the message box"), "msgbox_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "msgbox_title", closeclick_msgbox );
 
 		// Message box
@@ -1918,7 +1919,7 @@ void create_msgbox ( char *title, char *message, void (*closeclick) (Button *) /
 
 		// OK button
 
-		EclRegisterButton ( screenw / 2 - 50, screenh / 3 + 110, 100, 15, "Close", "Close the message box", "msgbox_close" );
+		EclRegisterButton ( screenw / 2 - 50, screenh / 3 + 110, 100, 15, UT("app.opengl.close", "Close"), UT("app.opengl.close_the_message_box_tip", "Close the message box"), "msgbox_close" );		// ReImagined (D1-bulk)
 		if ( closeclick )
 			EclRegisterButtonCallback ( "msgbox_close", closeclick );
 		else
@@ -1948,7 +1949,7 @@ void create_yesnomsgbox ( char *title, char *message, void (*yesclick) (Button *
 
 		// Title bar
 
-		EclRegisterButton ( screenw / 2 - 150 + 2, screenh / 3 + 2, 295, 15, title, "Close the message box", "msgbox_title" );
+		EclRegisterButton ( screenw / 2 - 150 + 2, screenh / 3 + 2, 295, 15, title, UT("app.opengl.close_the_message_box_tip", "Close the message box"), "msgbox_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "msgbox_title", closeclick_msgbox );
 
 		// Message box
@@ -1959,7 +1960,7 @@ void create_yesnomsgbox ( char *title, char *message, void (*yesclick) (Button *
 
 		// Yes button
 
-		EclRegisterButton ( screenw / 2 - 116, screenh / 3 + 110, 100, 15, "Yes", "Yes", "msgbox_yes" );
+		EclRegisterButton ( screenw / 2 - 116, screenh / 3 + 110, 100, 15, UT("app.opengl.yes", "Yes"), UT("app.opengl.yes", "Yes"), "msgbox_yes" );		// ReImagined (D1-bulk)
 		if ( yesclick )
 			EclRegisterButtonCallback ( "msgbox_yes", yesclick );
 		else
@@ -1967,7 +1968,7 @@ void create_yesnomsgbox ( char *title, char *message, void (*yesclick) (Button *
 
 		// No button
 
-		EclRegisterButton ( screenw / 2 + 16, screenh / 3 + 110, 100, 15, "No", "No", "msgbox_no" );
+		EclRegisterButton ( screenw / 2 + 16, screenh / 3 + 110, 100, 15, UT("app.opengl.no", "No"), UT("app.opengl.no", "No"), "msgbox_no" );		// ReImagined (D1-bulk)
 		if ( noclick )
 			EclRegisterButtonCallback ( "msgbox_no", noclick );
 		else

@@ -187,7 +187,9 @@ void RiRivalsDaily ()
         if ( !hostile && !friendly && w.RandInt ( 100 ) >= 3 ) continue;
         if ( ( hostile || friendly ) && w.RandInt ( 100 ) >= 45 ) continue;
         const RiRivalDef &d = w.defs [i];
-        std::string body = friendly ? d.tip : ( hostile ? d.warning : ( w.RandInt ( 2 ) ? d.taunt : d.offer ) );
+        const char *field = friendly ? "tip" : ( hostile ? "warning" : ( w.RandInt ( 2 ) ? "taunt" : "offer" ) );
+        const std::string &english = friendly ? d.tip : ( hostile ? d.warning : ( field [0] == 't' ? d.taunt : d.offer ) );
+        std::string body = english.empty () ? std::string () : std::string ( UT ( ( "rivals.data." + d.id + "." + field ).c_str (), english.c_str () ) );   // data text by rival id
         if ( body.empty () ) body = UT ( "rivals.mail.default", "I know your handle now. The board is not big enough for both of us." );
         Mail ( d.handle.c_str (), friendly ? UT ( "rivals.mail.tip_subject", "A target for my favourite partner" ) : UT ( "rivals.mail.seen_subject", "I have seen your work" ), body );
         s.lastContactDay = w.day;

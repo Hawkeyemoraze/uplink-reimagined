@@ -2,9 +2,9 @@
     "format": 1,
     "id": "reimagined-example",
     "name": "ReImagined example mod",
-    "version": "1.0",
+    "version": "1.1",
     "author": "Uplink ReImagined",
-    "description": "Shows the three things a data mod can do: add an item, change an item, add a gateway location.",
+    "description": "A tour of the data files: add or change software, hardware, gateway locations, companies, servers, LANs and missions, plus economy, changelog, achievements and market tuning.",
     "enabled": true,
     "priority": 0
 }

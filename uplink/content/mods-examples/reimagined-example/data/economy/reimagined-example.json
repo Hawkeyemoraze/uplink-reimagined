@@ -1,0 +1,17 @@
+// Example mod: the economy files merge by id. This adds one private job to the fixer's list
+// (his "offers" merge by id; "line_plans" and "uplinks" would replace the whole list, so a mod
+// that only wants to add things leaves them out) and turns two numbers.
+{
+    "format": 1,
+
+    "bills": { "due_days": 5 },
+
+    "fixer": {
+        "offers": [
+            { "id": "example_cleanup", "entry": "destroyfile", "tier": 1, "weight": 6, "hours": 36, "pay": 1.15,
+              "pitch": "{employer} has a file that must not outlive the week. {hours} hours, and nobody asks where it went." }
+        ]
+    },
+
+    "fronts": { "max_fronts": 2 }
+}

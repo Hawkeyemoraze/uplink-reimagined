@@ -54,6 +54,13 @@ void RiEconReloadTuning ()
     g_loaded = true;
 }
 
+std::string RiEconTr ( const std::string &key, const std::string &english )
+{
+    return UT ( ( "reimagined.econ." + key ).c_str (), english.c_str () );
+}
+
+std::string RiEconPlanName ( const RiLinePlan &lp ) { return RiEconTr ( "plan." + lp.id, lp.name ); }
+
 const RiEconTuning &RiEconGetTuning ()
 {
     if ( !g_loaded ) RiEconReloadTuning ();
@@ -240,7 +247,7 @@ bool RiEconSetService ( int plan, int uplinks, std::string *message )
     if ( message ) {
         char b [256];
         UtFormat ( b, sizeof ( b ), UT ( "reimagined.econ.service_set", "{1} with {2} redundant uplink(s): {3} a week from the next bill." ),
-                   t.plans.empty () ? "" : t.plans [plan].name.c_str (), UtArg ( uplinks ), RiEconMoney ( RiEconWeeklyCostNow () ).c_str () );
+                   t.plans.empty () ? "" : RiEconPlanName ( t.plans [plan] ).c_str (), UtArg ( uplinks ), RiEconMoney ( RiEconWeeklyCostNow () ).c_str () );
         *message = b;
     }
     RiStatAdd ( "econ.service_changes" );
@@ -277,8 +284,8 @@ void RiEconBillsStep ( int64_t hour )
                 "Your account could not cover the line bill of {1}, so your service has been reduced.\n\n"
                 "Before: {2}, {3} redundant uplink(s).\nNow: {4}, {5} redundant uplink(s).\n\n"
                 "Your gateway keeps its standard line in any case. The unpaid amount is settled when you next raise the service on the Accounts screen." ),
-                RiEconMoney ( amount ).c_str (), t.plans [oldPlan].name.c_str (), UtArg ( oldUp ),
-                t.plans [g_bills.plan].name.c_str (), UtArg ( g_bills.uplinks ) );
+                RiEconMoney ( amount ).c_str (), RiEconPlanName ( t.plans [oldPlan] ).c_str (), UtArg ( oldUp ),
+                RiEconPlanName ( t.plans [g_bills.plan] ).c_str (), UtArg ( g_bills.uplinks ) );
             RiEconMail ( BillFrom (), UT ( "reimagined.econ.mail_cut_subject", "Line bill unpaid: service reduced" ), b );
         }
     }
@@ -302,7 +309,7 @@ void RiEconBillsStep ( int64_t hour )
         "Service: {2}, {3} redundant uplink(s).\n"
         "It will be taken from your account on {4}. If the account cannot cover it then, your service is reduced by one step.\n\n"
         "Change your service on the Accounts screen." ),
-        RiEconMoney ( cost ).c_str (), t.plans [RiEconClampPlan ( t, billedPlan )].name.c_str (), UtArg ( RiEconClampUplinks ( t, billedUp ) ),
+        RiEconMoney ( cost ).c_str (), RiEconPlanName ( t.plans [RiEconClampPlan ( t, billedPlan )] ).c_str (), UtArg ( RiEconClampUplinks ( t, billedUp ) ),
         RiEconDateIn ( t.dueDays * 24 ).c_str () );
     RiEconMail ( BillFrom (), UT ( "reimagined.econ.mail_bill_subject", "Your weekly line bill" ), b );
 }

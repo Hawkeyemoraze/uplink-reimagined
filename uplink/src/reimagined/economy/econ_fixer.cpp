@@ -99,7 +99,7 @@ bool RiFixerMakeOffer ( std::string *why )
 
     double net = RiFixerNetPay ( t, tier, o, g_fixer.jobsDone );
     int cutPct = (int) ( RiFixerCut ( t, tier, g_fixer.jobsDone ) * 100.0 + 0.5 );
-    std::string body = RiEconFill ( o.pitch, Vars ( o, emp->name ) ) + "\n\n";
+    std::string body = RiEconFill ( RiEconTr ( "offer." + o.id + ".pitch", o.pitch ), Vars ( o, emp->name ) ) + "\n\n";
     char b [700];
     UtFormat ( b, sizeof ( b ), UT ( "reimagined.econ.fixer_offer_terms",
         "It pays about {1}% of the board rate for the same job, after my cut of {2}%." ), UtArg ( (int) ( net * 100.0 + 0.5 ) ), UtArg ( cutPct ) );
@@ -207,7 +207,9 @@ std::string RiFixerStatusLine ()
         UtFormat ( b, sizeof ( b ), UT ( "reimagined.econ.fixer_offer_open", "Offer open for {1} (see his mail). Phone him." ), g_fixer.offerEmployer.c_str () );
         return b;
     }
-    const char *tierName = tier >= 1 && tier <= (int) t.tiers.size () ? t.tiers [tier - 1].name.c_str () : "";
+    char tierKey [16]; snprintf ( tierKey, sizeof ( tierKey ), "tier.%d", tier );
+    std::string tierText = tier >= 1 && tier <= (int) t.tiers.size () ? RiEconTr ( tierKey, t.tiers [tier - 1].name ) : std::string ();
+    const char *tierName = tierText.c_str ();
     UtFormat ( b, sizeof ( b ), UT ( "reimagined.econ.fixer_idle", "Tier: {1}, {2} job(s) done. He writes when he has work." ), tierName, UtArg ( g_fixer.jobsDone ) );
     return b;
 }

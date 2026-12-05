@@ -23,6 +23,7 @@
 #include "network/networkclient.h"
 #include "network/interfaces/clientstatusinterface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -255,7 +256,7 @@ void ClientStatusInterface::Create ()
 
 		// Create a close button
 
-		EclRegisterButton ( 3, 4, 13, 13, "", "Go to the Main Menu", "status_mainmenu" );
+		EclRegisterButton ( 3, 4, 13, 13, "", UT("network.interfaces.clientstatus.go_to_the_main_menu_tip", "Go to the Main Menu"), "status_mainmenu" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "status_mainmenu","close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( "status_mainmenu", MainMenuClick );
 
@@ -263,19 +264,19 @@ void ClientStatusInterface::Create ()
 
 		EclRegisterButton ( 10, 35, 200, 400, "", "", "status_gatewaybg" );
 		EclRegisterButtonCallbacks ( "status_gatewaybg", GatewayPanelDraw, NULL, NULL, NULL );		
-		EclRegisterButton ( 13, 38, 193, 15, "Gateway Status", "Shows the status of your Gateway", "status_gatewaytitle" );
+		EclRegisterButton ( 13, 38, 193, 15, UT("network.interfaces.clientstatus.gateway_status", "Gateway Status"), UT("network.interfaces.clientstatus.shows_the_status_of_your_tip", "Shows the status of your Gateway"), "status_gatewaytitle" );		// ReImagined (D1-bulk)
 			
 		// Create a "world" panel
 
 		EclRegisterButton ( 220, 35, 200, 400, "", "", "status_worldbg" );
 		EclRegisterButtonCallbacks ( "status_worldbg", WorldPanelDraw, NULL, NULL, NULL );		
-		EclRegisterButton ( 223, 38, 193, 15, "World Status", "Shows the status of the world", "status_worldtitle" );
+		EclRegisterButton ( 223, 38, 193, 15, UT("network.interfaces.clientstatus.world_status", "World Status"), UT("network.interfaces.clientstatus.shows_the_status_of_the_tip", "Shows the status of the world"), "status_worldtitle" );		// ReImagined (D1-bulk)
 
 		// Create a "personal" panel
 
 		EclRegisterButton ( 430, 35, 200, 400, "", "", "status_personalbg" );
 		EclRegisterButtonCallbacks ( "status_personalbg", PersonalPanelDraw, NULL, NULL, NULL );		
-		EclRegisterButton ( 433, 38, 193, 15, "Personal Status", "Shows your personal status", "status_personaltitle" );
+		EclRegisterButton ( 433, 38, 193, 15, UT("network.interfaces.clientstatus.personal_status", "Personal Status"), UT("network.interfaces.clientstatus.shows_your_personal_status_tip", "Shows your personal status"), "status_personaltitle" );		// ReImagined (D1-bulk)
 
 	}
 

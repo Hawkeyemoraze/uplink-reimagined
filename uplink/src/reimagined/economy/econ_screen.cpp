@@ -157,7 +157,7 @@ static void BuildMain ( std::string &status )
 
     int plan = RiEconPlan (), up = RiEconUplinks ();
     const RiLinePlan &lp = t.plans [plan];
-    UtFormat ( l, sizeof ( l ), UT ( "reimagined.econ.plan_row", "Line plan: {1}" ), lp.name.c_str () );
+    UtFormat ( l, sizeof ( l ), UT ( "reimagined.econ.plan_row", "Line plan: {1}" ), RiEconPlanName ( lp ).c_str () );
     char tip [300];
     UtFormat ( tip, sizeof ( tip ), UT ( "reimagined.econ.plan_tip", "Click for the next plan. Remote copies x{1} faster, floods soften by {2}%, bounce latency costs {3}% as much." ),
                UtArg ( lp.speed, 1 ), UtArg ( (int) ( lp.floodShield * 100 + 0.5 ) ), UtArg ( (int) ( lp.latency * 100 + 0.5 ) ) );

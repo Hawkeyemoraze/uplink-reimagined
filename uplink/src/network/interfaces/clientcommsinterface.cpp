@@ -29,6 +29,7 @@
 
 #include "world/vlocation.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -238,7 +239,7 @@ void ClientCommsInterface::Create ()
 
 	// Create a close button
 
-	EclRegisterButton ( 3, 4, 13, 13, "", "Go to the Main Menu", "comms_mainmenu" );
+	EclRegisterButton ( 3, 4, 13, 13, "", UT("network.interfaces.clientcomms.go_to_the_main_menu_tip", "Go to the Main Menu"), "comms_mainmenu" );		// ReImagined (D1-bulk)
 	button_assignbitmaps ( "comms_mainmenu","close.tif", "close_h.tif", "close_c.tif" );
 	EclRegisterButtonCallback ( "comms_mainmenu", MainMenuClick );
 

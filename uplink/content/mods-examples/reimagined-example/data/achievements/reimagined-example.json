@@ -1,0 +1,10 @@
+// Example mod: an achievement is a row in data/achievements/*.json; it unlocks when a lifetime
+// stat reaches "min". Any counter the game keeps will do (see docs/reimagined/ACHIEVEMENTS.md).
+// Titles and descriptions are translated through reimagined.a10.ach.<id>.title / .desc.
+{
+    "format": 1,
+    "achievements": [
+        { "id": "example.regular", "stat": "a4.connections", "min": 250,
+          "title": "Regular", "description": "Make 250 connections." }
+    ]
+}

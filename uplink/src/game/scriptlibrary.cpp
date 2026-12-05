@@ -57,6 +57,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/scheduler/notificationevent.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 #include "reimagined/ngplus/ngplus.h"                // ReImagined: B3 New Game+
 #include "reimagined/opening/opening.h"              // ReImagined: C6 starting background
@@ -530,7 +531,7 @@ void ScriptLibrary::Script30 ()
 
 	// Bring up first caption
 	
-	EclRegisterCaptionChange ( "firsttimeloading_text", "Establishing connection to UPLINK public access server...", 1500 );
+	EclRegisterCaptionChange ( "firsttimeloading_text", UT("game.scriptlibrary.establishing_connection_to_uplin", "Establishing connection to UPLINK public access server..."), 1500 );		// ReImagined (D1-bulk)
 	GciTimerFunc ( 1500, RunScript, 31 );
 
 }
@@ -862,7 +863,7 @@ void ScriptLibrary::Script34 ()
 		EclRegisterButton ( key->x + key->width/2 + 8, key->y + key->height/2 + 8, lock->x - key->x - 16, lock->x - key->x - 16, " ", " ", "start_link" );
 		EclRegisterButtonCallbacks ( "start_link", DrawConnection, NULL, NULL, NULL );
 
-		EclRegisterCaptionChange ( "connecting 0 0", "Disconnecting from Uplink Public access server...", 700 );
+		EclRegisterCaptionChange ( "connecting 0 0", UT("game.scriptlibrary.disconnecting_from_uplink_public", "Disconnecting from Uplink Public access server..."), 700 );		// ReImagined (D1-bulk)
 
 		GciTimerFunc ( 800, RunScript, 34 );
 
@@ -901,7 +902,7 @@ void ScriptLibrary::Script35 ()
 
         SgPlaySound ( RsArchiveFileOpen ( "sounds/newmailreverse.wav" ), "sounds/newmailreverse.wav", true );
 
-		EclRegisterCaptionChange ( "connecting 0 0", "Establishing connection to your GATEWAY computer...", 600 );
+		EclRegisterCaptionChange ( "connecting 0 0", UT("game.scriptlibrary.establishing_connection_to_your_", "Establishing connection to your GATEWAY computer..."), 600 );
 
 		GciTimerFunc ( 1000, RunScript, 35 );
 
@@ -990,10 +991,10 @@ void ScriptLibrary::Script40 ()
 
 		// Button doesn't exist yet
 
-		EclRegisterButton ( 180, 180, 300, 20, "Downloading UPLINK Operating System...", "", "downloadingUOS_title" );
+		EclRegisterButton ( 180, 180, 300, 20, UT("game.scriptlibrary.downloading_uplink_operating_sys", "Downloading UPLINK Operating System..."), "", "downloadingUOS_title" );
 		EclRegisterButtonCallbacks ( "downloadingUOS_title", textbutton_draw, NULL, NULL, NULL );
 		
-		EclRegisterButton ( 190, 210, 0, 15, "", "Shows the progress of the download", "downloadingUOS" );
+		EclRegisterButton ( 190, 210, 0, 15, "", UT("game.scriptlibrary.shows_the_progress_of_the_tip", "Shows the progress of the download"), "downloadingUOS" );
 		EclRegisterResize ( "downloadingUOS", 200, 15, 5000 );		
 
 		EclRegisterButton ( 150, 210, 40, 15, "", "0 %", "downloadingUOS_prog" );
@@ -1027,24 +1028,24 @@ void ScriptLibrary::Script40 ()
 		Button *current = EclGetButton ( "downloadingUOS_current" );
 		UplinkAssert (current);
 
-		if      ( progress < 5  )		current->SetCaption ( "Downloading Core services" );
-		else if ( progress < 10 )		current->SetCaption ( "Downloading Kernel" );
-		else if ( progress < 15 )		current->SetCaption ( "Downloading Loader package" );
-		else if ( progress < 20 )		current->SetCaption ( "Downloading Gateway package" );
-		else if ( progress < 25 )		current->SetCaption ( "Downloading Memory package" );
-		else if ( progress < 30 )		current->SetCaption ( "Downloading Status package" );
-		else if ( progress < 35 )		current->SetCaption ( "Downloading Finance package" );
-		else if ( progress < 40 )		current->SetCaption ( "Downloading Mail package" );
-		else if ( progress < 45 )		current->SetCaption ( "Downloading Mission package" );
-		else if ( progress < 50 )		current->SetCaption ( "Downloading Clock package" );
-		else if ( progress < 55 )		current->SetCaption ( "Downloading Multitasking package" );
-		else if ( progress < 60 )		current->SetCaption ( "Downloading Map package" );
-		else if ( progress < 75 )		current->SetCaption ( "Downloading Global communications package" );
-		else if ( progress < 80 )		current->SetCaption ( "Downloading Security package" );
-		else if ( progress < 85 )		current->SetCaption ( "Downloading File utilities" );
-		else if ( progress < 90 )		current->SetCaption ( "Downloading Tutorial daemon" );
-		else if ( progress < 95 )		current->SetCaption ( "Downloading Remote renderer package" );
-		else if ( progress < 100 )		current->SetCaption ( "Downloading Site connect package" );
+		if      ( progress < 5  )		current->SetCaption ( UT("game.scriptlibrary.downloading_core_services", "Downloading Core services") );
+		else if ( progress < 10 )		current->SetCaption ( UT("game.scriptlibrary.downloading_kernel", "Downloading Kernel") );		// ReImagined (D1-bulk)
+		else if ( progress < 15 )		current->SetCaption ( UT("game.scriptlibrary.downloading_loader_package", "Downloading Loader package") );		// ReImagined (D1-bulk)
+		else if ( progress < 20 )		current->SetCaption ( UT("game.scriptlibrary.downloading_gateway_package", "Downloading Gateway package") );		// ReImagined (D1-bulk)
+		else if ( progress < 25 )		current->SetCaption ( UT("game.scriptlibrary.downloading_memory_package", "Downloading Memory package") );		// ReImagined (D1-bulk)
+		else if ( progress < 30 )		current->SetCaption ( UT("game.scriptlibrary.downloading_status_package", "Downloading Status package") );		// ReImagined (D1-bulk)
+		else if ( progress < 35 )		current->SetCaption ( UT("game.scriptlibrary.downloading_finance_package", "Downloading Finance package") );		// ReImagined (D1-bulk)
+		else if ( progress < 40 )		current->SetCaption ( UT("game.scriptlibrary.downloading_mail_package", "Downloading Mail package") );		// ReImagined (D1-bulk)
+		else if ( progress < 45 )		current->SetCaption ( UT("game.scriptlibrary.downloading_mission_package", "Downloading Mission package") );		// ReImagined (D1-bulk)
+		else if ( progress < 50 )		current->SetCaption ( UT("game.scriptlibrary.downloading_clock_package", "Downloading Clock package") );		// ReImagined (D1-bulk)
+		else if ( progress < 55 )		current->SetCaption ( UT("game.scriptlibrary.downloading_multitasking_package", "Downloading Multitasking package") );		// ReImagined (D1-bulk)
+		else if ( progress < 60 )		current->SetCaption ( UT("game.scriptlibrary.downloading_map_package", "Downloading Map package") );		// ReImagined (D1-bulk)
+		else if ( progress < 75 )		current->SetCaption ( UT("game.scriptlibrary.downloading_global_communication", "Downloading Global communications package") );		// ReImagined (D1-bulk)
+		else if ( progress < 80 )		current->SetCaption ( UT("game.scriptlibrary.downloading_security_package", "Downloading Security package") );		// ReImagined (D1-bulk)
+		else if ( progress < 85 )		current->SetCaption ( UT("game.scriptlibrary.downloading_file_utilities", "Downloading File utilities") );		// ReImagined (D1-bulk)
+		else if ( progress < 90 )		current->SetCaption ( UT("game.scriptlibrary.downloading_tutorial_daemon", "Downloading Tutorial daemon") );		// ReImagined (D1-bulk)
+		else if ( progress < 95 )		current->SetCaption ( UT("game.scriptlibrary.downloading_remote_renderer_pack", "Downloading Remote renderer package") );		// ReImagined (D1-bulk)
+		else if ( progress < 100 )		current->SetCaption ( UT("game.scriptlibrary.downloading_site_connect_package", "Downloading Site connect package") );		// ReImagined (D1-bulk)
 
 		if ( progress < 100 ) 
 			GciTimerFunc ( 100, RunScript, 40 );
@@ -1100,7 +1101,7 @@ void ScriptLibrary::Script41 ()
 					// Not first time round - create 'OK' button
 					char okname [32];
 					UplinkSnprintf ( okname, sizeof ( okname ), "syscheckUOS_OK_%d", (i-1) );
-					EclRegisterButton ( 450, 130 + 20 * (i-1), 30, 15, "[OK]", "", okname );
+					EclRegisterButton ( 450, 130 + 20 * (i-1), 30, 15, UT("game.scriptlibrary.ok", "[OK]"), "", okname );
 					EclRegisterButtonCallbacks ( okname, textbutton_draw, NULL, NULL, NULL );
 
 				}
@@ -1240,7 +1241,7 @@ void ScriptLibrary::Script45 ()
 
 				    char okname [32];
 				    UplinkSnprintf ( okname, sizeof ( okname ), "newpatch_OK_%d", (i-1) );
-				    EclRegisterButton ( 500, 140 + 20 * (i-1), 30, 15, "[OK]", "", okname );
+				    EclRegisterButton ( 500, 140 + 20 * (i-1), 30, 15, UT("game.scriptlibrary.ok", "[OK]"), "", okname );
 				    EclRegisterButtonCallbacks ( okname, textbutton_draw, NULL, NULL, NULL );
 
                 }
@@ -1332,7 +1333,7 @@ void ScriptLibrary::Script46 ()
 
 	char okname [32];
 	UplinkSnprintf ( okname, sizeof ( okname ), "newpatch_OK_%d", 3 );
-	EclRegisterButton ( 500, 140 + 20 * 3, 30, 15, "[OK]", "", okname );
+	EclRegisterButton ( 500, 140 + 20 * 3, 30, 15, UT("game.scriptlibrary.ok", "[OK]"), "", okname );
 	EclRegisterButtonCallbacks ( okname, textbutton_draw, NULL, NULL, NULL );
 
     EclRegisterButton ( 50, 270, 550, 190, " ", " ", "newpatch_text"  );
@@ -1349,7 +1350,7 @@ void ScriptLibrary::Script46 ()
                                                 "as soon as possible.",
                                                 6000 );
 
-    EclRegisterButton ( 450, 440, 80, 15, "OK", "Click once you have read the information", "newpatch_ok" );
+    EclRegisterButton ( 450, 440, 80, 15, UT("game.scriptlibrary.ok_2", "OK"), UT("game.scriptlibrary.click_once_you_have_read_tip", "Click once you have read the information"), "newpatch_ok" );
     EclRegisterButtonCallback ( "newpatch_ok", ShowRecommendationsClick );
 
 }
@@ -1403,7 +1404,7 @@ void ScriptLibrary::Script47 ()
     //
     // Show recommendations to the player
 
-    EclRegisterButton ( 100, 200, 300, 20, "Recommendations", " ", "newpatch_recommendtitle" );
+    EclRegisterButton ( 100, 200, 300, 20, UT("game.scriptlibrary.recommendations", "Recommendations"), " ", "newpatch_recommendtitle" );
     EclRegisterButtonCallbacks ( "newpatch_recommendtitle", DrawMainTitle, NULL, NULL, NULL );
 
     //
@@ -1414,26 +1415,26 @@ void ScriptLibrary::Script47 ()
 	UplinkSnprintf ( messagesetresolution, sizeof ( messagesetresolution ), "Set the in-game screen resolution to %dx%d", mode->w, mode->h );
 	delete mode;
 
-    EclRegisterButton ( 150, 250, 300, 15, messagesetresolution, "This is now the recommended in-game resolution.", "newpatch_screenres" );
+    EclRegisterButton ( 150, 250, 300, 15, messagesetresolution, UT("game.scriptlibrary.this_is_now_the_recommended_tip", "This is now the recommended in-game resolution."), "newpatch_screenres" );
     EclRegisterButtonCallbacks ( "newpatch_screenres", textbutton_draw, NULL, button_click, button_highlight );
 
-	EclRegisterButton ( 450, 250, 15, 15, "1", "click to Enable or Disable this option", "newpatch_screenrestoggle" );
+	EclRegisterButton ( 450, 250, 15, 15, "1", UT("game.scriptlibrary.click_to_enable_or_disable_tip", "click to Enable or Disable this option"), "newpatch_screenrestoggle" );
 	button_assignbitmaps ( "newpatch_screenrestoggle", "mainmenu/optionno.tif", "mainmenu/optionyes.tif", "mainmenu/optionyes.tif" );
 	EclRegisterButtonCallbacks ( "newpatch_screenrestoggle", ToggleBoxDraw, ToggleBoxClick, button_click, button_highlight );
     
     // 
     // New user profile
 
-    EclRegisterButton ( 150, 280, 300, 15, "Start a new Agent profile", "Your old profiles will work but many new features won't be available", "newpatch_newuser" );
+    EclRegisterButton ( 150, 280, 300, 15, UT("game.scriptlibrary.start_a_new_agent_profile", "Start a new Agent profile"), UT("game.scriptlibrary.your_old_profiles_will_work_tip", "Your old profiles will work but many new features won't be available"), "newpatch_newuser" );
     EclRegisterButtonCallbacks ( "newpatch_newuser", textbutton_draw, NULL, button_click, button_highlight );
 
-	EclRegisterButton ( 450, 280, 15, 15, "1", "click to Enable or Disable this option", "newpatch_newusertoggle" );
+	EclRegisterButton ( 450, 280, 15, 15, "1", UT("game.scriptlibrary.click_to_enable_or_disable_tip", "click to Enable or Disable this option"), "newpatch_newusertoggle" );
 	button_assignbitmaps ( "newpatch_newusertoggle", "mainmenu/optionno.tif", "mainmenu/optionyes.tif", "mainmenu/optionyes.tif" );
 	EclRegisterButtonCallbacks ( "newpatch_newusertoggle", ToggleBoxDraw, ToggleBoxClick, button_click, button_highlight );
 
     // OK button
 
-    EclRegisterButton ( 450, 440, 80, 15, "OK", "Click once you have chosen your options", "newpatch_ok" );
+    EclRegisterButton ( 450, 440, 80, 15, UT("game.scriptlibrary.ok_2", "OK"), UT("game.scriptlibrary.click_once_you_have_chosen_tip", "Click once you have chosen your options"), "newpatch_ok" );
     EclRegisterButtonCallback ( "newpatch_ok", NewPatchOKClick );
 
 }
@@ -2204,7 +2205,7 @@ void ScriptLibrary::Script92 ()
 	EclRegisterButton ( key->x + key->width/2 + 8, key->y + key->height/2 + 8, lock->x - key->x - 16, lock->x - key->x - 16, " ", " ", "start_link" );
 	EclRegisterButtonCallbacks ( "start_link", DrawConnection, NULL, NULL, NULL );
 
-	EclRegisterCaptionChange ( "firsttimeloading_text", "Awaiting connection acknowledgment from UPLINK...", 800 );
+	EclRegisterCaptionChange ( "firsttimeloading_text", UT("game.scriptlibrary.awaiting_connection_acknowledgme", "Awaiting connection acknowledgment from UPLINK..."), 800 );
 
     SgPlaySound ( RsArchiveFileOpen ( "sounds/ringout.wav" ), "sounds/ringout.wav", false );
 
@@ -2223,7 +2224,7 @@ void ScriptLibrary::Script93 ()
 	EclRegisterButton ( key->x + key->width/2 + 8, key->y + key->height/2 + 8, lock->x - key->x - 16, lock->x - key->x - 16, " ", " ", "start_link" );
 	EclRegisterButtonCallbacks ( "start_link", DrawConnection, NULL, NULL, NULL );
 
-	EclRegisterCaptionChange ( "connecting 0 0", "Awaiting connection acknowledgment from GATEWAY...", 700 );
+	EclRegisterCaptionChange ( "connecting 0 0", UT("game.scriptlibrary.awaiting_connection_acknowledgme_2", "Awaiting connection acknowledgment from GATEWAY..."), 700 );
 	GciTimerFunc ( 3500, RunScript, 36 );
 
 }

@@ -22,6 +22,9 @@
 #include "reimagined/economy/econstate.h"
 
 const RiEconTuning &RiEconGetTuning ();          // data/economy/*.json, loaded on first use
+// Data text through UT: key is "reimagined.econ.<key>", English is the text from the JSON, so a mod without a locale entry keeps its own words.
+std::string RiEconTr ( const std::string &key, const std::string &english );
+std::string RiEconPlanName ( const RiLinePlan &lp );
 void   RiEconReloadTuning ();
 
 bool    RiEconGameUp ();

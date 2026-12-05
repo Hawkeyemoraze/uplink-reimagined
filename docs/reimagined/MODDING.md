@@ -543,8 +543,25 @@ kinds and the market hooks: `docs/reimagined/MISSIONS.md`.
 `uplink/content/`) adds a CPU, makes Defrag cheaper and adds Berlin as a gateway
 location. Its world part adds a company (Halcyon Archives) with a chosen server
 set, a fixed server built from screens with a record for some of the world's
-people, a random LAN and a LAN with a fixed layout. To try it, copy the folder into your user mods folder (or zip it), then
+people, a random LAN and a LAN with a fixed layout. It also shows the newer data files: a fixer job, a lower bill delay and fewer front companies (`data/economy/`), a "What's new" entry (`data/changelog/`), an achievement keyed to a lifetime stat (`data/achievements/`) and market tuning (`data/market/`). To try it, copy the folder into your user mods folder (or zip it), then
 create a new agent.
+
+### Newer data files
+
+Besides the content types above, these folders are read from every mod and merged key by key (later files win):
+
+| Folder | What a mod can do | Details |
+|---|---|---|
+| `data/economy/` | Bill timing, line plans, the fixer's offers (merge by `id`), front companies, employer chains | `ECONOMY.md` |
+| `data/market/` | Market and trading tuning | `MARKET.md` |
+| `data/changelog/` | Entries for the main menu's What's new list | `POLISH.md` |
+| `data/achievements/` | Achievements keyed to lifetime stats, plus place counters | `ACHIEVEMENTS.md` |
+| `data/contacts/` | Named contacts with phone dialogues and mail replies | `STORY.md` |
+| `data/rivals/`, `data/endgame/`, `data/difficulty/`, `data/ngplus/`, `data/opening/` | Roster, titles, presets, perks, backgrounds | the matching `.md` |
+
+Text in these files is English. The game looks it up in the locale file by id (for example
+`reimagined.econ.offer.<id>.pitch`, `rivals.data.<id>.taunt`), so a locale file can translate a mod's
+text and a mod without translations keeps its own words. `LOCALIZATION.md` lists the key patterns.
 
 ## For developers: adding a new content type (D2-c, ...)
 
