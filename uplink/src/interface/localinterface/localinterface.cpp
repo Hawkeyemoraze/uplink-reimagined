@@ -40,6 +40,8 @@
 #include "interface/localinterface/irc_interface.h"
 #include "interface/localinterface/lan_interface.h"
 
+#include "reimagined/core/screenregistry.h"         // ReImagined: F0-3 local screen registry
+
 #include "mmgr.h"
 
 
@@ -188,6 +190,15 @@ void LocalInterface::RunScreen ( int SCREENCODE, int index )
 			break;
 
 		default:
+			// ReImagined: screens added by features (reimagined/core/screenregistry.h)
+			if ( RiHasLocalScreen ( currentscreencode ) ) {
+				screen = RiCreateLocalScreen ( currentscreencode, screenindex );
+				if ( !screen ) {									// refused, like an invalid email index
+					currentscreencode = SCREEN_NONE;
+					hud->MoveSelecter ( SCREEN_NONE, -1 );
+				}
+				break;
+			}
 			UplinkAbortArgs ("Tried to create a local screen with unknown SCREENCODE %d", SCREENCODE );
 
 	}
@@ -219,6 +230,7 @@ bool LocalInterface::VerifyScreen ( int SCREENCODE, int index )
 		case SCREEN_EVTQUEUE:
 			break;
 		default:
+			if ( RiHasLocalScreen ( SCREENCODE ) ) break;			// ReImagined: registered feature screen
 			UplinkPrintAbortArgs ( "Tried to create a local screen with unknown SCREENCODE %d", SCREENCODE );
 			return false;
 
@@ -284,7 +296,9 @@ void LocalInterface::Save ( FILE *file )
     // If we're looking at the LAN or IRC, don't save that fact
     // otherwise the window will be recreated on re-load, covering the screen
 
-    if ( currentscreencode == SCREEN_LAN || currentscreencode == SCREEN_IRC ) {                            
+    // ReImagined: same for feature screens, so the core save stays loadable without that feature
+
+    if ( currentscreencode == SCREEN_LAN || currentscreencode == SCREEN_IRC || RiHasLocalScreen ( currentscreencode ) ) {
         int screencode = SCREEN_NONE;
         fwrite ( &screencode, sizeof(screencode), 1, file );
     }

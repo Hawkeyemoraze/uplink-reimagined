@@ -32,6 +32,8 @@
 #include "world/generator/plotgenerator.h"
 #include "world/scheduler/notificationevent.h"
 
+#include "reimagined/core/saveext.h"                // ReImagined: F0-3 save extension chunk
+
 #include "mmgr.h"
 
 
@@ -83,6 +85,8 @@ void Game::NewGame ()
 	if ( view )    delete view;
 	if ( world )   delete world;
 	if ( gob )	   delete gob;
+
+	RiSaveExtResetAll ();								// ReImagined: feature state back to defaults for the new game
 
 	if ( createdSavefileVer )
 		delete [] createdSavefileVer;
@@ -320,6 +324,8 @@ bool Game::Load ( FILE *file )
 	gob     = NULL;
 	WorldGenerator::LoadDynamicsGatewayDefs ();
 
+	RiSaveExtResetAll ();								// ReImagined: defaults for features absent from this save
+
 	LoadID ( file );
 
 	if ( strcmp( game->GetLoadedSavefileVer(), "SAV62" ) >= 0 ) {
@@ -362,6 +368,18 @@ bool Game::Load ( FILE *file )
 		if ( !LoadDynamicStringPtr ( &winningCodeDesc, file ) ) return false;
 		if ( !LoadDynamicStringPtr ( &winningCodeExtra, file ) ) return false;
 		if ( !FileReadData ( &winningCodeRandom, sizeof(winningCodeRandom), 1, file ) ) return false;
+
+	}
+
+	// ReImagined: extension chunk (SAV63+). A damaged chunk only costs the
+	// ReImagined feature data, the vanilla game above has already loaded.
+
+	if ( strcmp( game->GetLoadedSavefileVer(), "SAV63" ) >= 0 ) {
+
+		if ( !RiSaveExtReadChunk ( file ) ) {
+			printf ( "Game::Load, ReImagined extension chunk unreadable, feature data reset to defaults\n" );
+			RiSaveExtResetAll ();
+		}
 
 	}
 
@@ -408,6 +426,8 @@ void Game::Save ( FILE *file )
 		SaveDynamicString ( winningCodeDesc, file );
 		SaveDynamicString ( winningCodeExtra, file );
 		fwrite ( &winningCodeRandom, sizeof(winningCodeRandom), 1, file );
+
+		RiSaveExtWriteChunk ( file );					// ReImagined: extension chunk, always last (SAV63+)
 
 		SaveID_END ( file );
 

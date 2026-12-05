@@ -40,6 +40,9 @@
 #include "world/company/mission.h"
 #include "world/vlocation.h"
 
+#include "reimagined/core/hudbuttons.h"             // ReImagined: F0-3 HUD button registry
+#include "reimagined/core/screenregistry.h"
+
 #include "mmgr.h"
 
 
@@ -417,7 +420,18 @@ void HUDInterface::MoveSelecter ( int screenID, int screenindex )
 		}
 
 		default:
+		{
+			// ReImagined: feature screens; highlight their registered HUD button, if any
+			const char *ributton = RiHudButtonForScreen ( screenID );
+			if ( ributton ) {
+				char bname [128];
+				UplinkStrncpy ( bname, ributton, sizeof ( bname ) );
+				HighlightToolbarButton ( bname );
+				break;
+			}
+			if ( RiHasLocalScreen ( screenID ) ) break;
 			UplinkAbort ( "Unknown screenID" );
+		}
 
 	}
 
@@ -761,6 +775,13 @@ void HUDInterface::Update ()
         if ( game->GetWorld ()->GetPlayer ()->gateway.HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) ) 
             if ( !IsUpgradeVisible ( HUDUPGRADE_LANVIEW ) )
                     AddUpgrade ( HUDUPGRADE_LANVIEW );
+
+        // ReImagined: feature buttons (reimagined/core/hudbuttons.h), after the upgrade buttons
+
+        int usedUpgradeSlots = 0;
+        for ( int ui = 0; ui < 8; ++ui )
+            if ( visibleUpgrades[ui] != 0 ) ++usedUpgradeSlots;
+        RiHudUpdateButtons ( 195 + 27 * usedUpgradeSlots, screenh - 42 );
 
 		// Update the world map and software menu
 

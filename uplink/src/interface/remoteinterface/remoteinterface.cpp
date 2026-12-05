@@ -77,6 +77,8 @@
 
 // ============================================================================
 
+#include "reimagined/core/screenregistry.h"         // ReImagined: F0-3 remote screen factory
+
 #include "mmgr.h"
 
 
@@ -319,7 +321,10 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
                     case SCREEN_RADIOTRANSMITTER:   screen = new RadioTransmitterScreenInterface ();break;
 
 					default:
-						UplinkAbortArgs ( "Unrecognised GenericScreen %d, computer '%s' (%s)", ((GenericScreen *) cs)->SCREEN_TYPE, comp->name, comp->ip );
+						// ReImagined: screen types added by features (reimagined/core/screenregistry.h)
+						screen = RiCreateRemoteScreenByType ( ((GenericScreen *) cs)->SCREEN_TYPE );
+						if ( !screen )
+							UplinkAbortArgs ( "Unrecognised GenericScreen %d, computer '%s' (%s)", ((GenericScreen *) cs)->SCREEN_TYPE, comp->name, comp->ip );
 
 				}
 				break;
@@ -329,7 +334,10 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 				break;
 
 			default:
-				UplinkAbortArgs ("Unrecognised ComputerScreen %d, computer '%s' (%s)", cs->GetOBJECTID (), comp->name, comp->ip );
+				// ReImagined: ComputerScreen classes added by features (reimagined/core/screenregistry.h)
+				screen = RiCreateRemoteScreenByOID ( cs->GetOBJECTID () );
+				if ( !screen )
+					UplinkAbortArgs ("Unrecognised ComputerScreen %d, computer '%s' (%s)", cs->GetOBJECTID (), comp->name, comp->ip );
 
 		}
 
@@ -416,6 +424,7 @@ bool RemoteInterface::VerifyScreen ( int screenindex )
                     case SCREEN_RADIOTRANSMITTER: break;
 
 					default:
+						if ( RiHasRemoteScreenByType ( ((GenericScreen *) cs)->SCREEN_TYPE ) ) break;		// ReImagined
 						UplinkPrintAbortArgs ( "Unrecognised GenericScreen %d, computer '%s' (%s)", ((GenericScreen *) cs)->SCREEN_TYPE, comp->name, comp->ip );
 						return false;
 
@@ -428,6 +437,7 @@ bool RemoteInterface::VerifyScreen ( int screenindex )
 				break;
 
 			default:
+				if ( RiHasRemoteScreenByOID ( cs->GetOBJECTID () ) ) break;							// ReImagined
 				UplinkPrintAbortArgs ( "Unrecognised ComputerScreen %d, computer '%s' (%s)", cs->GetOBJECTID (), comp->name, comp->ip );
 				return false;
 

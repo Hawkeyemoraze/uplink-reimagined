@@ -36,7 +36,7 @@
 #define     VERSION_NAME            VERSION_NAME_INT
 #endif
 
-#define     SAVEFILE_VERSION        "SAV62"                     // Max version is SAVZZ (due to the number of characters to read)
+#define     SAVEFILE_VERSION        "SAV63"                     // Max version is SAVZZ (due to the number of characters to read)   ReImagined: was SAV62
 #define     SAVEFILE_VERSION_MIN    "SAV56"                     // Minimun Savefile version to run Uplink
 
 // SAVEFILE_VERSION 56 is 1.31 vanilla
@@ -50,6 +50,7 @@
 // SAVEFILE_VERSION 60 save world map server coloring in vlocation, also savegames are now saved in redshirt2
 // SAVEFILE_VERSION 61 removed type from gateway
 // SAVEFILE_VERSION 62 save the world map the game is using
+// SAVEFILE_VERSION 63 ReImagined: extension chunk (reimagined/core/saveext.h) at the end of Game::Save
 
 // Build options (define in Preprocessor directives) 
 //#define		USE_SDL											// Use SDL instead of glut

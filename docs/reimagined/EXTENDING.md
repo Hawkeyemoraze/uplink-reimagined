@@ -1,0 +1,102 @@
+# Extending Uplink ReImagined (F0-3 plumbing)
+
+How a feature adds saved data, ids, tools, screens and HUD buttons without editing
+the conflict hotspots. Code lives in `uplink/src/reimagined/core/`; unit tests in
+`tests/reimagined/`.
+
+All registries use static registration objects in the feature's own `.cpp`, so the
+file only has to be compiled (CMake globs everything under `uplink/src`). A
+duplicate key, or an id outside the reserved ranges, prints a
+`ReImagined registry warning` at start-up and is rejected.
+
+## 1. Reserved ids (`reimagined/core/ids.h`)
+
+Every feature has a slot (`RI_SLOT_A5`, `RI_SLOT_B2`, ...). Ranges per slot N:
+
+| Kind | Range for slot N | Vanilla uses |
+|---|---|---|
+| `OID_*` | `1000 + N*100` .. +99 (`RI_OID_FIRST(slot)`) | < 100 |
+| local `SCREEN_*` | `100 + N*10` .. +9 (`RI_LOCALSCREEN_FIRST`) | < 20 |
+| remote `SCREEN_*` (GenericScreen type) | `100 + N*20` .. +19 (`RI_REMOTESCREEN_FIRST`) | < 40 |
+| NotificationEvent `TYPE` | `100 + N*20` .. +19 (`RI_NOTIFYTYPE_FIRST`) | < 20 |
+
+Define your ids in your own header, e.g. `#define OID_RI_ROUTE ( RI_OID_FIRST(RI_SLOT_A4) + 0 )`.
+Never renumber an id that has shipped in a save. Need a new slot? Append one to the
+table in `ids.h` (slots 27 to 63 are free).
+
+Eclipse button names are global strings: prefix yours `ri_<slot>_`, e.g. `ri_a5_note 3`.
+
+## 2. Saved data: the extension chunk (`saveext.h`)
+
+Saves are now `SAV63`. `Game::Save` appends one chunk after all vanilla data:
+tagged, versioned blocks. Never add fields to an existing `Save()/Load()`.
+
+```cpp
+static void Routes_Save  ( FILE *file )              { /* fwrite ... */ }
+static bool Routes_Load  ( FILE *file, int version ) { /* FileReadData ... */ return true; }
+static void Routes_Reset ()                          { /* defaults */ }
+RI_REGISTER_SAVE_EXTENSION ( "A4.routes", 1, Routes_Save, Routes_Load, Routes_Reset );
+```
+
+- `reset` runs before every new game and load, so old saves get defaults.
+- Unknown tags, and blocks with a version newer than registered, are skipped.
+- A failing or over-reading `load` resets just that feature; the rest still loads.
+- Bump the registered version when your payload layout changes; `load` gets the
+  stored version and branches on it. Optional 6th form: `RiSaveExtRegistrar` with a
+  `shouldSave` callback to omit an empty block.
+- A damaged chunk never blocks loading the vanilla game.
+
+Saves from before SAV63 load unchanged. A SAV63 save is **not** readable by a stock
+build (version check), as for any version bump.
+
+## 3. Saved polymorphic objects (`objectregistry.h`)
+
+`CreateUplinkObject` falls through to `RiCreateUplinkObject` for unknown OIDs:
+`RI_REGISTER_UPLINK_OBJECT ( OID_RI_X, MyClass );`. Use this for classes that live
+inside core containers (new scheduler events, ComputerScreens). Prefer a save
+extension for feature-only state.
+
+## 4. Task-manager tools (`toolregistry.h`)
+
+`TaskManager::RunSoftware` now looks the software name up in the registry (vanilla
+tools are registered at the top of `taskmanager.cpp`).
+
+```cpp
+RI_REGISTER_TOOL ( "DNS_Lookup", DNSLookup, RI_TOOL_NONE );
+RI_REGISTER_TOOL_EXPR ( "X_Bypass", new SecurityBypass ( SECURITY_TYPE_X ), RI_TOOL_FOLLOWMOUSE );
+```
+
+The software itself (name, price, description) still comes from the tables in
+`game/data/data.cpp` until D2-a moves them to data files.
+
+## 5. Screens (`screenregistry.h`)
+
+- Local: `RI_REGISTER_LOCAL_SCREEN ( SCREEN_RI_NOTEPAD, NotepadInterface );` or the
+  `_FN` form with a factory that gets the index and may return NULL to refuse.
+  Feature local screens are stored as `SCREEN_NONE` in the core save, so they are
+  not reopened on load (and the save stays loadable without the feature).
+- Remote: `RI_REGISTER_REMOTE_SCREEN_OID ( oid, Class )` for a new `ComputerScreen`
+  subclass, or `RI_REGISTER_REMOTE_SCREEN_TYPE ( type, Class )` for a new
+  `GenericScreen::SCREEN_TYPE`.
+
+Vanilla screens keep their switch statements; the registry is the `default:` branch.
+
+## 6. HUD toolbar buttons (`hudbuttons.h`)
+
+```cpp
+static const RiHudButton kNotes = { "ri_a5_notes", "Notes", "Show your notes",
+    "hud/notes.tif", "hud/notes_h.tif", "hud/notes_c.tif",
+    SCREEN_RI_NOTEPAD, NULL, NULL, 50 };
+RI_REGISTER_HUD_BUTTON ( kNotes );
+```
+
+Buttons appear after the upgrade buttons, sorted by `order`, toggle their local
+screen, and are highlighted while it is open. `visible` (optional) shows or hides
+the button each frame.
+
+## What is not covered yet
+
+- `EventScheduler`/`NotificationEvent::Run` still switch on the type; a
+  `RI_NOTIFYTYPE` range is reserved but dispatch for new types is a follow-up
+  (add events as new `UplinkEvent` subclasses with a registered OID in the meantime).
+- Window/screen *sizes* are not registered; screens position themselves.
