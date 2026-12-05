@@ -110,9 +110,11 @@ bool RiTradingSelfTest ( std::string &report )
     int casesBefore = trading.NumDatabaseCases ();
     if ( ok && ( RiTradeFabricate ( "Selftest Rival", first, 12000 ) != RI_TRADE_OK || trading.NumDatabaseCases () != casesBefore + 1 ) ) FAIL ( "fabricating an FCC case failed" );
     if ( ok ) {
-        const RiRegCase *file = trading.GetDatabaseCase ( trading.NumDatabaseCases () - 1 );
+        // Fabrication opens its NPC case first, but a detected audit can append a
+        // player case afterwards. Do not assume the fabricated case is last.
+        const RiRegCase *file = trading.GetDatabaseCase ( casesBefore );
         int oldProfit = file->profit;
-        if ( RiTradeTamper ( file->id, RI_TAMPER_INFLATE, 10000 ) != RI_TRADE_OK || file->profit <= oldProfit || file->tampers != 1 ) FAIL ( "inflating an NPC FCC case failed" );
+        if ( !file->npc || RiTradeTamper ( file->id, RI_TAMPER_INFLATE, 10000 ) != RI_TRADE_OK || file->profit <= oldProfit || file->tampers != 2 ) FAIL ( "inflating an NPC FCC case failed" );
     }
     trading.Reset ();
 
