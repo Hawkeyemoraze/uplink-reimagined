@@ -109,6 +109,13 @@ int Stage ( int stage, std::string &shot, std::string &error )
     }
     if ( stage == 2 ) {
         game->GetInterface ()->GetRemoteInterface ()->security_level = 1;
+        { // ReImagined: logged_in reads the player's access codes, so give the printed trainee login
+            Computer *gate = RiCondFindComputer ( "Training Range Gate" );
+            char code [128];
+            if ( !gate ) { error = "the training gate is missing"; return -1; }
+            Computer::GenerateAccessCode ( (char *) "trainee", (char *) "training", code, sizeof ( code ) );
+            p->GiveCode ( gate->ip, code );
+        }
         if ( !GiveFile ( "Training note" ) ) { error = "could not copy the practice file"; return -1; }
         RiStoryUpdateNow ();                       // complete the current mission
         RiStoryUpdateNow ();                       // run the follow-on beat, then accept its mission
