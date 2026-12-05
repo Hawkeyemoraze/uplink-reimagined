@@ -25,9 +25,11 @@
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/saveio.h"
 #include "reimagined/data/gamedata.h"
+#include "reimagined/platform/atomicfile.h"
 #include "reimagined/data/rijson.h"
 #include "reimagined/difficulty/difficulty.h"
 #include "reimagined/difficulty/difficulty_game.h"
+#include "reimagined/endgame/endgame.h"           // ReImagined (E5): New Game+ variants layer over the table
 #include "reimagined/localization/localization.h"
 #include "reimagined/missions/missionhooks.h"
 #include "reimagined/stats/lifestats.h"
@@ -212,21 +214,19 @@ void RiDiffCustomReset ()
 void RiDiffCustomSave ()
 {
     if ( !app ) return;
-    FILE *f = fopen ( CustomPath ().c_str (), "wb" );
-    if ( !f ) return;
-    std::string text = RiDiffTableToText ( g_custom );
-    fwrite ( text.data (), 1, text.size (), f );
-    fclose ( f );
+    RiAtomicWriteText ( CustomPath (), RiDiffTableToText ( g_custom ) );       // ReImagined: crash-safe write
 }
 
 void RiDiffOnNewGame ()
 {
     const RiDiffData &data = RiDiffGetData ();
+    RiEndgameOnNewGame ();                                  // ReImagined (E5): latch the New Game+ variant and legacy choice
     std::string id = RiDiffChoiceId ( RiDiffPendingIndex () );
     g_state = State ();
     g_state.preset = id;
     g_state.table = RiDiffResolve ( data, id );
     if ( id == "custom" ) RiDiffApplyCustom ( data, g_state.table, RiDiffPendingCustom () );
+    RiEndgameOverlayTable ( g_state.table );                // ReImagined (E5): the variant's knobs over the preset
     Apply ();
     RiDiffAdjustSecurity ();
     RiStatAdd ( ( "c6.agents_" + id ).c_str (), 1 );
@@ -249,9 +249,30 @@ bool RiDiffLower ()
     if ( to.empty () ) return false;
     g_state.preset = to;
     g_state.table = RiDiffResolve ( RiDiffGetData (), to );
+    RiEndgameOverlayTable ( g_state.table );                // ReImagined (E5): a variant stays layered over the new preset
     g_state.lowered = true;
     Apply ();
     RiStatAdd ( "c6.lowered", 1 );
+    return true;
+}
+
+// ReImagined (E5): the latched table, and the one-time raise (eligibility lives in endgame/).
+const RiDiffTable &RiDiffAgentTable ()
+{
+    static RiDiffTable agent;
+    if ( !g_state.preset.empty () ) return g_state.table;
+    agent = RiDiffResolve ( RiDiffGetData (), "agent" );
+    return agent;
+}
+
+bool RiDiffRaiseTo ( const std::string &presetId )
+{
+    if ( !RiDiffGetData ().FindPreset ( presetId ) ) return false;
+    g_state.preset = presetId;
+    g_state.table = RiDiffResolve ( RiDiffGetData (), presetId );
+    RiEndgameOverlayTable ( g_state.table );
+    Apply ();
+    RiStatAdd ( "c6.raised", 1 );
     return true;
 }
 

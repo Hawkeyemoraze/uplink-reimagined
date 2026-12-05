@@ -35,6 +35,7 @@ add_executable(ri_a3_tests
     test_saveslots.cpp
     ${RI_SRC}/reimagined/saveslots/slotfiles.cpp
     ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
 )
 target_include_directories(ri_a3_tests PRIVATE ${RI_SRC})
 if(MSVC)
@@ -118,6 +119,7 @@ add_executable(ri_a10_tests
     ${RI_SRC}/reimagined/achievements/achievements.cpp
     ${RI_SRC}/reimagined/achievements/statsrows.cpp
     ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
     ${RI_SRC}/reimagined/data/rijson.cpp
 )
 target_include_directories(ri_a10_tests PRIVATE ${RI_SRC})
@@ -223,9 +225,21 @@ else()
     target_compile_options(ri_c5_tests PRIVATE -Wall -Wextra)
 endif()
 
+add_executable(ri_legibility_tests
+    test_legibility.cpp
+    ${RI_SRC}/reimagined/legibility/legrules.cpp
+)
+target_include_directories(ri_legibility_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_legibility_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_legibility_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
 add_test(NAME ri_c1_tests COMMAND ri_c1_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME ri_legibility_tests COMMAND ri_legibility_tests)
 add_test(NAME ri_trading_tests COMMAND ri_trading_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_c3ai_tests COMMAND ri_c3ai_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
@@ -250,6 +264,7 @@ set(RI_STORY_SOURCES
     ${RI_SRC}/reimagined/corresp/phonecall.cpp
     ${RI_SRC}/reimagined/world/phonerules.cpp
     ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
     ${RI_SRC}/reimagined/data/rijson.cpp
     ${RI_SRC}/reimagined/core/registrar.cpp
 )
@@ -266,7 +281,7 @@ foreach(t cond corresp story)
 endforeach()
 
 # B3: New Game+ rules (profile file, levels, perk slots, world overlay)
-add_executable(ri_ngplus_tests test_ngplus.cpp ${RI_SRC}/reimagined/ngplus/ngrules.cpp)
+add_executable(ri_ngplus_tests test_ngplus.cpp ${RI_SRC}/reimagined/ngplus/ngrules.cpp ${RI_SRC}/reimagined/platform/atomicfile.cpp)
 target_include_directories(ri_ngplus_tests PRIVATE ${RI_SRC})
 if(MSVC)
     target_compile_options(ri_ngplus_tests PRIVATE /W4)
@@ -441,3 +456,50 @@ else()
     target_compile_options(ri_bounce_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_bounce_tests COMMAND ri_bounce_tests)
+
+# Batch 6: crash-safe writes (atomic replace, leftover .tmp, lifetime stats file)
+add_executable(ri_atomic_tests
+    test_atomicfile.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
+    ${RI_SRC}/reimagined/stats/lifestats.cpp
+)
+target_include_directories(ri_atomic_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_atomic_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_atomic_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_atomic_tests COMMAND ri_atomic_tests)
+
+# Batch 4: economy pacing (line plans, fixer, fronts, employer chains; docs/reimagined/ECONOMY.md)
+add_executable(ri_econ_tests
+    test_econ.cpp
+    ${RI_SRC}/reimagined/economy/econrules.cpp
+    ${RI_SRC}/reimagined/economy/econstate.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_econ_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_econ_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_econ_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_econ_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_econ_tests COMMAND ri_econ_tests)
+
+# E5: endgame goals (leaderboard, titles, legacy, Hall of Agents) and New Game+ variants
+add_executable(ri_endgame_tests
+    test_endgame.cpp
+    ${RI_SRC}/reimagined/endgame/endgamerules.cpp
+    ${RI_SRC}/reimagined/platform/atomicfile.cpp
+    ${RI_SRC}/reimagined/difficulty/difficultyrules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_endgame_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_endgame_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_endgame_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_endgame_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_endgame_tests COMMAND ri_endgame_tests)

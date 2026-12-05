@@ -1,6 +1,7 @@
 // ReImagined (B3): see ngrules.h
 
 #include "reimagined/ngplus/ngrules.h"
+#include "reimagined/platform/atomicfile.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,18 +32,13 @@ bool RiNgProfileRead ( const std::string &path, RiNgProfile &out )
 
 bool RiNgProfileWrite ( const std::string &path, const RiNgProfile &p )
 {
-    std::string tmp = path + ".tmp";
-    FILE *f = fopen ( tmp.c_str (), "wb" );
-    if ( !f ) return false;
-    for ( std::set<std::string>::const_iterator i = p.endings.begin (); i != p.endings.end (); ++i ) fprintf ( f, "ending.%s 1\n", i->c_str () );
-    fprintf ( f, "ngplus.max_level %d\n", p.maxLevel );
-    if ( !p.lastHandle.empty () ) fprintf ( f, "last.handle %s\n", p.lastHandle.c_str () );
-    if ( !p.lastEnding.empty () ) fprintf ( f, "last.ending %s\n", p.lastEnding.c_str () );
-    if ( !p.lastDate.empty () )   fprintf ( f, "last.date %s\n", p.lastDate.c_str () );
-    bool ok = fclose ( f ) == 0;
-    if ( !ok ) { remove ( tmp.c_str () ); return false; }
-    remove ( path.c_str () );                                   // Windows: rename does not replace
-    return rename ( tmp.c_str (), path.c_str () ) == 0;
+    std::string text;
+    for ( std::set<std::string>::const_iterator i = p.endings.begin (); i != p.endings.end (); ++i ) text += "ending." + *i + " 1\n";
+    text += "ngplus.max_level " + std::to_string ( p.maxLevel ) + "\n";
+    if ( !p.lastHandle.empty () ) text += "last.handle " + p.lastHandle + "\n";
+    if ( !p.lastEnding.empty () ) text += "last.ending " + p.lastEnding + "\n";
+    if ( !p.lastDate.empty () )   text += "last.date " + p.lastDate + "\n";
+    return RiAtomicWriteText ( path, text );                    // .tmp, flush, atomic rename (replaces on Windows too)
 }
 
 static std::string OneLine ( std::string s )

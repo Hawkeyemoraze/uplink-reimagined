@@ -40,6 +40,8 @@ std::string RiDiffAgentPreset ();                           // latched preset id
 bool        RiDiffAgentLowered ();
 std::string RiDiffLowerTargetId ();                         // "" when already as easy as it gets
 bool        RiDiffLower ();                                 // one step down; false if not possible
+const RiDiffTable &RiDiffAgentTable ();                     // ReImagined (E5): the latched table (Agent's when none)
+bool        RiDiffRaiseTo ( const std::string &presetId );  // ReImagined (E5): the one-time raise (rules in endgame/); keeps 'lowered'
 
 // ---- the world and rivals ---------------------------------------------------------------------------------------
 bool RiDiffNpcAttemptFails ();                              // rival agent mission attempt (AttemptMissionEvent::Run)

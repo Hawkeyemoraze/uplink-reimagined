@@ -64,6 +64,7 @@
 #include "reimagined/defense/threats.h"
 #include "reimagined/defense/defense_game.h"
 #include "reimagined/defense/bountymission.h"
+#include "reimagined/economy/econ_game.h"      // ReImagined (Batch 4): line plans and uplinks
 
 #include "mmgr.h"
 
@@ -225,7 +226,7 @@ double RiDefenseBandwidthFactor ()
     const RiDefState &st = RiDefStateGet ();
     if ( st.floodUntil < 0 ) return 1.0;
     int filter = g_filterFrames < 120 ? (int) g_filterVersion : 0;
-    return RiDefFloodFactor ( RiDefenseFirewallTier (), filter );
+    return RiEconFloodFactorNow ( RiDefFloodFactor ( RiDefenseFirewallTier (), filter ) );     // ReImagined (Batch 4): line plan and uplinks soften floods
 }
 
 bool RiDefenseRefuseRun ( const char *name, float version )

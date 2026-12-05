@@ -40,6 +40,7 @@
 #include "reimagined/difficulty/difficulty_game.h"      // ReImagined: C6
 #include "reimagined/opening/opening.h"                 // ReImagined: C6 opening-day backgrounds
 #include "reimagined/polish/polish_ui.h"                // ReImagined: P7 What's new
+#include "reimagined/endgame/endgame.h"                  // ReImagined: E5 Hall of Agents, legacy, New Game+ variants
 
 #include "mmgr.h"
 
@@ -455,6 +456,7 @@ void LoginInterface::Create ()
 		EclRegisterButton ( buttonsX - 95, buttonsY + 165, 130, 20, UT("reimagined.a3.saves", "Saves"), UT("reimagined.a3.saves_tip", "Save slots and automatic backups of the agent named above"), "ri_a3_saves" );
 		EclRegisterButtonCallbacks ( "ri_a3_saves", LargeTextBoxDraw, SavesClick, button_click, button_highlight );
 		RiChangelogMenuCreate ( buttonsX - 95, buttonsY + 190, LargeTextBoxDraw );		// ReImagined: P7, What's new (only while there is news)
+		RiEndgameMenuCreate ( buttonsX - 235, buttonsY + 165, LargeTextBoxDraw );	// ReImagined (E5): Hall of Agents, legacy choice, New Game+ variant (left of Saves)
 
 		// TODO : Look at this alpha stuff - it don't work no more
 		if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) {
@@ -557,6 +559,7 @@ void LoginInterface::Remove ()
 		RiNgPanelRemove ();							// ReImagined: B3
 		RiDiffPanelRemove ();						// ReImagined: C6
 		RiOpeningPanelRemove ();					// ReImagined: C6 opening
+		RiEndgameMenuRemove ();						// ReImagined: E5
 		EclRemoveButton ( "ri_a3_saves" );
 		RiSlotPanelClose ();
 		RiChangelogMenuRemove ();					// ReImagined: P7

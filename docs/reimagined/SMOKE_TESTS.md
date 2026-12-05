@@ -12,7 +12,7 @@ A fast "did I break it" signal for every branch. Each mode below runs the **real
 | `menu` | Boots to the login menu, draws a frame, saves `menu.bmp`. | Menu isn't the login screen, the "new user" button is missing, or the frame is blank. |
 | `saveload` | `menu`, then: new game (script 90) → registration page of the public access server → register `SmokeTestAgent` through the real registration script (33) → **save** (encrypted `.usr`, `App::SaveGame`) → **log out** to the menu → **load** like the Proceed button (script 91) → compare handle, date, balance, rating and world/computer/people/company/location/mission/message/link counts → let the loaded game run 2 s → plain save A → load → save B → load → save C, require **B == C byte for byte**. | Any step asserts/crashes, any compared value changes, or B ≠ C. |
 
-| `features` | Music & Sound screen (A9/D4) draws; then new game, registration, connect to a bank (A4 records the last route, redial refused while connected, rebuilt on disconnect), save a named route, remember a login (duplicates don't stack), A5 notes (general page, mission page, CRLF/LF paste), A7 Task Manager refuses programs past the tier limit (16 start attempts, 8 run at tier 0), the A3 `game_hardcore` option is latched into the profile, A2 key handlers (typing, UTF-8 backspace, select all, copy, cut, paste), A11 loud tools leave suspicious logs, P7 polish (changelog flow, 1x/2x speed stored, manual and notes search on synthetic data), open Notes, Routes and Save-slot panels (screenshots not blank), C1 gateway defence (`RiDefenseSelfTest`: warning signs before every strike, intrusion, disconnect, restore, flood, repair, counter-hack, backtrace, frame; Gateway Monitor screenshot mid-attack), then the real save → log out → load round trip, which must restore routes, logins, notes, the hardcore flag, and the C1 threat, monitor log and heat. | Any step fails or data is lost across save/load. |
+| `features` | Music & Sound screen (A9/D4) draws; then new game, registration, connect to a bank (A4 records the last route, redial refused while connected, rebuilt on disconnect), save a named route, remember a login (duplicates don't stack), A5 notes (general page, mission page, CRLF/LF paste), A7 Task Manager refuses programs past the tier limit (16 start attempts, 8 run at tier 0), the A3 `game_hardcore` option is latched into the profile, A2 key handlers (typing, UTF-8 backspace, select all, copy, cut, paste), A11 loud tools leave suspicious logs, P7 polish (changelog flow, 1x/2x speed stored, manual and notes search on synthetic data), open Notes, Routes and Save-slot panels (screenshots not blank), C1 gateway defence (`RiDefenseSelfTest`: warning signs before every strike, intrusion, disconnect, restore, flood, repair, counter-hack, backtrace, frame; Gateway Monitor screenshot mid-attack), Batch 2 legibility (`RiLegibilitySelfTest`: digest lines and leak rules, receipts, every radar row state, the Radar screen, `feat-radar.png`), then the real save → log out → load round trip, which must restore routes, logins, notes, the hardcore flag, and the C1 threat, monitor log and heat. | Any step fails or data is lost across save/load. |
 | `missions` | D2-c/B6: new game, registration, 6 random contracts per Uplink rating, an investigation contract (log trail exists on the hacked machine, deadline set on acceptance, naming the hacker completes it), a timed contract that runs out (removed, FAILED event), a `takedown` chain whose stage 2 arrives after stage 1, B8 DNS contracts (host-name-only briefing has no address or link; redirect and blackout complete only after the host record is changed); then the real save → log out → load round trip, which must keep the open chain and its stage. | Any step fails or the chain is lost across save/load. |
 | `story` | F-COND / F-MAIL / F-BEATS: new game, registration, then a built-in storyline (only present in this mode): a beat sends a mail, gives a story mission and rings the phone; the call is answered and a choice made through the real buttons; the player mails the contact (default reply queued, expected word recognised, attachment completes the mission, payment arrives, the follow-up beat runs); then the real save → log out → load round trip, which must keep flags, beats, the mission state, the known contact and the queued reply. Feature modes like this one register themselves with `RI_REGISTER_SMOKE_MODE`. | Any step fails or story state is lost across save/load. |
 | `b3` | B3: plays both shipped storylines in the real game. First the story delay option: 10 days moves the waiting plot scene exactly 10 days (once), lowering it to 5 brings it back, the event queue stays in order, and the applied delay survives save / load. Sinkhole: Wren's call is answered and accepted through the phone buttons (ARC / Arunmor offers become blocked), S1 to S4 complete through mailed files, an edited DNS record, the Switchboard puzzle failed three times and finished the slow way (copied backup file) and the call that turns the inside man; the outbreak hook hands Act 5 to the storyline, the carrier breach puzzle is solved, Revelation fails without a Game Over, the archive is burned (call records wiped) and the ending is recorded. Echoes: E1 to E5 through deleted files, the case archive maze failed three times and the case file fetched from the records annex instead (the unsolved maze is then removed), a Route Tap capture, the forensics puzzle naming the mole (a mailed name alone is refused) and the last-cell breach (failed three times: no fallback, reset after one game hour) plus three deleted core files, then the ending. Waiting times are skipped by running beats directly. Then the real save → log out → load round trip. | A beat, mission, gate or ending does not behave as written, or state is lost across save/load. |
@@ -24,12 +24,18 @@ A fast "did I break it" signal for every branch. Each mode below runs the **real
 | `manual` | C6-b: the Manual screen opens from its screen id, lists software, a topic is read and Back returns, the category cycles, a topic opens by id (as the shop's Manual button does) and an unknown id falls back to the list. Screenshot of a reading page. | The manual does not open, a list is empty, or a topic shows no text. |
 | `tutorial` | C6-b: the question (Yes / Later / Classic) appears for a new agent; Yes starts the first chapter; a scripted player opens the screens, adds a note and skips the rest, and both shipped chapters finish through the real conditions (screenshot shows the panel and the pulsing border). Counters are written and the progress survives the real save / log out / load round trip. | The question is missing, a step never completes, or progress is lost. |
 | `opening` | C6 opening day on Agent: choose Thief on the real login screen; accept the opening BBS offer, make the two-relay practice connection, copy the training file, perform a real bank transfer, take the real-company file and record an upgrade. Both the chain and background survive save/load. `ri_story_tests` separately checks an exact mid-chain story-state round trip. | A gate, target, action, payment or saved background/chain state is wrong. |
+| `endgame` | E5: Hall of Agents on the login screen (lists an archived agent, opens and closes), a pending legacy (Nest egg) and New Game+ level 1 with the Burned variant; the agent starts on Agent with Burned's knobs, feds heat 40 and +1,500c; the opening chain runs end to end; rating 320 sends three title mails once, the Raise button and the Standing panel appear (`endgame-standing.png`), the raise goes to Veteran with Burned on top and only once; rating 2600 is #1 with Daemon remarks; Agent Status has Retire this agent (`endgame-status.png`); the archive writes the Hall entry and a new legacy; save/load keeps everything and announces nothing again. | A login control, overlay, title, raise, rank or archive is wrong, or state is lost across save/load. |
+| `endgame_nameless` | E5 Nameless variant: New Game+ level 1 with the seed money perk ticked and Nameless chosen; the agent starts with 0c, no perk money and the archived agent's rating (650) without re-announced titles, the raise is available; the opening chain runs end to end from 0c; save/load keeps the variant and rating. | Money, perks or the kept rating are wrong, or the opening chain cannot finish. |
 | `ui` | A8 window behaviour through the real mouse handlers: seven Task Manager tools are started; for each, a drag from every part of its window must move all of its buttons by the same amount without changing the task count, a plain click must move nothing, and its Close button must close it and remove its buttons. Then the real save → log out → load round trip. | A window moves partly, a drag or click starts or stops a task, Close leaves buttons behind. |
 
 | `underground` | C8: dirty money (receipt heat 20,000 -> +5, daily +2 at 60,000, the balance clamp), the real Crypto_Tumbler (fee, batch, auto mode, `tumbler.png`), user DB placement and credential stuffing (a win leaves nothing, a failure leaves a suspicious log and a lockout, `credstuffer.png`), the Exchange installed on Uplink Internal Services (`exchange.png`), buying a zero-day and a user DB, selling a user DB (dirty, corp heat) and provider goods, a firewall zero-day bypassing a real firewall until disconnect; then the real save -> log out -> load round trip, which must keep the ledger, the auto flag and the lockout. | A step fails or C8 state is lost across save/load. |
 | `ransom` | C7 extortion on a new profile: valuable files and the backup schedule are placed on first admin connect, copying the schedule teaches the backups (recon mail, case file), copying two valuable files raises leverage and the estimate, the Ransomware bar arms, encrypts over time, locks and wipes backups, the hourly tick runs the case to a close; the Ransom Desk opens from the bar (`ransom-desk.png`), the Exchange lists the stolen data, a threat reopens an unpaid case once, and the data is sold to a rival (or published after a paid case, which costs credibility) only on the second click; a second, forced case with the feds and a response team checks the sweep (the log is traced, a fine follows), a put bought on the victim before the lock is marked for the regulator, the feds heat, and that a marked payment adds daily feds heat and survives the save; an NPC gang attack that locks a system, posts an incident-response contract, ends sooner once the player takes it and pays the fee on a completion mail, and a second attack left running through the save; then save -> log out -> load must keep knowledge, credibility and settled cases. | A step fails or `C7.extort` state is lost across save/load. |
+| `economy` | Batch 4 (`ECONOMY.md`) on a new profile: the standard line is free; moving to fibre + 1 uplink sets the weekly cost and speeds up a remote copy, softens a flood, lowers latency and widens the reroute window; the weekly bill mail is posted, an unpaid bill drops the uplink first, a paid bill is taken at the due date; the fixer reaches his third tier at rating 9, introduces himself, and his offer becomes a job in the player's list (not on the BBS) that pays when completed; a stake front and a shell are made (regulator risk goes up), the weekly settlement runs and 30,000 is laundered through the shell; the Glasshouse chain posts stage 1 on the BBS and stage 2 arrives after it; the Accounts screen self-test; then save -> log out -> load must keep all four `ECON.*` blocks, after which Glasshouse is played to `glasshouse:rival`. | A step fails or `ECON.*` state is lost across save/load. |
 
 | `servers` | Like `saveload` up to registration, then connects straight to each computer named in `UPLINK_SMOKE_SERVERS` and shows the listed screens, e.g. `UPLINK_SMOKE_SERVERS="Halcyon Archives Vault:0,2,5\|Other server:0"`. Writes `server<N>-screen<M>.bmp`. For checking data-defined servers (D2-b/B1); not run in CI by default. | A named computer or screen does not exist, or a frame is blank. |
+
+| `savefixtures` | Batch 6: every registered save-extension block has a golden fixture for every version it has shipped (`tests/reimagined/fixtures/saveblocks/`), each loads clean through the real chunk reader, the loader consumes the whole payload, and save -> load -> save gives the same bytes. Then a truncated and a garbage `<handle>.tmp` are planted beside a real `App::SaveGame` save: the live `.usr` must not change and the next save replaces them; after the real save / log out / load round trip a garbage `.tmp` is planted and the agent logs in again from the `.usr`. | A block version has no fixture (bumping a version fails here), a fixture does not load or round-trip, or a leftover `.tmp` changes or replaces the save. See `SAVES.md`. |
+| `demo` | Batch 6: plays the demo scripts named in `RI_DEMO` (default all): `trade`, `portfolio`, `market`, `gateway`. Screenshots go to `<out>/<script>-<shot>.png` (`build/smoke/demo/`). See *Demo mode* below. | A script is unknown, a step fails, or a screenshot is blank. |
 
 Screenshots: `menu.bmp`, `registration.bmp`, `loaded.bmp` (CI converts them to PNG on Linux).
 Every line the harness prints starts with `[smoketest]` and goes to `debug.log`
@@ -49,7 +55,7 @@ Linux (needs `xvfb-run`; ImageMagick optional):
 cmake --preset linux && cmake --build --preset linux
 tools/ci/smoke-linux.sh                       # both modes, output in build/smoke/
 tools/ci/smoke-linux.sh build/linux/bin build/smoke saveload
-tools/ci/smoke-linux.sh build/linux/bin build/smoke pacing     # market pacing report, see MARKET.md
+tools/ci/smoke-linux.sh build/linux/bin build/smoke pacing     # market and economy pacing report, see MARKET.md and ECONOMY.md
 ```
 
 It uses a throwaway `HOME`, so your own `~/.uplink` profile is never touched.
@@ -67,7 +73,7 @@ The script removes `debug.log` and the `SmokeTestAgent` save from the game's use
 
 | Job | Runner | Blocking | Notes |
 |---|---|---|---|
-| Linux build + smoke tests | ubuntu-24.04 | yes | apt packages, ccache cached; both smoke modes under Xvfb (Mesa llvmpipe). |
+| Linux build + smoke tests | ubuntu-24.04 | yes | apt packages, ccache cached; every smoke mode (including `savefixtures` and `demo`) under Xvfb (Mesa llvmpipe). |
 | Windows build | windows-2022 | yes | MSVC x64 via the `windows-x64` preset, the runner's vcpkg, vcpkg binaries cached with `actions/cache` (files provider). |
 | Windows smoke tests | same job | yes | Hosted runners only have GDI OpenGL 1.1; green on every recent run, so it is blocking. |
 
@@ -83,6 +89,45 @@ logs, the plain round-trip saves) expire after 7 days and are private to the rep
 Add a step function in `smoketest.cpp` and chain it with `GciTimerFunc` so real
 frames run in between. A feature that adds saved data (via the F0-3 extension
 chunk) should add its own value to `WorldFacts` so the round trip checks it.
+
+## Demo mode (marketing captures and regression screenshots)
+
+`RI_DEMO=<script>[,<script>...]` with the `demo` mode plays named demo scripts: small data-driven lists of
+`{ screen, page, seconds, shot }` steps. Each step opens the local screen through the real interface
+(`LocalInterface::RunScreen`, like the toolbar), lets the script pick a page inside it, waits, and saves
+`<script>-<shot>.png` into the output folder. No `RI_DEMO`, or `RI_DEMO=all`, plays every script. It runs headless under
+Xvfb like every other mode and finishes with the real save / log out / load round trip.
+
+```bash
+tools/ci/smoke-linux.sh build/linux/bin build/smoke demo                         # all scripts -> build/smoke/demo/*.png
+RI_DEMO=trade,portfolio tools/ci/smoke-linux.sh build/linux/bin build/smoke demo
+```
+
+| Script | Where it lives | Shots |
+|---|---|---|
+| `trade` | `market/market_demo.cpp` | `trade-ticket` (trade page with the option ticket) |
+| `portfolio` | `market/market_demo.cpp` | `portfolio-portfolio`, `portfolio-position` (the demo first buys shares and two options) |
+| `market` | `market/market_demo.cpp` | `market-overview`, `market-list`, `market-detail` |
+| `gateway` | `hardware/hw_demo.cpp` | `gateway-hardware`, `gateway-memory`, `gateway-status` |
+
+`RI_TRADE_DEMO` (market monitor self-test) still works but is superseded by `trade` / `portfolio` here.
+
+**Adding a script for your feature** (one new file, no edit to the harness; `smoketest/demo.h` has the full comment):
+
+```cpp
+#include "reimagined/smoketest/demo.h"
+
+static const RiDemoStep kSteps [] = {
+    { SCREEN_RI_MYFEATURE, "detail", 1, "detail" },     // screen id, page text for showPage, seconds, shot name
+};
+static bool Show ( int screen, const char *page, std::string &error ) { return MyFeatureShowPage ( page, error ); }
+static const RiDemoScript kScript = { "myfeature", "what it shows", NULL /* prepare */, Show, kSteps, 1 };
+RI_REGISTER_DEMO ( kScript );
+```
+
+`prepare` (optional) runs once before the first step: give the agent money, files or state. `showPage` (optional) runs after
+the screen opened: expose a small function from your screen's `.cpp` that selects a page (see
+`RiMarketMonitorDemoPage`). Names are lower case letters, digits, `-` and `_`.
 
 ## Seed sweeps
 

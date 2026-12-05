@@ -19,6 +19,8 @@
 - New subsystems go in `uplink/src/reimagined/`. Mark every edit to an original file with a `ReImagined:` comment.
 - Original files are mostly **CRLF + Latin-1**: preserve both; no reformatting or whole-file rewrites.
 - Saves: never add fields to existing `Save()/Load()`. Use the extension chunk and your reserved
-  OID / `SCREEN_*` ranges (`docs/reimagined/SAVES.md`).
+  OID / `SCREEN_*` ranges (`docs/reimagined/SAVES.md`). A new or version-bumped block needs golden
+  fixtures: run `tools/dev/gen-save-fixtures.sh` and commit them (CI `savefixtures` fails without).
+- Profile files the game rewrites at runtime go through `reimagined/platform/atomicfile.h` (tmp, flush, rename).
 - Player-visible strings: `UT(key, english)` / `UtFormat` (`docs/reimagined/LOCALIZATION.md`).
 - Generator changes only show up in **new** profiles.

@@ -160,3 +160,11 @@ const RiSmokeMode kMode = { "opening", Stage, AfterLoad, AtMenu };
 RI_REGISTER_SMOKE_MODE ( kMode );
 
 } // namespace
+
+// ReImagined (E5): the same opening chain, reused by the New Game+ variant smoke modes (endgame_smoke.cpp).
+int  RiOpeningSmokeStage ( int stage, std::string &shot, std::string &error );
+bool RiOpeningSmokeAtMenu ( std::string &error );
+bool RiOpeningSmokeAfterLoad ( std::string &error );
+int  RiOpeningSmokeStage ( int stage, std::string &shot, std::string &error ) { return Stage ( stage, shot, error ); }
+bool RiOpeningSmokeAtMenu ( std::string &error ) { return AtMenu ( error ); }
+bool RiOpeningSmokeAfterLoad ( std::string &error ) { return AfterLoad ( error ); }

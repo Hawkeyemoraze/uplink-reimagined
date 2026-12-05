@@ -1,0 +1,71 @@
+// E5: endgame goals and New Game+ variants (docs/reimagined/ENDGAME.md). Mods may add or replace
+// rows by "id" ("remove": true drops one) and retune the numbers.
+//
+// leaderboard: simulated agents ranked with the player by Uplink score. A persona's score on game
+//   day d (days since 24 March 2010) is  start + per_day * d ^ exponent  (persona "exponent"
+//   overrides the shared one). "notable" personas get a Script Daemon remark when overtaken.
+// competent_player: the pacing model the unit test holds the curve against (Uplink score a day:
+//   missions_per_day * ( gain_base + gain_per_grade * grade )). #1 must be reachable, not a treadmill.
+// titles: motivational names at Uplink score thresholds. They gate nothing.
+// raise: difficulty may be raised once per agent at rank <= top, or at min_score.
+// legacy: retiring at min_score or more earns ONE small bonus for the next agent. max_money caps
+//   any money option at about one hour of early income.
+// variants: New Game+ rulesets layered over the chosen difficulty. "knobs" multiply multiplier
+//   knobs and add to addend knobs (security_level), then clamp to the knob's limits.
+{
+    "format": 1,
+    "leaderboard": {
+        "exponent": 0.9,
+        "personas": [
+            { "id": "nyx",        "handle": "Nyx",          "start": 2300, "per_day": 4.0, "notable": true },
+            { "id": "halcyon",    "handle": "Halcyon",      "start": 1900, "per_day": 3.6, "notable": true },
+            { "id": "kestrel",    "handle": "Kestrel",      "start": 1500, "per_day": 3.3, "notable": true },
+            { "id": "mothlight",  "handle": "Mothlight",    "start": 1150, "per_day": 3.0 },
+            { "id": "zerosum",    "handle": "ZeroSum",      "start": 900,  "per_day": 2.8, "notable": true },
+            { "id": "paperclip",  "handle": "Paperclip",    "start": 700,  "per_day": 2.5 },
+            { "id": "drift",      "handle": "Drift",        "start": 560,  "per_day": 2.3 },
+            { "id": "vesper",     "handle": "Vesper",       "start": 380,  "per_day": 2.0, "notable": true },
+            { "id": "tinman",     "handle": "Tinman",       "start": 320,  "per_day": 1.9 },
+            { "id": "saltmarsh",  "handle": "Saltmarsh",    "start": 260,  "per_day": 1.8 },
+            { "id": "quill",      "handle": "Quill",        "start": 210,  "per_day": 1.6 },
+            { "id": "brass",      "handle": "Brass",        "start": 170,  "per_day": 1.5 },
+            { "id": "lowtide",    "handle": "Lowtide",      "start": 130,  "per_day": 1.4 },
+            { "id": "static",     "handle": "Static",       "start": 100,  "per_day": 1.3 },
+            { "id": "fennel",     "handle": "Fennel",       "start": 75,   "per_day": 1.2 },
+            { "id": "wick",       "handle": "Wick",         "start": 55,   "per_day": 1.1 },
+            { "id": "cobalt",     "handle": "Cobalt",       "start": 40,   "per_day": 1.0 },
+            { "id": "mayfly",     "handle": "Mayfly",       "start": 25,   "per_day": 0.9 },
+            { "id": "pilgrim",    "handle": "Pilgrim",      "start": 12,   "per_day": 0.8 }
+        ]
+    },
+    "competent_player": { "missions_per_day": 3, "gain_base": 1.0, "gain_per_grade": 0.5 },
+    "titles": [
+        { "id": "runner",   "title": "Runner",   "score": 60,   "line": "People on the boards have started to recognise your handle." },
+        { "id": "ghost",    "title": "Ghost",    "score": 125,  "line": "Admins talk about you in the past tense: they only find out you were there afterwards." },
+        { "id": "operator", "title": "Operator", "score": 300,  "line": "Clients now ask for you by name." },
+        { "id": "phantom",  "title": "Phantom",  "score": 600,  "line": "Half the stories told about you are not true. The other half are worse." },
+        { "id": "legend",   "title": "Legend",   "score": 1500, "line": "New agents study your old jobs." }
+    ],
+    "raise": { "top": 10, "min_score": 300 },
+    "legacy": {
+        "min_score": 220,
+        "max_money": 3000,
+        "options": [
+            { "id": "credits", "title": "Nest egg",    "tip": "Start with 1,500 extra credits", "money": 1500 },
+            { "id": "tool",    "title": "Old toolkit", "tip": "Start with Log Deleter v1",
+              "software": [ { "name": "Log_Deleter", "version": 1, "size": 1, "type": "security" } ] },
+            { "id": "contact", "title": "An old friend", "tip": "Start with a link to the Night Owl Exchange",
+              "links": [ "Night Owl Exchange" ] }
+        ]
+    },
+    "variants": [
+        { "id": "burned", "title": "Burned",
+          "tip": "Your name is already on file: the feds and the trading regulator are watching from day one",
+          "knobs": { "fine": 1.25, "b5_regulator": 1.3 },
+          "start": { "heat_feds": 40, "notoriety": 20, "flags": [ "e5.burned" ] } },
+        { "id": "nameless", "title": "Nameless",
+          "tip": "No money, no perks, but your old Uplink rating: the board offers rating-appropriate work from day one",
+          "knobs": { },
+          "start": { "zero_money": true, "no_perks": true, "keep_rating": true, "flags": [ "e5.nameless" ] } }
+    ]
+}

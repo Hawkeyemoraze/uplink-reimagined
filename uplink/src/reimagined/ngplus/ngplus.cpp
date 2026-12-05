@@ -30,6 +30,7 @@
 #include "reimagined/data/gamedata.h"
 #include "reimagined/data/rijson.h"
 #include "reimagined/difficulty/difficulty_game.h"
+#include "reimagined/endgame/endgame.h"           // ReImagined (E5): New Game+ variants, endings for the Hall of Agents
 #include "reimagined/localization/localization.h"
 #include "reimagined/missions/missionhooks.h"
 #include "reimagined/ngplus/ngplus.h"
@@ -302,6 +303,7 @@ void ToggleClick ( Button * )
     if ( g_choice.level == 0 ) g_choice.perks.clear ();
     CreatePerkButtons ();
     Refresh ();
+    RiEndgameVariantPanelRefresh ();                        // ReImagined (E5): variant rules while New Game+ is on
 }
 
 Data *Program ( const PerkSoftware &s )
@@ -338,6 +340,7 @@ void RiNgEndingReached ( const char *id )
 {
     if ( !id || !*id || !game || !game->GetWorld () ) return;
     RiDiffOnEnding ();                                  // ReImagined (C6): difficulty achievements
+    RiEndgameOnEnding ();                               // ReImagined (E5): remember the score (Nameless keeps it)
     RiNgGetProfile ();
     World *world = game->GetWorld ();
     if ( RiNgProfileRecord ( g_profile, id, g_state.level, world->GetPlayer ()->handle, world->date.GetLongString () ) )
@@ -439,8 +442,10 @@ void RiNgOnNewGame ()
 
 void RiNgApplyPerks ()
 {
+    RiEndgameOnRegistered ();                               // ReImagined (E5): variant start and legacy bonus (any new agent)
     if ( g_state.level <= 0 || g_state.perksApplied || !game || !game->GetWorld () ) return;
     g_state.perksApplied = true;
+    if ( RiEndgameSkipPerks () ) return;                    // ReImagined (E5): the Nameless variant starts without perks
     Player *player = game->GetWorld ()->GetPlayer ();
 
     for ( size_t i = 0; i < g_state.perks.size (); ++i ) {
@@ -474,6 +479,7 @@ void RiNgPanelCreate ( int x, int y, void (*draw) ( Button *, bool, bool ) )
     EclRegisterButtonCallbacks ( (char *) "ri_b3_ng", draw ? draw : textbutton_draw, ToggleClick, button_click, button_highlight );
     CreatePerkButtons ();
     Refresh ();
+    RiEndgameVariantPanelRefresh ();                        // ReImagined (E5)
 }
 
 void RiNgPanelRefresh () { if ( g_draw || g_px || g_py ) RiNgPanelCreate ( g_px, g_py, g_draw ); }

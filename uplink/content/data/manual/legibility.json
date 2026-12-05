@@ -1,0 +1,16 @@
+// Manual topics for the world digest, consequence receipts and threat radar (docs/reimagined/LEGIBILITY.md).
+{
+    "format": 1,
+    "topics": [
+        { "id": "sys.radar", "category": "system", "title": "The threat radar", "lines": [
+            "The Radar button lists everyone who is after you, worst first. Each row has a reason, a colour for how serious it is (red critical, orange high, yellow medium, green low) and, where the game can tell, how long you have.",
+            "It shows a trace only while Trace Tracker is running, and then only as much as your version of it shows. Companies appear once they suspect you, the federal police once they take an interest, and the Gateway Monitor's warnings, bounties and planted records appear as soon as the monitor would show them. Trades the trading regulator is looking at appear with the same \"within a few days\" the portfolio page gives, and a ransom case the police have joined appears too.",
+            "Click a row to open the screen where you can do something about it: the map, the Gateway Monitor or the Stock monitor.",
+            "The Script Daemon, if you run it, mentions new serious rows as they appear." ] },
+        { "id": "sys.digest", "category": "system", "title": "Yesterday in the world", "lines": [
+            "Once a day the Uplink Wire Service mails a short summary of what changed in the parts of the world you can observe: share moves and failures, companies that went into administration, who thinks better or worse of you, the police, the trading regulator and attacks on your gateway. It leaves out days when nothing happened.",
+            "It never names who is behind an attack on a company unless the world has already done so. Your own hacks are described as yours, since you know.",
+            "Switch it off on the Threat Radar (Daily digest mail) or with the game option World digest.",
+            "After you hack a company and the market reacts, a separate Market reaction mail reports the share price change, whether the sector slipped, and which rivals gained." ] }
+    ]
+}

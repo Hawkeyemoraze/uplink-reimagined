@@ -25,6 +25,7 @@
 #include "app/miscutils.h"
 
 #include "reimagined/localization/localization.h"
+#include "reimagined/platform/atomicfile.h"
 #include "reimagined/localization/localization_internal.h"
 
 namespace {
@@ -118,13 +119,9 @@ std::string ConfigFile () { return userpath + "locale.cfg"; }
 void PersistLocale ( const char *code )
 {
 	if ( userpath.empty () ) return;
-	FILE *file = fopen ( ConfigFile ().c_str (), "w" );
-	if ( !file ) {
+	// "w" text mode wrote CRLF on Windows; the reader trims line ends, so LF is fine
+	if ( !RiAtomicWriteText ( ConfigFile (), std::string ( code ) + "\n" ) )
 		printf ( "Localization: could not write %s\n", ConfigFile ().c_str () );
-		return;
-	}
-	fprintf ( file, "%s\n", code );
-	fclose ( file );
 }
 
 std::string ReadPersistedLocale ()

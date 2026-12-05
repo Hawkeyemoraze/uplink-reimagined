@@ -171,6 +171,11 @@ public:
 
     RiTradeTuning tuning;           // not saved; survives Reset
 
+    // ReImagined (Batch 4): extra regulator risk per company (1 = none), e.g. trades in the player's
+    // own front company (economy/econ_fronts.cpp). Multiplies the chance of a finding. Not saved;
+    // survives Reset; may be NULL.
+    double (*riskFn) ( const char *company );
+
     void Reset ();
 
     // --- Option pricing (credits per share) -----------------------------------

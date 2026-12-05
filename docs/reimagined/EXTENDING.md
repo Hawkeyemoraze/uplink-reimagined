@@ -45,6 +45,9 @@ RI_REGISTER_SAVE_EXTENSION ( "A4.routes", 1, Routes_Save, Routes_Load, Routes_Re
   stored version and branches on it. Optional 6th form: `RiSaveExtRegistrar` with a
   `shouldSave` callback to omit an empty block.
 - A damaged chunk never blocks loading the vanilla game.
+- **Golden fixtures are required** (CI `savefixtures` mode): a new block, or a version bump, needs
+  `tests/reimagined/fixtures/saveblocks/<tag>.v<version>.rixc` for every version. Run
+  `tools/dev/gen-save-fixtures.sh` and commit the new files; never edit an old one. See `SAVES.md`.
 
 Saves from before SAV63 load unchanged. A SAV63 save is **not** readable by a stock
 build (version check), as for any version bump.

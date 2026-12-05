@@ -28,6 +28,7 @@
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_monitor.h"
 #include "reimagined/market/trading_game.h"
+#include "reimagined/economy/econ_game.h"      // ReImagined (Batch 4): front companies
 
 #include "world/world.h"
 #include "world/player.h"
@@ -41,7 +42,7 @@ enum { PAGE_OVERVIEW = 0, PAGE_LIST, PAGE_DETAIL, PAGE_TRADE, PAGE_PORTFOLIO, PA
 // What a click on a row does (0 = open the company named in g_rowCompany).
 enum { ACT_NONE = 0, ACT_OPEN_TRADE, ACT_OPEN_PORTFOLIO, ACT_BUY_SHARES, ACT_SELL_SHARES,
        ACT_CYCLE_KIND, ACT_CYCLE_STRIKE, ACT_CYCLE_EXPIRY, ACT_CYCLE_QTY, ACT_BUY_OPTION,
-       ACT_OPEN_POSITION, ACT_SELL_OPTION };
+       ACT_OPEN_POSITION, ACT_SELL_OPTION, ACT_MAKE_FRONT };      // ReImagined (Batch 4): ACT_MAKE_FRONT
 
 static int          g_page = PAGE_OVERVIEW;
 static int          g_back = PAGE_OVERVIEW;     // where "back" from the detail page goes
@@ -441,6 +442,13 @@ static void DoAction ( int act, int arg, const std::string &company )
                 g_page = PAGE_PORTFOLIO;
             }
             break;
+        case ACT_MAKE_FRONT: {      // ReImagined (Batch 4): buy a controlling stake
+            std::string msg;
+            RiFrontBuyStake ( name, &msg );
+            g_message = msg;
+            Rebuild ();
+            return;
+        }
         default: return;
     }
 
@@ -652,6 +660,20 @@ static void BuildTrade ( char *status, size_t statusSize )
         UtFormat ( l, sizeof ( l ), UT ( "trade.mon.sell_all", "Sell all {1}" ), UtArg ( owned ) );
         UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) owned * price ).c_str () );
         i = ActRow ( i, 0, l, sellTip, v, ACT_SELL_SHARES, 0 );
+    }
+
+    // ReImagined (Batch 4): a controlling stake makes the company one of your fronts (ECONOMY.md).
+    if ( RiFrontOwned ( name ) )
+        i = Row ( i, 0, UT ( "reimagined.econ.trade_is_front", "Your front company (see Accounts)" ), UT ( "reimagined.econ.trade_is_front_tip", "The regulator looks harder at your trades in it" ), none );
+    else {
+        int stake = 0, frontCost = RiFrontStakeCost ( name, &stake );
+        if ( frontCost >= 0 ) {
+            UtFormat ( l, sizeof ( l ), UT ( "reimagined.econ.trade_make_front", "Make it a front ({1} shares + fees)" ), UtArg ( stake ) );
+            UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( frontCost ).c_str () );
+            i = ActRow ( i, 0, l, UT ( "reimagined.econ.trade_make_front_tip",
+                         "Buy a controlling stake: weekly income by the company's health, laundering through its books, and a closer look from the regulator" ),
+                         v, ACT_MAKE_FRONT );
+        }
     }
 
     // The option ticket: click a line to change it.
@@ -926,6 +948,49 @@ static const RiHudButton kMarketButton = {
     NULL, NULL, NULL, SCREEN_RI_MARKET, NULL, NULL, 45
 };
 RI_REGISTER_HUD_BUTTON ( kMarketButton );
+
+// ReImagined (Batch 6): one page of the monitor for the RI_DEMO scripts (smoketest/demo.h). The first call also
+// gives the agent a few positions, so the portfolio and position pages have something to show.
+// Pages: overview, list, detail, trade, portfolio, position.
+bool RiMarketMonitorDemoPage ( const char *page, std::string &error )
+{
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    li->RunScreen ( SCREEN_RI_MARKET );
+    if ( !EclGetButton ( "ri_b5_title" ) ) { error = "market monitor did not open"; return false; }
+
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    std::string target;
+    for ( int k = 0; k < m.NumCompanies () && target.empty (); ++k ) {
+        const RiMktCompany *c = m.GetCompany ( k );
+        if ( c->IsTrading () && !c->isProtected && !c->isBank ) target = c->name;
+    }
+    if ( target.empty () ) { error = "no company to trade"; return false; }
+
+    if ( t.NumOptions () == 0 ) {
+        game->GetWorld ()->GetPlayer ()->ChangeBalance ( 200000, "demo" );
+        DoAction ( ACT_OPEN_TRADE, 0, target );
+        DoAction ( ACT_BUY_SHARES, 100, "" );
+        g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 1; g_tQty = 0;
+        Rebuild ();
+        DoAction ( ACT_BUY_OPTION, 0, "" );
+        g_tKind = RI_TRADE_CALL; g_tStrike = 3; g_tExpiry = 2;
+        DoAction ( ACT_BUY_OPTION, 0, "" );
+        g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 0; g_tQty = 2;
+        if ( t.NumOptions () == 0 ) { error = "the demo positions could not be bought"; return false; }
+    }
+
+    g_message.clear ();
+    g_top = 0;
+    if      ( strcmp ( page, "overview" ) == 0 )  { g_page = PAGE_OVERVIEW; Rebuild (); }
+    else if ( strcmp ( page, "list" ) == 0 )      { g_page = PAGE_LIST; Rebuild (); }
+    else if ( strcmp ( page, "detail" ) == 0 )    OpenCompany ( target );
+    else if ( strcmp ( page, "trade" ) == 0 )     DoAction ( ACT_OPEN_TRADE, 0, target );
+    else if ( strcmp ( page, "portfolio" ) == 0 ) DoAction ( ACT_OPEN_PORTFOLIO, 0, "" );
+    else if ( strcmp ( page, "position" ) == 0 )  DoAction ( ACT_OPEN_POSITION, t.GetOption ( 0 )->id, "" );
+    else { error = std::string ( "unknown market monitor page '" ) + page + "'"; return false; }
+    return true;
+}
 
 // For the smoke test: every page with every company, without a click.
 bool RiMarketMonitorSelfTest ( std::string &report )

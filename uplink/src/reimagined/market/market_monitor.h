@@ -28,6 +28,9 @@ public:
     int  ScreenID ();
 };
 
+// ReImagined (Batch 6): shows one page for the RI_DEMO scripts (see smoketest/demo.h); buys demo positions on first use.
+bool RiMarketMonitorDemoPage ( const char *page, std::string &error );
+
 // Opens every page for every company and checks nothing is left behind.
 bool RiMarketMonitorSelfTest ( std::string &report );
 

@@ -1,6 +1,7 @@
 // ReImagined: save slot and backup files (task A3). See slotfiles.h.
 
 #include "reimagined/saveslots/slotfiles.h"
+#include "reimagined/platform/atomicfile.h"
 
 #include <algorithm>
 #include <cctype>
@@ -238,8 +239,7 @@ void RiHardcoreMarkWrite ( const char *userdir, const char *handle, bool hardcor
     fs::path mark = fs::path ( RiSlotDir ( userdir, handle, RI_SLOTS_NAMED ) ) / "hardcore.flag";
     if ( hardcore ) {
         fs::create_directories ( mark.parent_path (), ec );
-        FILE *f = fopen ( mark.string ().c_str (), "wb" );
-        if ( f ) { fputs ( "hardcore\n", f ); fclose ( f ); }
+        RiAtomicWriteText ( mark.string (), "hardcore\n" );
     }
     else
         fs::remove ( mark, ec );

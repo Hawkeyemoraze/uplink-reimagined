@@ -81,7 +81,7 @@
             "Hardcore agents have no slots, and are lost for good when disavowed." ] },
         { "id": "sys.difficulty", "category": "system", "title": "Difficulty", "lines": [
             "Choose Story, Agent, Veteran, Elite or Custom when you create an agent. Agent is the original game.",
-            "It scales trace speed, pay, cracking time, fines, security and rivals. You can lower it one step at a time from the Level button, but never raise it." ] },
+            "It scales trace speed, pay, cracking time, fines, security and rivals. You can lower it one step at a time from the Level button, and raise it once after reaching the top 10 or an Uplink rating of 300." ] },
         { "id": "sys.security", "category": "system", "title": "Security systems", "lines": [
             "Proxy: must be bypassed or disabled before you get further. Firewall: blocks files and screens. Monitor: starts the trace.",
             "A bypass is quiet and needs Connection Analysis. A disable is loud. Either must match or beat the system's level." ] },

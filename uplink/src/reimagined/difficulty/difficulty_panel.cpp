@@ -26,6 +26,7 @@
 #include "reimagined/core/hudbuttons.h"
 #include "reimagined/difficulty/difficulty.h"
 #include "reimagined/difficulty/difficulty_game.h"
+#include "reimagined/endgame/endgame.h"        // ReImagined (E5): the one-time raise
 #include "reimagined/localization/localization.h"
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
@@ -205,7 +206,7 @@ void GameRefresh ();
 
 void GameClose ()
 {
-    static const char *names [] = { "ri_c6g_bg", "ri_c6g_title", "ri_c6g_close", "ri_c6g_now", "ri_c6g_note", "ri_c6g_lower", NULL };
+    static const char *names [] = { "ri_c6g_bg", "ri_c6g_title", "ri_c6g_close", "ri_c6g_now", "ri_c6g_note", "ri_c6g_lower", "ri_c6g_raise", "ri_c6g_raisenote", NULL };
     for ( int i = 0; names [i]; ++i ) EclRemoveButton ( (char *) names [i] );
     g_gameOpen = false;
 }
@@ -230,9 +231,53 @@ void LowerClick ( Button * )
     create_yesnomsgbox ( UT ( "reimagined.c6.lower", "Lower difficulty" ), msg, LowerYes );
 }
 
+// ReImagined (E5): raising, once per agent, after the top 10 or a rating (rules: endgame/).
+void RaiseYes ( Button * )
+{
+    remove_msgbox ();
+    RiEndgameRaise ();
+    if ( g_gameOpen ) GameRefresh ();
+}
+
+void RaiseClick ( Button * )
+{
+    std::string to = RiEndgameRaiseTargetId ();
+    if ( to.empty () || !RiEndgameRaiseAllowed () ) return;
+    char msg [320];
+    UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.e5.raise_confirm",
+               "Raise the difficulty to {1}?\nThis cannot be undone, and you can raise it only once for this agent." ),
+               RiDiffChoiceLabel ( to ).c_str () );
+    create_yesnomsgbox ( UT ( "reimagined.e5.raise", "Raise difficulty" ), msg, RaiseYes );
+}
+
+void RaiseRefresh ()
+{
+    EclRemoveButton ( (char *) "ri_c6g_raise" );
+    std::string to = RiEndgameRaiseTargetId ();
+    std::string note;
+    if ( RiEndgameRaised () ) note = UT ( "reimagined.e5.raised_note", "Raised once already: this agent's difficulty can only be lowered now." );
+    else if ( to.empty () ) note = UT ( "reimagined.e5.raise_none", "Nothing is harder than this." );
+    else if ( RiEndgameRaiseAllowed () ) {
+        char cap [160];
+        UtFormat ( cap, sizeof ( cap ), UT ( "reimagined.e5.raise_to", "Raise to {1}" ), RiDiffChoiceLabel ( to ).c_str () );
+        const int x = ScreenW () / 2 - GAME_W / 2, y = ScreenH () / 2 - GAME_H / 2;
+        Push ( x + GAME_W - 195, y + 110, 180, 24, cap, UT ( "reimagined.e5.raise_tip", "Once per agent. This cannot be undone." ), "ri_c6g_raise", RaiseClick );
+        note = UT ( "reimagined.e5.raise_ready", "You have earned one raise for this agent." );
+    }
+    else {
+        char buf [200], top [16], score [16];
+        snprintf ( top, sizeof ( top ), "%d", RiEndgameData ().raiseTop );
+        snprintf ( score, sizeof ( score ), "%d", RiEndgameData ().raiseMinScore );
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.e5.raise_rule", "Reach the top {1} or rating {2} to raise it once." ), top, score );
+        note = buf;
+    }
+    EclRegisterCaptionChange ( (char *) "ri_c6g_raisenote", (char *) note.c_str () );
+}
+
 void GameRefresh ()
 {
     if ( !g_gameOpen ) return;
+    RaiseRefresh ();                                       // ReImagined (E5)
     char now [160];
     UtFormat ( now, sizeof ( now ), UT ( "reimagined.c6.now", "This agent plays on {1}." ), RiDiffChoiceLabel ( RiDiffAgentPreset () ).c_str () );
     EclRegisterCaptionChange ( (char *) "ri_c6g_now", now );
@@ -242,7 +287,7 @@ void GameRefresh ()
         EclRemoveButton ( (char *) "ri_c6g_lower" );
         return;
     }
-    EclRegisterCaptionChange ( (char *) "ri_c6g_note", UT ( "reimagined.c6.lower_note", "Difficulty can be lowered one step at a time, never raised." ) );
+    EclRegisterCaptionChange ( (char *) "ri_c6g_note", UT ( "reimagined.e5.lower_note", "Difficulty can be lowered one step at a time, and raised once." ) );    // ReImagined (E5): was "never raised"
     char cap [160];
     UtFormat ( cap, sizeof ( cap ), UT ( "reimagined.c6.lower_to", "Lower to {1}" ), RiDiffChoiceLabel ( to ).c_str () );
     EclRegisterCaptionChange ( (char *) "ri_c6g_lower", cap );
@@ -260,13 +305,14 @@ void GameOpen ()
     Text ( x + 15, y + 45, GAME_W - 30, 20, "", "ri_c6g_now" );
     Text ( x + 15, y + 70, GAME_W - 30, 20, "", "ri_c6g_note" );
     Push ( x + 15, y + 110, 200, 24, "", "", "ri_c6g_lower", LowerClick );
+    Text ( x + 15, y + 140, GAME_W - 30, 20, "", "ri_c6g_raisenote" );     // ReImagined (E5)
     GameRefresh ();
 }
 
 void HudClick ( Button * ) { GameOpen (); }
 
 const RiHudButton kDiffButton = {
-    "ri_c6_hud", "Level", "Show this agent's difficulty, and lower it",
+    "ri_c6_hud", "Level", "Show this agent's difficulty, lower it, or raise it once",       // ReImagined (E5): was "and lower it"
     NULL, NULL, NULL,
     0, HudClick, NULL, 60
 };
