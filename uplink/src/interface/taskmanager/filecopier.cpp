@@ -32,6 +32,7 @@
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
+#include "reimagined/c7/extortgame.h"		// ReImagined (C7 extortion)
 #include "mmgr.h"
 
 
@@ -156,6 +157,7 @@ void FileCopier::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 				
 				db->PutData ( datacopy, memoryindex );
 				downloading = FILECOPIER_FINISHED;
+				RiExtOnFileCopied ( datacopy, remotefile );		// ReImagined (C7 extortion): recon files, transfer alarm
 
 			}
 

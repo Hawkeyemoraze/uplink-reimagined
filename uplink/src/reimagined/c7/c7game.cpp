@@ -66,7 +66,6 @@
 
 #include "mmgr.h"
 
-#define RI_RANSOM_LOG_TEXT  "Files encrypted by remote process"      // matched, not translated
 
 // ---- time and helpers ---------------------------------------------------------------
 
@@ -163,7 +162,7 @@ void RiC7Pay ( int credits, const char *reason, const char *source )
 #endif
 }
 
-static int HighestSecurity ( Computer *comp )
+int RiC7HighestSecurity ( Computer *comp )
 {
     int best = 0;
     for ( int i = 0; i < comp->security.NumSystems (); ++i ) {
@@ -241,7 +240,7 @@ int RiRansomCheckTarget ( float version, std::string *name )
     return RI_C7_OK;
 }
 
-static int LifestylePayMod ( const char *company )
+int RiC7LifestylePayMod ( const char *company )
 {
     const RiMktCompany *m = RiMarketGet ().Find ( company );
     if ( !m ) return 100;
@@ -271,12 +270,12 @@ int RiRansomLock ( float version )
     c.hours = 0;
     c.progress = 0.0f;
     float sizeMod = company && company->size > 30 ? 1.25f : 1.0f;
-    c.restoreStep = RiRansomRestoreStep ( HighestSecurity ( comp ), sizeMod, tier );
+    c.restoreStep = RiRansomRestoreStep ( RiC7HighestSecurity ( comp ), sizeMod, tier );
     // C8 valuation: richer companies (by share price against the market median) face bigger demands,
     // 0.6x to 2.0x, the same factor that prices stolen user databases
     float value = (float) RiUndergroundValuationFactor ( comp->companyname );
     c.demand = RiRansomDemand ( company ? company->size : 20, tier, RiC7PayKnob () * value );
-    c.payMod = LifestylePayMod ( comp->companyname );
+    c.payMod = RiC7LifestylePayMod ( comp->companyname );
     RiC7Get ().cases.push_back ( c );
     RiRansomSetCooldown ( comp->companyname, RiC7DayNow () );
 
@@ -375,6 +374,11 @@ std::string RiRansomSummary ()
 static std::vector<RiC7HookFn> &DailyHooks () { static std::vector<RiC7HookFn> hooks; return hooks; }
 RiC7DailyRegistrar::RiC7DailyRegistrar ( RiC7HookFn fn ) { DailyHooks ().push_back ( fn ); }
 
+static std::vector<RiC7HookFn> &HourlyHooks () { static std::vector<RiC7HookFn> hooks; return hooks; }
+RiC7HourlyRegistrar::RiC7HourlyRegistrar ( RiC7HookFn fn ) { HourlyHooks ().push_back ( fn ); }
+
+void RiC7AttackNoticed ( const char *company ) { RI_C7_PENTEST ( company ); }
+
 static void DailyStep ()
 {
     for ( size_t i = 0; i < DailyHooks ().size (); ++i ) DailyHooks () [i] ();
@@ -384,6 +388,7 @@ static void C7Tick ()
 {
     RiC7LoadTuning ();
     RansomHour ();
+    for ( size_t i = 0; i < HourlyHooks ().size (); ++i ) HourlyHooks () [i] ();
     RiC7State &s = RiC7Get ();
     if ( ++s.hourCounter >= 24 ) { s.hourCounter = 0; DailyStep (); }
 }

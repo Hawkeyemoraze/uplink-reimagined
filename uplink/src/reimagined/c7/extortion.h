@@ -98,6 +98,12 @@ struct RiExtTuning
     float  encryptTierSpeed [3];
     float  encryptMinSeconds;
     float  wipeSeconds;
+    int    fileCountMin, fileCountMax;      // valuable files placed on a company machine (new profiles)
+    int    fileSizeMin, fileSizeMax;        // Gq each
+    int    fileValueMin, fileValueMax;      // value points each
+    int    backupOdds [4];                  // % of companies: none, stale, nightly, offsite
+    int    insuranceOdds [3];               // % of companies: none, capped, generous
+    float  alarmTraceSpeed;                 // trace speed multiplier after a transfer alarm
     int    heatLock, heatExfil, heatLeakCorp, heatLeakFeds, heatWipe, heatFeds, heatSaleExchange, heatSaleRival;
 
     RiExtTuning ();
@@ -165,6 +171,7 @@ struct RiExtCaseSetup           // what the engine knows when the lock lands
     int    lockType;            // RI_LOCK_*
     int    backups;             // RI_BACKUP_* (the truth)
     int    insurance;           // RI_INSURE_* (the truth)
+    int    retainer;            // incident-response retainer: 1 yes, 0 no, -1 roll by company size
     bool   partialLock;
     bool   wipedBackups;
     bool   expanding;           // lifestyle Expanding: may refuse outright
@@ -174,6 +181,8 @@ struct RiExtCaseSetup           // what the engine knows when the lock lands
     float  payKnob;             // C6 payment knob x NG+
     int    credibility;         // the player's current credibility
     uint32_t seed;
+
+    RiExtCaseSetup ();
 };
 
 struct RiExtCase
@@ -201,6 +210,7 @@ struct RiExtCase
     int    paid;                // credits agreed, 0 if none
     int    payHour;             // hour the money lands
     bool   payLanded;
+    bool   settled;             // the engine has applied the outcome (money, news, system back up)
     uint32_t rng;
 
     RiExtCase ();
@@ -216,6 +226,11 @@ int   RiExtDemandCap    ( const RiExtCase &c );
 int   RiExtSuggestDemand ( const RiExtCaseSetup &s, int knownBackups, int knownInsurance );
 // Expected payout band shown on the case file (credits), from what recon shows.
 void  RiExtEstimateBand ( const RiExtCaseSetup &s, int knownBackups, int knownInsurance, int *lo, int *hi );
+
+// The backup wipe, done after the lock while still connected. False if this version cannot wipe,
+// there is nothing to wipe or it was done already.
+bool  RiExtCanWipe      ( const RiExtCase &c );
+bool  RiExtApplyWipe    ( RiExtCase &c );
 
 // The player's move for this round. Returns RI_MOVE_OK or RI_MOVE_NOT_ALLOWED.
 int   RiExtMove         ( RiExtCase &c, int move );

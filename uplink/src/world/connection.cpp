@@ -24,6 +24,7 @@
 #include "reimagined/security/securityv2.h"   // ReImagined: B2 Security v2
 #include "reimagined/puzzles/c5game.h"         // ReImagined: C5 puzzle hacks
 #include "reimagined/c8/stuffing.h"            // ReImagined: C8 user DBs on company file servers
+#include "reimagined/c7/extortgame.h"          // ReImagined: C7 extortion
 #include "reimagined/bounce/bounce_game.h"         // ReImagined: bounce routing
 #include "mmgr.h"
 
@@ -220,6 +221,7 @@ void Connection::Connect ()
 		RiSecurityV2OnPlayerConnect ( comp );	// ReImagined: B2 place Security v2 systems on first visit
 		RiC5OnPlayerConnect ( comp );			// ReImagined: C5 place/restore one-off puzzle hacks
 		RiC8OnPlayerConnect ( comp );			// ReImagined: C8 place user DBs on first visit
+		RiExtOnPlayerConnect ( comp );			// ReImagined: C7 extortion, valuable and recon files on first visit
 		RiBounceOnPlayerConnect ( this );		// ReImagined: bounce routing, anonymizer for this connection
 
 		SecurityMonitor::BeginAttack ();

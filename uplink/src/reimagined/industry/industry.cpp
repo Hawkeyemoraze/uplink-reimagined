@@ -236,6 +236,18 @@ const char *RiIndustryOf ( const char *companyname )
     return in ? in->id.c_str () : "";
 }
 
+int RiIndustryAssetCount ( const char *companyname )
+{
+    const Industry *in = OfCompany ( companyname );
+    return in ? (int) in->assets.size () : 0;
+}
+
+const char *RiIndustryAssetFile ( const char *companyname, int index )
+{
+    const Industry *in = OfCompany ( companyname );
+    return in && index >= 0 && index < (int) in->assets.size () ? in->assets [index].file.c_str () : "";
+}
+
 const char *RiIndustryNameOf ( const char *companyname )
 {
     const Industry *in = OfCompany ( companyname );

@@ -64,6 +64,12 @@ RiExtTuning::RiExtTuning ()
     encryptTierSpeed [0] = 1.0f; encryptTierSpeed [1] = 1.25f; encryptTierSpeed [2] = 1.5f;
     encryptMinSeconds = 15.0f;
     wipeSeconds = 30.0f;
+    fileCountMin = 4; fileCountMax = 7;
+    fileSizeMin = 6; fileSizeMax = 20;
+    fileValueMin = 10; fileValueMax = 30;
+    backupOdds [0] = 15; backupOdds [1] = 25; backupOdds [2] = 40; backupOdds [3] = 20;
+    insuranceOdds [0] = 50; insuranceOdds [1] = 30; insuranceOdds [2] = 20;
+    alarmTraceSpeed = 1.25f;
     heatLock = 20; heatExfil = 5; heatLeakCorp = 10; heatLeakFeds = 3; heatWipe = 5; heatFeds = 8;
     heatSaleExchange = 6; heatSaleRival = 8;
 }
@@ -182,6 +188,15 @@ void RiExtTuneMerge ( const RiJson &root, const std::string &source, std::vector
     m.ArrF ( "encrypt_tier_speed", t.encryptTierSpeed, 3, 0.1, 10.0 );
     m.Flt  ( "encrypt_min_seconds", t.encryptMinSeconds, 1.0f, 3600.0f );
     m.Flt  ( "wipe_seconds", t.wipeSeconds, 1.0f, 3600.0f );
+    m.Int  ( "file_count_min", t.fileCountMin, 1, 12 );
+    m.Int  ( "file_count_max", t.fileCountMax, 1, 12 );
+    m.Int  ( "file_size_min", t.fileSizeMin, 1, 200 );
+    m.Int  ( "file_size_max", t.fileSizeMax, 1, 200 );
+    m.Int  ( "file_value_min", t.fileValueMin, 1, 1000 );
+    m.Int  ( "file_value_max", t.fileValueMax, 1, 1000 );
+    m.ArrI ( "backup_odds", t.backupOdds, 4, 0, 100 );
+    m.ArrI ( "insurance_odds", t.insuranceOdds, 3, 0, 100 );
+    m.Flt  ( "alarm_trace_speed", t.alarmTraceSpeed, 1.0f, 10.0f );
     m.Int  ( "heat_lock", t.heatLock, 0, 100 );
     m.Int  ( "heat_exfil", t.heatExfil, 0, 100 );
     m.Int  ( "heat_leak_corp", t.heatLeakCorp, 0, 100 );
@@ -193,6 +208,9 @@ void RiExtTuneMerge ( const RiJson &root, const std::string &source, std::vector
 
     if ( t.demandMin > t.demandCap )      { warnings.push_back ( source + ": extortion.demand_min is above demand_cap (raised the cap)" ); t.demandCap = t.demandMin; }
     for ( int i = 0; i < 3; ++i ) if ( t.demandCapHigh [i] < t.demandCap ) t.demandCapHigh [i] = t.demandCap;
+    if ( t.fileCountMax < t.fileCountMin ) t.fileCountMax = t.fileCountMin;
+    if ( t.fileSizeMax < t.fileSizeMin )   t.fileSizeMax = t.fileSizeMin;
+    if ( t.fileValueMax < t.fileValueMin ) t.fileValueMax = t.fileValueMin;
     if ( t.irHoursMax < t.irHoursMin )    t.irHoursMax = t.irHoursMin;
     if ( t.openMax < t.openMin )          t.openMax = t.openMin;
     if ( t.payDelayMax < t.payDelayMin )  t.payDelayMax = t.payDelayMin;
@@ -272,6 +290,14 @@ float RiExtCredMult ( int cred )    { return (float) ( 1.0 + ( Clamp ( cred, 0, 
 
 // ---- the case -------------------------------------------------------------------------------
 
+RiExtCaseSetup::RiExtCaseSetup ()
+{
+    tier = 1; companySize = 20; security = 0; valuation = 1.0f; payMod = 100;
+    lockType = RI_LOCK_FILESERVER; backups = RI_BACKUP_NIGHTLY; insurance = RI_INSURE_NONE; retainer = -1;
+    partialLock = wipedBackups = expanding = false;
+    valueTotal = 0; deadlineHours = 0; payKnob = 1.0f; credibility = 50; seed = 0;
+}
+
 RiExtCase::RiExtCase ()
 {
     tier = 1; companySize = 20; security = 0; payMod = 100; lockType = RI_LOCK_FILESERVER;
@@ -290,7 +316,7 @@ RiExtCase::RiExtCase ()
     irHour = -1; irArrived = false;
     feds = marked = refuseAtOpen = false;
     credAtOpen = 50;
-    paid = 0; payHour = 0; payLanded = false;
+    paid = 0; payHour = 0; payLanded = false; settled = false;
     rng = 1;
 }
 
@@ -357,7 +383,7 @@ RiExtCase RiExtOpen ( const RiExtCaseSetup &s )
     c.rng = s.seed ? s.seed : 0x2545F491u;
 
     float irChance = s.companySize >= 30 ? g_tune.irChanceLarge : g_tune.irChanceSmall;
-    if ( Chance ( c.rng, irChance ) ) c.irHour = Range ( c.rng, g_tune.irHoursMin, g_tune.irHoursMax );
+    if ( s.retainer < 0 ? Chance ( c.rng, irChance ) : s.retainer > 0 ) c.irHour = Range ( c.rng, g_tune.irHoursMin, g_tune.irHoursMax );
     c.feds = Chance ( c.rng, g_tune.fedsChance );
     double refuse = g_tune.refuseBase [c.tier - 1] * ( 1.0 - g_tune.refuseLeverageCut * c.leverage ) + ( s.expanding ? g_tune.refuseExpandingAdd : 0.0 );
     c.refuseAtOpen = Chance ( c.rng, Clamp ( refuse, 0, 1 ) );
@@ -399,6 +425,20 @@ void RiExtEstimateBand ( const RiExtCaseSetup &s, int knownBackups, int knownIns
     double rHi = ReserveRaw ( s.tier, s.companySize, s.valuation, s.payMod, s.lockType, 1.0f, lev, sens, insHi, s.credibility, s.payKnob );
     *lo = Round ( Clamp ( rLo * lowShare [b], 0, cap ) / 100.0 ) * 100;
     *hi = Round ( Clamp ( rHi * highShare [b], 0, cap ) / 100.0 ) * 100;
+}
+
+bool RiExtCanWipe ( const RiExtCase &c )
+{
+    return c.state == RI_EXT_OPEN && !c.wipedBackups && c.backups != RI_BACKUP_NONE && c.progress < 100.0f &&
+           g_tune.wipedBackups [Tier ( c.tier ) - 1] < 1.0f;
+}
+
+bool RiExtApplyWipe ( RiExtCase &c )
+{
+    if ( !RiExtCanWipe ( c ) ) return false;
+    c.wipedBackups = true;
+    c.restoreStep *= g_tune.wipedBackups [Tier ( c.tier ) - 1];
+    return true;
 }
 
 static void Deal ( RiExtCase &c, int amount )
@@ -581,7 +621,7 @@ void RiExtSave ( FILE *f )
         PutB ( f, c.leaked ); PutB ( f, c.sold );
         PutI ( f, c.walkBonus ); PutI ( f, c.irHour ); PutB ( f, c.irArrived );
         PutB ( f, c.feds ); PutB ( f, c.marked ); PutB ( f, c.refuseAtOpen );
-        PutI ( f, c.credAtOpen ); PutI ( f, c.paid ); PutI ( f, c.payHour ); PutB ( f, c.payLanded );
+        PutI ( f, c.credAtOpen ); PutI ( f, c.paid ); PutI ( f, c.payHour ); PutB ( f, c.payLanded ); PutB ( f, c.settled );
         PutU ( f, c.rng );
     }
 }
@@ -611,7 +651,7 @@ bool RiExtLoad ( FILE *f, int version )
              !GetB ( f, c.leaked ) || !GetB ( f, c.sold ) ||
              !GetI ( f, c.walkBonus ) || !GetI ( f, c.irHour ) || !GetB ( f, c.irArrived ) ||
              !GetB ( f, c.feds ) || !GetB ( f, c.marked ) || !GetB ( f, c.refuseAtOpen ) ||
-             !GetI ( f, c.credAtOpen ) || !GetI ( f, c.paid ) || !GetI ( f, c.payHour ) || !GetB ( f, c.payLanded ) ||
+             !GetI ( f, c.credAtOpen ) || !GetI ( f, c.paid ) || !GetI ( f, c.payHour ) || !GetB ( f, c.payLanded ) || !GetB ( f, c.settled ) ||
              !GetU ( f, c.rng ) ) return false;
         c.tier = Tier ( c.tier );
         c.lockType = Idx ( c.lockType, 3 ); c.backups = Idx ( c.backups, 4 ); c.insurance = Idx ( c.insurance, 3 );

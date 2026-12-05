@@ -25,6 +25,11 @@ const char *RiIndustryAboutOf ( const char *companyname );
 // Market sector (RiSector in market.h) for a company, or -1 if its industry names none.
 int RiIndustrySectorOf ( const char *companyname );
 
+// What the company's computers hold that others want (the "assets" of its industry): the file
+// name stems, in data order. Used by C7 extortion to name the valuable files on its machines.
+int         RiIndustryAssetCount ( const char *companyname );
+const char *RiIndustryAssetFile  ( const char *companyname, int index );
+
 // Number of loaded industries / companies that have one, for tests and the dump.
 int RiIndustryCount ();
 int RiIndustryCompanyCount ();

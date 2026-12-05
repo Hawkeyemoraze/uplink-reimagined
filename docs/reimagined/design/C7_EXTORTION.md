@@ -143,3 +143,24 @@ Lock-only pay rates match today's tool (30 / 44 / 74 %) within a few points.
 5. **Interplay.** Incident-response contracts, NPC gang world event, the trading watchdog hook
    (needs the stock and options trading work), Script Daemon triggers, achievements, smoke mode
    `ransom`.
+
+## 10. Engine notes (build step 2)
+
+- **Switch.** `RiExtEnabled()` is set in `RiExtOnNewGame`, so only new profiles get the flow.
+  Older saves have no `C7.extort` block and keep the lock-and-wait tool unchanged.
+- **Files.** On the first admin-capable connect to a company (`RiExtOnPlayerConnect`),
+  `RiExtPlaceOn` puts 4 to 7 valuable files (industry asset names, sizes 6 to 20 Gq) and three
+  recon files (`Backup_Schedule`, `Insurance_Policy`, `IR_Retainer`) on its Internal Services
+  Machine and mainframe. Truth (backups, insurance, retainer) is a hash of salt and company, never
+  saved.
+- **Exfil.** `RiExtOnFileCopied` (File Copier hook) records recon knowledge and sends a mail.
+  A file is "taken" while its title sits in gateway memory. Large transfers can trip the transfer
+  alarm: heat, a trace, and that trace runs `alarm_trace_speed` faster.
+- **Tool.** The Ransomware bar goes idle, armed, encrypting, locked, wiping, done. Encryption time
+  comes from `RiExtEncryptSeconds` and the CPU. Disconnecting mid-run locks what was done so far.
+  Backup wipe needs V2+ and backups that exist.
+- **Hourly.** `RI_C7_HOURLY` runs open cases (`RiExtHour`), mails the milestones and settles pay
+  through `RiC7Pay`. Until the Ransom Desk lands (step 3) a case plays itself with HOLD.
+- **Save.** Extension block `C7.extort` v1: enabled, salt, visited and known companies, then the
+  rules state from `RiExtSave`.
+- **Smoke.** Mode `ransom` (`extort_smoke.cpp`).

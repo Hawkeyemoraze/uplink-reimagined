@@ -53,6 +53,8 @@ std::string RiImplantSummary ();
 
 class Computer;
 
+#define RI_RANSOM_LOG_TEXT  "Files encrypted by remote process"      // matched, not translated
+
 void  RiC7LoadTuning ();
 float RiC7PayKnob ();                                       // C6 payment x New Game+
 void  RiC7Mail ( const char *from, const char *subject, const char *body );
@@ -65,10 +67,15 @@ void  RiC7Pay ( int credits, const char *reason, const char *source );   // acco
 bool  RiC7ProtectedCompany ( const char *name );            // agency, player, state, banks, plot companies
 int   RiC7ConnectedAdmin ( Computer **out );                // RI_C7_OK when admin on the connected system
 Computer *RiC7ComputerAt ( const char *ip );
+int   RiC7HighestSecurity ( Computer *comp );             // highest security system level, 0..5
+int   RiC7LifestylePayMod ( const char *company );        // % from the company's B5 lifestyle
+void  RiC7AttackNoticed ( const char *company );          // pentest feature: the player attacked this company
 
 // Work that runs once a game day / every frame, registered by each tool's engine file.
 typedef void (*RiC7HookFn) ();
 struct RiC7DailyRegistrar { RiC7DailyRegistrar ( RiC7HookFn fn ); };
 #define RI_C7_DAILY(fn) static RiC7DailyRegistrar g_c7daily_##fn ( fn )
+struct RiC7HourlyRegistrar { RiC7HourlyRegistrar ( RiC7HookFn fn ); };
+#define RI_C7_HOURLY(fn) static RiC7HourlyRegistrar g_c7hourly_##fn ( fn )
 
 #endif

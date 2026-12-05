@@ -26,6 +26,7 @@
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
+#include "reimagined/c7/extortgame.h"
 
 // Pentest feature: an attack on a company the player recently audited raises its suspicion.
 #if defined(__has_include)
@@ -172,8 +173,9 @@ int RiBotFlood ()
 
 float RiC7TraceDivisor ( const char *tracerIP )
 {
-    if ( !tracerIP || !FloodActiveNow () || RiC7Get ().floodTarget != tracerIP ) return 1.0f;
-    return RiBotFloodTraceMult ();
+    float alarm = RiExtAlarmTraceFactor ( tracerIP );              // extortion: above 1 after a transfer alarm
+    if ( !tracerIP || !FloodActiveNow () || RiC7Get ().floodTarget != tracerIP ) return alarm;
+    return RiBotFloodTraceMult () * alarm;
 }
 
 static void FloodTick ()

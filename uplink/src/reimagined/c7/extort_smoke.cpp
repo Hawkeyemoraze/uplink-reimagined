@@ -1,0 +1,230 @@
+// ReImagined (C7 extortion): smoke mode "ransom".
+//
+//   uplink --smoketest=ransom
+//
+// In a real new world, through the real engine paths:
+//   stage 0  recon and theft: a company machine gets its valuable and recon files on first
+//            visit; copying the backup schedule fills in the case file; copying valuable files
+//            raises the leverage and the payout estimate. Then the Ransomware tool bar itself:
+//            arm, encrypt (timed), lock, wipe the backups.
+//   stage 1  the hourly step runs the negotiation until the case closes: the system comes back,
+//            a paid ransom reaches the account, the log left behind brings a fine.
+// Then the save / log out / load round trip, and the C7.extort block comes back.
+
+#include <string.h>
+
+#include <string>
+#include <vector>
+
+#include "eclipse.h"
+#include "vanbakel.h"
+
+#include "app/app.h"
+#include "app/globals.h"
+#include "game/game.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "interface/taskmanager/taskmanager.h"
+#include "interface/taskmanager/uplinktask.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/connection.h"
+#include "world/company/company.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+
+#include "reimagined/core/notifyregistry.h"
+#include "reimagined/heat/heat.h"
+#include "reimagined/smoketest/smoketest.h"
+#include "reimagined/stats/lifestats.h"
+#include "reimagined/c7/c7_ids.h"
+#include "reimagined/c7/c7rules.h"
+#include "reimagined/c7/c7game.h"
+#include "reimagined/c7/extortion.h"
+#include "reimagined/c7/extortgame.h"
+
+namespace {
+
+Computer *s_target = NULL;
+std::string s_company;
+int s_known = 0, s_credibility = 0;
+size_t s_cases = 0;
+
+Player *ThePlayer () { return game->GetWorld ()->GetPlayer (); }
+
+void ConnectAdmin ( Computer *comp )
+{
+    Connection *c = ThePlayer ()->GetConnection ();
+    c->Disconnect (); c->Reset (); c->AddVLocation ( comp->ip ); c->Connect ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+    game->GetInterface ()->GetRemoteInterface ()->security_level = 1;
+}
+
+void Tick ( int hours )
+{
+    const RiNotifyType *t = RiFindNotification ( RI_NOTIFY_C7_TICK );
+    for ( int i = 0; t && i < hours; ++i ) t->run ();
+}
+
+// What the File Copier does when a download lands in the gateway's memory.
+bool Copy ( Computer *from, const std::string &title )
+{
+    Data *src = from->databank.GetData ( (char *) title.c_str () );
+    if ( !src ) return false;
+    DataBank &mem = ThePlayer ()->gateway.databank;
+    Data *copy = new Data ( src );
+    if ( mem.FindValidPlacement ( copy ) == -1 ) mem.SetSize ( mem.GetSize () + copy->size );
+    if ( !mem.PutData ( copy ) ) { delete copy; return false; }
+    RiExtOnFileCopied ( copy, true );
+    return true;
+}
+
+Button *Bar ()
+{
+    for ( int pid = 0; pid < 4096; ++pid ) {
+        char name [48];
+        UplinkSnprintf ( name, sizeof ( name ), "ri_c7_tool %d", pid );
+        if ( Button *b = EclGetButton ( name ) ) return b;
+    }
+    return NULL;
+}
+
+UplinkTask *BarTask ()
+{
+    Button *b = Bar ();
+    int pid = -1;
+    if ( !b || sscanf ( b->name, "ri_c7_tool %d", &pid ) != 1 ) return NULL;
+    return (UplinkTask *) SvbGetTask ( pid );
+}
+
+int ReconAndLock ( std::string &shot, std::string &error )
+{
+    if ( !RiExtEnabled () ) { error = "a new profile does not have the extortion flow"; return -1; }
+
+    // a V2+ wipe needs backups to wipe, so pick a company that has some
+    DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+    RiExtCaseFile file;
+    for ( int i = 0; i < all->Size () && !s_target; ++i ) {
+        Computer *c = all->ValidIndex ( i ) ? all->GetData ( i ) : NULL;
+        if ( !c || c->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE || !c->isrunning ) continue;
+        if ( RiC7ProtectedCompany ( c->companyname ) || RiExtTruthBackups ( c->companyname ) == RI_BACKUP_NONE ) continue;
+        ConnectAdmin ( c );
+        if ( RiExtCheckTarget ( 3.0f, &file ) == RI_C7_OK ) s_target = c;
+    }
+    delete all;
+    if ( !s_target ) { error = "no system the Ransomware tool accepts"; return -1; }
+    s_company = s_target->companyname;
+    RiSmokeLog ( "ransom target %s (%s)", s_target->name, s_target->companyname );
+
+    // first visit placed the files
+    std::vector<RiExtFile> files = RiExtValuables ( s_target );
+    if ( (int) files.size () < RiExtTune ().fileCountMin ) { error = "too few valuable files generated"; return -1; }
+    for ( size_t i = 0; i < files.size (); ++i )
+        if ( !s_target->databank.GetData ( (char *) files [i].name.c_str () ) ) { error = "valuable file not placed: " + files [i].name; return -1; }
+    std::string schedule = RiExtReconTitle ( s_target->companyname, 0 );
+    if ( !s_target->databank.GetData ( (char *) schedule.c_str () ) ) { error = "backup schedule not placed"; return -1; }
+    if ( file.filesTaken != 0 || file.leverage != 0.0f || file.backups != RI_BACKUP_UNKNOWN ) { error = "the case file knows things before any recon"; return -1; }
+    if ( file.low <= 0 || file.high < file.low || file.demand < RiExtTune ().demandMin ) { error = "bad payout estimate"; return -1; }
+    RiSmokeLog ( "case file before recon: %d files, estimate %d to %d, demand %d", file.filesTotal, file.low, file.high, file.demand );
+
+    // recon: the backup schedule
+    int mails = ThePlayer ()->messages.Size ();
+    if ( !Copy ( s_target, schedule ) ) { error = "could not copy the backup schedule"; return -1; }
+    if ( !( RiExtKnown ( s_target->companyname ) & 1 ) ) { error = "copying the backup schedule taught nothing"; return -1; }
+    if ( ThePlayer ()->messages.Size () <= mails ) { error = "no recon mail"; return -1; }
+    RiExtCaseFile after;
+    if ( RiExtCheckTarget ( 3.0f, &after ) != RI_C7_OK || after.backups != RiExtTruthBackups ( s_target->companyname ) ) { error = "the case file does not show the backups"; return -1; }
+
+    // theft: the two most valuable files
+    for ( int pick = 0; pick < 2; ++pick ) {
+        size_t best = 0;
+        for ( size_t i = 1; i < files.size (); ++i ) if ( files [i].value > files [best].value ) best = i;
+        if ( !Copy ( s_target, files [best].name ) ) { error = "could not copy " + files [best].name; return -1; }
+        files [best].value = 0;
+    }
+    RiExtCaseFile stolen;
+    if ( RiExtCheckTarget ( 3.0f, &stolen ) != RI_C7_OK ) { error = "target refused after the theft"; return -1; }
+    if ( stolen.filesTaken != 2 || stolen.leverage <= 0.2f ) { error = "stolen files do not count as leverage"; return -1; }
+    RiSmokeLog ( "case file after recon: estimate %d to %d, demand %d", after.low, after.high, after.demand );
+    if ( stolen.low <= after.low || stolen.high < after.high || stolen.demand < after.demand ) { error = "leverage did not raise the estimate"; return -1; }
+    RiSmokeLog ( "case file after theft: %d/%d files, leverage %.2f, estimate %d to %d, demand %d",
+                 stolen.filesTaken, stolen.filesTotal, stolen.leverage, stolen.low, stolen.high, stolen.demand );
+
+    // the tool bar: arm, encrypt, lock, wipe
+    game->GetInterface ()->GetTaskManager ()->RunSoftware ( (char *) "Ransomware", 3.0f );
+    Button *bar = Bar ();
+    UplinkTask *task = BarTask ();
+    if ( !bar || !task || !bar->HasMouseUpFunction () ) { error = "the Ransomware bar did not open"; return -1; }
+    int ticks = RiExtEncryptTicks ( 3.0f );
+    if ( ticks < 15 * 60 || ticks > 90 * 60 ) { error = "encryption time out of range"; return -1; }
+    int heatBefore = RiHeatGet ( RiHeatKey ( RI_HEAT_KIND_CORP, s_target->companyname ).c_str () );
+    bar->MouseUp ();                                               // arm
+    bar->MouseUp ();                                               // encrypt
+    task->Tick ( ticks / 2 );
+    if ( !s_target->isrunning || RiExtCountActive () != 0 ) { error = "locked before the encryption finished"; return -1; }
+    if ( !strstr ( bar->caption, "%" ) ) { error = std::string ( "no encryption progress on the bar: " ) + bar->caption; return -1; }
+    task->Tick ( ticks );
+    if ( s_target->isrunning ) { error = "the locked system is still running"; return -1; }
+    if ( RiExtCountActive () != 1 ) { error = "no case opened"; return -1; }
+    if ( RiHeatGet ( RiHeatKey ( RI_HEAT_KIND_CORP, s_target->companyname ).c_str () ) <= heatBefore ) { error = "locking did not raise the company's heat"; return -1; }
+    const RiExtCase &c = RiExtGet ().cases.back ();
+    if ( c.takenFiles.size () != 2 || c.leverage <= 0.2f || c.partialLock ) { error = "the case does not hold the stolen data"; return -1; }
+    if ( c.demand != stolen.demand ) { error = "the case did not open with the suggested demand"; return -1; }
+    if ( !RiExtCanWipe ( s_target->ip ) ) { error = "V3 cannot wipe known backups"; return -1; }
+    float step = c.restoreStep;
+    bar = Bar ();
+    if ( !bar ) { error = "the bar closed before the wipe"; return -1; }
+    bar->MouseUp ();                                               // wipe
+    task->Tick ( RiExtWipeTicks () + 1 );
+    if ( !c.wipedBackups || c.restoreStep >= step ) { error = "the wipe did not slow the restore"; return -1; }
+    if ( RiExtCheckTarget ( 3.0f, NULL ) == RI_C7_OK ) { error = "the same system could be locked twice"; return -1; }
+    RiSmokeLog ( "locked: demand %d, opening offer %d, reserve %d, restore %.2f%%/h after the wipe", c.demand, c.offer, RiExtReserve ( c ), c.restoreStep );
+    shot = "ransom-locked.bmp";
+    return 1500;
+}
+
+int Negotiate ( std::string &shot, std::string &error )
+{
+    int balance = ThePlayer ()->GetBalance ();
+    int missions = ThePlayer ()->missions.Size ();
+    int guard = 0;
+    while ( RiExtCountActive () > 0 && ++guard < 200 ) Tick ( 1 );
+    if ( RiExtCountActive () != 0 ) { error = "the case never closed"; return -1; }
+    if ( !s_target->isrunning ) { error = "the system did not come back after the case closed"; return -1; }
+    bool paid = RiStatGet ( "c7.ransom_paid" ) > 0;
+    RiSmokeLog ( "case closed after %d hours: %s, balance %d -> %d, credibility %d", guard, paid ? "paid" : "not paid",
+                 balance, ThePlayer ()->GetBalance (), RiExtCredibility () );
+    if ( paid && ThePlayer ()->GetBalance () <= balance ) { error = "a paid ransom did not reach the account"; return -1; }
+    if ( paid && RiExtCredibility () <= RiExtTune ().credStart ) { error = "a paid case did not raise credibility"; return -1; }
+    if ( !paid && ThePlayer ()->GetBalance () != balance ) { error = "money moved without a deal"; return -1; }
+    if ( ThePlayer ()->missions.Size () <= missions ) { error = "the log left behind did not bring a fine"; return -1; }
+    if ( !RiRansomOnCooldown ( s_company.c_str (), RiC7DayNow () ) ) { error = "the company is not on cooldown"; return -1; }
+    // unpaid cases keep their stolen data for the leak stage; paid ones too (leaking then costs credibility)
+    if ( RiExtGet ().cases.empty () || !RiExtCanLeak ( RiExtGet ().cases.back () ) ) { error = "the stolen data was forgotten when the case closed"; return -1; }
+
+    s_known = RiExtKnown ( s_company.c_str () );
+    s_credibility = RiExtCredibility ();
+    s_cases = RiExtGet ().cases.size ();
+    shot = "ransom-closed.bmp";
+    return 0;
+}
+
+int Stage ( int stage, std::string &shot, std::string &error )
+{
+    return stage == 0 ? ReconAndLock ( shot, error ) : Negotiate ( shot, error );
+}
+
+bool AfterLoad ( std::string &error )
+{
+    if ( !RiExtEnabled () ) { error = "the extortion switch did not survive the save"; return false; }
+    if ( RiExtKnown ( s_company.c_str () ) != s_known ) { error = "recon knowledge did not survive the save"; return false; }
+    if ( RiExtCredibility () != s_credibility ) { error = "credibility did not survive the save"; return false; }
+    if ( RiExtGet ().cases.size () != s_cases ) { error = "closed cases with data did not survive the save"; return false; }
+    RiSmokeLog ( "ransom after load: known %d, credibility %d, %d case(s) kept", s_known, s_credibility, (int) s_cases );
+    return true;
+}
+
+const RiSmokeMode kMode = { "ransom", Stage, AfterLoad, NULL };
+RI_REGISTER_SMOKE_MODE ( kMode );
+
+} // namespace

@@ -48,7 +48,7 @@ static RiExtCaseSetup Setup ( int tier, uint32_t seed )
     s.tier = tier; s.companySize = 20; s.security = 3; s.valuation = 1.0f; s.payMod = 100;
     s.lockType = RI_LOCK_FILESERVER; s.backups = RI_BACKUP_NIGHTLY; s.insurance = RI_INSURE_NONE;
     s.partialLock = false; s.wipedBackups = false; s.expanding = false;
-    s.valueTotal = 100; s.deadlineHours = 48; s.payKnob = 1.0f; s.credibility = 50; s.seed = seed;
+    s.valueTotal = 100; s.deadlineHours = 48; s.payKnob = 1.0f; s.credibility = 50; s.seed = seed; s.retainer = -1;
     return s;
 }
 
@@ -70,8 +70,9 @@ static std::vector<double> Flatten ( const RiExtTuning &t )
     for ( int i = 0; i < 3; ++i ) { v.push_back ( t.tierMult [i] ); v.push_back ( t.insuranceMult [i] ); v.push_back ( t.machineMult [i] ); v.push_back ( t.machineHeat [i] );
                                     v.push_back ( t.demandCapHigh [i] ); v.push_back ( t.refuseBase [i] ); v.push_back ( t.deadlineChoices [i] ); v.push_back ( t.encryptTierSpeed [i] ); v.push_back ( t.tierResist [i] ); v.push_back ( t.wipedBackups [i] ); }
     for ( int i = 0; i < RI_DATA_KINDS; ++i ) v.push_back ( t.sensitivity [i] );
-    for ( int i = 0; i < 4; ++i ) v.push_back ( t.backupRestore [i] );
-    const double rest [] = { t.restoreRate, t.lockWeight, t.leakWeight, (double) t.demandMin, (double) t.demandCap, t.highLeverage, t.partialLock, t.irRestore,
+    for ( int i = 0; i < 4; ++i ) { v.push_back ( t.backupRestore [i] ); v.push_back ( t.backupOdds [i] ); }
+    for ( int i = 0; i < 3; ++i ) v.push_back ( t.insuranceOdds [i] );
+    const double rest [] = { (double) t.fileCountMin, (double) t.fileCountMax, (double) t.fileSizeMin, (double) t.fileSizeMax, (double) t.fileValueMin, (double) t.fileValueMax, t.alarmTraceSpeed, t.restoreRate, t.lockWeight, t.leakWeight, (double) t.demandMin, (double) t.demandCap, t.highLeverage, t.partialLock, t.irRestore,
         t.irChanceSmall, t.irChanceLarge, (double) t.irHoursMin, (double) t.irHoursMax, t.fedsChance, t.fedsChanceLeaked, t.fedsReserve, t.markedChance,
         t.refuseLeverageCut, t.refuseExpandingAdd, t.threatReengage, t.refuseAtProgress, t.refuseLeverage, (double) t.roundHours, t.openMin, t.openMax,
         t.concede, t.meetAt, t.concedeDeadline, t.concedeAfterLower, t.lowerStep, t.raiseStep, t.raiseMinLeverage, t.raiseWalkBonus, t.walkOverReserve, t.walkChance,
@@ -281,6 +282,19 @@ static void TestResponses ()
     s.wipedBackups = true;  CHECK ( Near ( RiExtOpen ( s ).restoreStep, step [2] * t.wipedBackups [0] ) ); s.wipedBackups = false;
     s.partialLock = true;   CHECK ( Near ( RiExtOpen ( s ).restoreStep, step [2] * t.partialLock ) );  s.partialLock = false;
     s.companySize = 35;     CHECK ( Near ( RiExtOpen ( s ).restoreStep, step [2] * 1.25 ) );           s.companySize = 20;
+
+    // the wipe after the lock: V2 and V3 only, once, and not without backups
+    s.tier = 1; { RiExtCase w = Plain ( s ); CHECK ( !RiExtCanWipe ( w ) && !RiExtApplyWipe ( w ) ); }
+    s.tier = 3; { RiExtCase w = Plain ( s ); float before = w.restoreStep;
+                  CHECK ( RiExtCanWipe ( w ) && RiExtApplyWipe ( w ) && w.wipedBackups && Near ( w.restoreStep, before * t.wipedBackups [2] ) );
+                  CHECK ( !RiExtCanWipe ( w ) && !RiExtApplyWipe ( w ) ); }
+    s.backups = RI_BACKUP_NONE; { RiExtCase w = Plain ( s ); CHECK ( !RiExtCanWipe ( w ) ); }
+    s.backups = RI_BACKUP_NIGHTLY; s.tier = 1;
+
+    // a known retainer decides the IR team; unknown rolls by size
+    s.retainer = 1; CHECK ( RiExtOpen ( s ).irHour >= t.irHoursMin );
+    s.retainer = 0; CHECK ( RiExtOpen ( s ).irHour == -1 );
+    s.retainer = -1;
 
     // a greedy lock-only case ends when the backups are back
     RiExtCase c = Plain ( s );

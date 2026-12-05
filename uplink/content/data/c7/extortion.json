@@ -74,6 +74,15 @@
         "encrypt_tier_speed": [1.0, 1.25, 1.5],
         "encrypt_min_seconds": 15,
         "wipe_seconds": 30,
+        "file_count_min": 4,                // valuable files on a company machine (placed on first visit, new profiles)
+        "file_count_max": 7,
+        "file_size_min": 6,                 // Gq each
+        "file_size_max": 20,
+        "file_value_min": 10,               // value points each; leverage = points taken / points on the machine
+        "file_value_max": 30,
+        "backup_odds": [15, 25, 40, 20],    // % of companies with no, stale, nightly, offsite backups
+        "insurance_odds": [50, 30, 20],     // % with no, capped, generous cyber insurance
+        "alarm_trace_speed": 1.25,          // the trace runs this much faster after a transfer alarm
         "heat_lock": 20,
         "heat_exfil": 5,
         "heat_leak_corp": 10,

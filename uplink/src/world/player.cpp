@@ -322,8 +322,8 @@ int Player::TimeToTrace ( char *tracerIP, char *routerIP )
         if ( f != 1.0f && timetonexttrace > 0 ) timetonexttrace = (int) ( timetonexttrace * f );
     }
 
-    // ReImagined (C7): a botnet flood on the tracing system slows its trace
-    { float f = RiC7TraceDivisor ( tracerIP ); if ( f > 0.0f && f < 1.0f ) timetonexttrace = (int) ( timetonexttrace / f ); }
+    // ReImagined (C7): a botnet flood on the tracing system slows its trace; a transfer alarm (extortion) speeds it up
+    { float f = RiC7TraceDivisor ( tracerIP ); if ( f > 0.0f && f != 1.0f ) timetonexttrace = (int) ( timetonexttrace / f ); }
 
     // ReImagined (C6): difficulty scales the time between hops; Agent leaves it untouched
     { float k = RiDiff ( "trace_speed" ); if ( k != 1.0f && timetonexttrace > 0 ) timetonexttrace = (int) ( timetonexttrace / k ); }

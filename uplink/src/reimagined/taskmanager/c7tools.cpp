@@ -30,6 +30,7 @@
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/c7/c7game.h"
+#include "reimagined/c7/extortgame.h"
 #include "reimagined/taskmanager/c7bar.h"
 
 #include "mmgr.h"
@@ -40,15 +41,53 @@ namespace {
 
 class Ransomware : public C7Bar
 {
-    enum { IDLE, ARMED, DONE };
+    // IDLE, ARMED and DONE are the old lock-and-wait flow. Profiles with the extortion feature
+    // (extortgame.h) go ARMED -> ENCRYPTING -> LOCKED -> (WIPING) -> DONE.
+    enum { IDLE, ARMED, ENCRYPTING, LOCKED, WIPING, DONE };
     int    state;
     time_t armedAt;
+    std::string targetIp, targetName;
+    int    ticksDone, ticksNeeded;
 
     std::string Line ( const char *text ) { return C7Bar::Line ( UT ( "reimagined.c7.ransom_label", "Ransomware" ), text ); }
+
+    void Say ( const char *key, const char *english, const char *arg = NULL, int number = -1 )
+    {
+        char text [160];
+        if ( arg && number >= 0 ) UtFormat ( text, sizeof ( text ), UT ( key, english ), arg, UtArg ( number ) );
+        else if ( arg )           UtFormat ( text, sizeof ( text ), UT ( key, english ), arg );
+        else if ( number >= 0 )   UtFormat ( text, sizeof ( text ), UT ( key, english ), UtArg ( number ) );
+        else                      UtFormat ( text, sizeof ( text ), UT ( key, english ) );
+        SetStatus ( Line ( text ) );
+    }
+
+    bool OnTarget ()
+    {
+        std::string name;
+        RiExtCaseFile file;
+        int r = RiExtCheckTarget ( version, &file );
+        return ( r == RI_C7_OK || r == RI_C7_EXISTS ) && file.ip == targetIp;
+    }
 
     void Refresh ()
     {
         if ( state != IDLE ) return;
+        if ( RiExtEnabled () ) {
+            RiExtCaseFile file;
+            int r = RiExtCheckTarget ( version, &file );
+            std::string summary = RiExtSummary ();
+            if ( r == RI_C7_OK ) {
+                char text [160];
+                UtFormat ( text, sizeof ( text ), UT ( "reimagined.c7x.ready", "data {1}/{2}, est {3}k-{4}k: click to arm" ),
+                           UtArg ( file.filesTaken ), UtArg ( file.filesTotal ), UtArg ( file.low / 1000 ), UtArg ( ( file.high + 999 ) / 1000 ) );
+                SetStatus ( Line ( text ) );
+            }
+            else if ( ( r == RI_C7_NOTCONNECTED || r == RI_C7_NOACCESS || r == RI_C7_EXISTS ) && !summary.empty () )
+                SetStatus ( Line ( summary.c_str () ) );
+            else
+                SetStatus ( Line ( ErrorText ( r ) ) );
+            return;
+        }
         std::string name;
         int r = RiRansomCheckTarget ( version, &name );
         std::string summary = RiRansomSummary ();
@@ -63,14 +102,89 @@ class Ransomware : public C7Bar
             SetStatus ( Line ( ErrorText ( r ) ) );
     }
 
+    void ClickedExtortion ()
+    {
+        if ( state == ENCRYPTING || state == WIPING ) return;
+        if ( state == LOCKED ) {
+            if ( RiExtCanWipe ( targetIp.c_str () ) ) {
+                state = WIPING;
+                ticksDone = 0;
+                ticksNeeded = RiExtWipeTicks ();
+            }
+            else Close ();
+            return;
+        }
+        RiExtCaseFile file;
+        int r = RiExtCheckTarget ( version, &file );
+        if ( r != RI_C7_OK ) { SetStatus ( Line ( ErrorText ( r ) ) ); return; }
+        if ( state == IDLE ) {
+            state = ARMED;
+            armedAt = time ( NULL );
+            Say ( "reimagined.c7x.confirm", "click again to encrypt {1}", file.machine.c_str () );
+            return;
+        }
+        state = ENCRYPTING;
+        targetIp = file.ip;
+        targetName = file.machine;
+        ticksDone = 0;
+        ticksNeeded = RiExtEncryptTicks ( version );
+        if ( ticksNeeded < 1 ) ticksNeeded = 1;
+    }
+
+    void Finish ( bool partial )
+    {
+        int r = RiExtLock ( targetIp.c_str (), version, partial );
+        if ( r != RI_C7_OK ) { state = DONE; SetStatus ( Line ( ErrorText ( r ) ) ); return; }
+        if ( !partial && RiExtCanWipe ( targetIp.c_str () ) ) {
+            state = LOCKED;
+            Say ( "reimagined.c7x.locked_wipe", "locked. click to wipe their backups" );
+        }
+        else {
+            state = DONE;
+            if ( partial ) Say ( "reimagined.c7x.locked_partial", "{1} partly locked, demand sent", targetName.c_str () );
+            else           Say ( "reimagined.c7.ransom_locked", "{1} locked, demand sent", targetName.c_str () );
+        }
+    }
+
+    void TickExtortion ( int n )
+    {
+        if ( state == ENCRYPTING ) {
+            if ( !OnTarget () ) {
+                // cut off: past the half-way mark the lock still bites, but they restore twice as fast
+                if ( ticksDone * 2 >= ticksNeeded ) Finish ( true );
+                else { state = DONE; Say ( "reimagined.c7x.interrupted", "encryption interrupted, nothing locked" ); }
+                return;
+            }
+            ticksDone += n;
+            if ( ticksDone >= ticksNeeded ) { Finish ( false ); return; }
+            Say ( "reimagined.c7x.encrypting", "encrypting {1}: {2}%", targetName.c_str (), ticksDone * 100 / ticksNeeded );
+        }
+        else if ( state == WIPING ) {
+            if ( !RiExtCanWipe ( targetIp.c_str () ) ) { state = DONE; Say ( "reimagined.c7x.wipe_stopped", "wipe interrupted, backups intact" ); return; }
+            ticksDone += n;
+            if ( ticksDone >= ticksNeeded ) {
+                RiExtWipe ( targetIp.c_str () );
+                state = DONE;
+                Say ( "reimagined.c7x.wiped", "backups wiped, demand sent" );
+                return;
+            }
+            Say ( "reimagined.c7x.wiping", "wiping backups: {1}%", NULL, ticksDone * 100 / ticksNeeded );
+        }
+        else if ( state == LOCKED && !RiExtCanWipe ( targetIp.c_str () ) ) {
+            state = DONE;
+            Say ( "reimagined.c7.ransom_locked", "{1} locked, demand sent", targetName.c_str () );
+        }
+    }
+
 public:
-    Ransomware () : C7Bar ( 3 ), state ( IDLE ), armedAt ( 0 ) { status = Line ( "" ); }
+    Ransomware () : C7Bar ( 3 ), state ( IDLE ), armedAt ( 0 ), ticksDone ( 0 ), ticksNeeded ( 0 ) { status = Line ( "" ); }
 
     const char *Tooltip () { return UT ( "reimagined.c7.ransom_tip", "Locks the connected system and demands a ransom. Needs admin access" ); }
 
     void Clicked ()
     {
         if ( state == DONE ) { Close (); return; }
+        if ( RiExtEnabled () ) { ClickedExtortion (); return; }
         std::string name;
         int r = RiRansomCheckTarget ( version, &name );
         if ( r != RI_C7_OK ) { SetStatus ( Line ( ErrorText ( r ) ) ); return; }
@@ -92,10 +206,11 @@ public:
         else SetStatus ( Line ( ErrorText ( r ) ) );
     }
 
-    void Tick ( int )
+    void Tick ( int n )
     {
         if ( !game || !game->IsRunning () ) return;
         if ( state == ARMED && time ( NULL ) > armedAt + 6 ) state = IDLE;   // confirmation times out
+        if ( state >= ENCRYPTING && state <= WIPING ) TickExtortion ( n );
         Refresh ();
     }
 };
