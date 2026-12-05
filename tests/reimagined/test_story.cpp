@@ -56,6 +56,7 @@ RI_REGISTER_ACTION ( "server", A_Mail );
 RI_REGISTER_ACTION ( "file", A_Mail );
 RI_REGISTER_ACTION ( "link", A_Mail );
 RI_REGISTER_ACTION ( "pick_server", A_Mail );
+RI_REGISTER_ACTION ( "stat", A_Mail );
 static bool ServerExists ( const RiJson &, const RiCondContext * ) { return true; }
 RI_REGISTER_COND ( "server_exists", ServerExists );
 
