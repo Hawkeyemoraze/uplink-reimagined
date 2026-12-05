@@ -927,6 +927,49 @@ static const RiHudButton kMarketButton = {
 };
 RI_REGISTER_HUD_BUTTON ( kMarketButton );
 
+// ReImagined (Batch 6): one page of the monitor for the RI_DEMO scripts (smoketest/demo.h). The first call also
+// gives the agent a few positions, so the portfolio and position pages have something to show.
+// Pages: overview, list, detail, trade, portfolio, position.
+bool RiMarketMonitorDemoPage ( const char *page, std::string &error )
+{
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    li->RunScreen ( SCREEN_RI_MARKET );
+    if ( !EclGetButton ( "ri_b5_title" ) ) { error = "market monitor did not open"; return false; }
+
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    std::string target;
+    for ( int k = 0; k < m.NumCompanies () && target.empty (); ++k ) {
+        const RiMktCompany *c = m.GetCompany ( k );
+        if ( c->IsTrading () && !c->isProtected && !c->isBank ) target = c->name;
+    }
+    if ( target.empty () ) { error = "no company to trade"; return false; }
+
+    if ( t.NumOptions () == 0 ) {
+        game->GetWorld ()->GetPlayer ()->ChangeBalance ( 200000, "demo" );
+        DoAction ( ACT_OPEN_TRADE, 0, target );
+        DoAction ( ACT_BUY_SHARES, 100, "" );
+        g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 1; g_tQty = 0;
+        Rebuild ();
+        DoAction ( ACT_BUY_OPTION, 0, "" );
+        g_tKind = RI_TRADE_CALL; g_tStrike = 3; g_tExpiry = 2;
+        DoAction ( ACT_BUY_OPTION, 0, "" );
+        g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 0; g_tQty = 2;
+        if ( t.NumOptions () == 0 ) { error = "the demo positions could not be bought"; return false; }
+    }
+
+    g_message.clear ();
+    g_top = 0;
+    if      ( strcmp ( page, "overview" ) == 0 )  { g_page = PAGE_OVERVIEW; Rebuild (); }
+    else if ( strcmp ( page, "list" ) == 0 )      { g_page = PAGE_LIST; Rebuild (); }
+    else if ( strcmp ( page, "detail" ) == 0 )    OpenCompany ( target );
+    else if ( strcmp ( page, "trade" ) == 0 )     DoAction ( ACT_OPEN_TRADE, 0, target );
+    else if ( strcmp ( page, "portfolio" ) == 0 ) DoAction ( ACT_OPEN_PORTFOLIO, 0, "" );
+    else if ( strcmp ( page, "position" ) == 0 )  DoAction ( ACT_OPEN_POSITION, t.GetOption ( 0 )->id, "" );
+    else { error = std::string ( "unknown market monitor page '" ) + page + "'"; return false; }
+    return true;
+}
+
 // For the smoke test: every page with every company, without a click.
 bool RiMarketMonitorSelfTest ( std::string &report )
 {

@@ -31,6 +31,9 @@ A fast "did I break it" signal for every branch. Each mode below runs the **real
 
 | `servers` | Like `saveload` up to registration, then connects straight to each computer named in `UPLINK_SMOKE_SERVERS` and shows the listed screens, e.g. `UPLINK_SMOKE_SERVERS="Halcyon Archives Vault:0,2,5\|Other server:0"`. Writes `server<N>-screen<M>.bmp`. For checking data-defined servers (D2-b/B1); not run in CI by default. | A named computer or screen does not exist, or a frame is blank. |
 
+| `savefixtures` | Batch 6: every registered save-extension block has a golden fixture for every version it has shipped (`tests/reimagined/fixtures/saveblocks/`), each loads clean through the real chunk reader, the loader consumes the whole payload, and save -> load -> save gives the same bytes. Then a truncated and a garbage `<handle>.tmp` are planted beside a real `App::SaveGame` save: the live `.usr` must not change and the next save replaces them; after the real save / log out / load round trip a garbage `.tmp` is planted and the agent logs in again from the `.usr`. | A block version has no fixture (bumping a version fails here), a fixture does not load or round-trip, or a leftover `.tmp` changes or replaces the save. See `SAVES.md`. |
+| `demo` | Batch 6: plays the demo scripts named in `RI_DEMO` (default all): `trade`, `portfolio`, `market`, `gateway`. Screenshots go to `<out>/<script>-<shot>.png` (`build/smoke/demo/`). See *Demo mode* below. | A script is unknown, a step fails, or a screenshot is blank. |
+
 Screenshots: `menu.bmp`, `registration.bmp`, `loaded.bmp` (CI converts them to PNG on Linux).
 Every line the harness prints starts with `[smoketest]` and goes to `debug.log`
 (the game redirects stdout/stderr there). Exit code: 0 pass, 1 failed check,
@@ -67,7 +70,7 @@ The script removes `debug.log` and the `SmokeTestAgent` save from the game's use
 
 | Job | Runner | Blocking | Notes |
 |---|---|---|---|
-| Linux build + smoke tests | ubuntu-24.04 | yes | apt packages, ccache cached; both smoke modes under Xvfb (Mesa llvmpipe). |
+| Linux build + smoke tests | ubuntu-24.04 | yes | apt packages, ccache cached; every smoke mode (including `savefixtures` and `demo`) under Xvfb (Mesa llvmpipe). |
 | Windows build | windows-2022 | yes | MSVC x64 via the `windows-x64` preset, the runner's vcpkg, vcpkg binaries cached with `actions/cache` (files provider). |
 | Windows smoke tests | same job | yes | Hosted runners only have GDI OpenGL 1.1; green on every recent run, so it is blocking. |
 
@@ -83,6 +86,45 @@ logs, the plain round-trip saves) expire after 7 days and are private to the rep
 Add a step function in `smoketest.cpp` and chain it with `GciTimerFunc` so real
 frames run in between. A feature that adds saved data (via the F0-3 extension
 chunk) should add its own value to `WorldFacts` so the round trip checks it.
+
+## Demo mode (marketing captures and regression screenshots)
+
+`RI_DEMO=<script>[,<script>...]` with the `demo` mode plays named demo scripts: small data-driven lists of
+`{ screen, page, seconds, shot }` steps. Each step opens the local screen through the real interface
+(`LocalInterface::RunScreen`, like the toolbar), lets the script pick a page inside it, waits, and saves
+`<script>-<shot>.png` into the output folder. No `RI_DEMO`, or `RI_DEMO=all`, plays every script. It runs headless under
+Xvfb like every other mode and finishes with the real save / log out / load round trip.
+
+```bash
+tools/ci/smoke-linux.sh build/linux/bin build/smoke demo                         # all scripts -> build/smoke/demo/*.png
+RI_DEMO=trade,portfolio tools/ci/smoke-linux.sh build/linux/bin build/smoke demo
+```
+
+| Script | Where it lives | Shots |
+|---|---|---|
+| `trade` | `market/market_demo.cpp` | `trade-ticket` (trade page with the option ticket) |
+| `portfolio` | `market/market_demo.cpp` | `portfolio-portfolio`, `portfolio-position` (the demo first buys shares and two options) |
+| `market` | `market/market_demo.cpp` | `market-overview`, `market-list`, `market-detail` |
+| `gateway` | `hardware/hw_demo.cpp` | `gateway-hardware`, `gateway-memory`, `gateway-status` |
+
+`RI_TRADE_DEMO` (market monitor self-test) still works but is superseded by `trade` / `portfolio` here.
+
+**Adding a script for your feature** (one new file, no edit to the harness; `smoketest/demo.h` has the full comment):
+
+```cpp
+#include "reimagined/smoketest/demo.h"
+
+static const RiDemoStep kSteps [] = {
+    { SCREEN_RI_MYFEATURE, "detail", 1, "detail" },     // screen id, page text for showPage, seconds, shot name
+};
+static bool Show ( int screen, const char *page, std::string &error ) { return MyFeatureShowPage ( page, error ); }
+static const RiDemoScript kScript = { "myfeature", "what it shows", NULL /* prepare */, Show, kSteps, 1 };
+RI_REGISTER_DEMO ( kScript );
+```
+
+`prepare` (optional) runs once before the first step: give the agent money, files or state. `showPage` (optional) runs after
+the screen opened: expose a small function from your screen's `.cpp` that selects a page (see
+`RiMarketMonitorDemoPage`). Names are lower case letters, digits, `-` and `_`.
 
 ## Seed sweeps
 
