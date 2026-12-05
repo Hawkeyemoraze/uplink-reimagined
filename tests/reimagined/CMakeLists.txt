@@ -470,3 +470,19 @@ else()
     target_compile_options(ri_atomic_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_atomic_tests COMMAND ri_atomic_tests)
+
+# Batch 4: economy pacing (line plans, fixer, fronts, employer chains; docs/reimagined/ECONOMY.md)
+add_executable(ri_econ_tests
+    test_econ.cpp
+    ${RI_SRC}/reimagined/economy/econrules.cpp
+    ${RI_SRC}/reimagined/economy/econstate.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_econ_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_econ_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_econ_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_econ_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_econ_tests COMMAND ri_econ_tests)

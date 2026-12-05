@@ -1,0 +1,91 @@
+// Batch 4: contract chains with a named employer (docs/reimagined/ECONOMY.md, "Employer chains").
+// Tokens in the texts: {character} {role} {employer} {rival} {stage} {stages} {bonus} {player}.
+// "kind" is a mission kind key (MISSIONS.md). Mods add chains or change these by id.
+{
+    "format": 1,
+    "employer_chains": [
+        {
+            "id": "glasshouse", "title": "Glasshouse", "flavor": "corporate espionage",
+            "character": "Miriam Ashdown", "role": "Director of Strategy",
+            "rating_min": 5, "weight": 1,
+            "sectors": [ "Technology", "Biotech", "Defence", "Industrial" ],
+            "target": "rival",
+            "hours": 96,
+            "trust": { "pay_step": 0.08, "intel_from": 2, "code_from": 4 },
+            "intro": [
+                "{player},",
+                "My name is Miriam Ashdown. I run strategy at {employer}, which means I spend my days watching {rival} and their friends eat our lunch.",
+                "I have a series of jobs for someone discreet. Six of them, if we get along. The first is on the Uplink board under my name. Take it and we'll talk again.",
+                "M. Ashdown, {role}, {employer}"
+            ],
+            "praise": [
+                "Clean work. The board meeting went rather better than expected.",
+                "That will keep them busy for a week. Good.",
+                "You do exactly what you say you'll do. That's rarer than you'd think.",
+                "Nobody here knows your name, and I intend to keep it that way. Well done."
+            ],
+            "stages": [
+                { "kind": "steal_single", "pay": 1.0,
+                  "brief": "Something small to start. One file from one of their machines. I want to see how you work." },
+                { "kind": "steal_all", "pay": 1.0,
+                  "brief": "Now everything on that kind of box. I've attached what I know about where it lives." },
+                { "kind": "changedata", "pay": 1.05,
+                  "brief": "A record needs to say something different. Don't ask me why; you'll sleep better." },
+                { "kind": "destroy_all", "pay": 1.1,
+                  "brief": "I'd like them to lose a month of work. Our people found you a way in; it's in the attachment." },
+                { "kind": "destroy_single", "pay": 1.1,
+                  "brief": "One file, one machine, and then nobody will be able to prove what we know." },
+                { "kind": "removecomputer", "pay": 1.2,
+                  "brief": "The last one. Take the machine down for good. After this we're even, and very well paid." }
+            ],
+            "ending": {
+                "type": "choice", "bonus": 0.5,
+                "loyal": [ "It's done, and so are they for a quarter or two.", "As promised: {bonus} on top, for loyalty. If you ever need a reference, you won't get one from me, but you'll get a job.", "M." ],
+                "rival": {
+                    "kind": "steal_all", "pay": 2.0, "dirty": 1.0, "standing": -40,
+                    "pitch": [ "We know who has been working for Miriam Ashdown at {employer}. We don't mind. We'd like to hire you too.",
+                               "Before you finish her last job, copy everything she keeps on her own machine and send it to us. We pay double, quietly.",
+                               "Do one or the other. Not both. {rival}" ],
+                    "reaction": [ "I see. {rival} pays better than loyalty does.", "Don't contact {employer} again. We know your handle now, and we have long memories. M." ]
+                }
+            }
+        },
+        {
+            "id": "lantern", "title": "Lantern", "flavor": "vigilante",
+            "character": "Tomas Varela", "role": "Investigations Editor",
+            "rating_min": 3, "weight": 1,
+            "sectors": [ "Media" ],
+            "target": "shady",
+            "hours": 120,
+            "trust": { "pay_step": 0.06, "intel_from": 2, "code_from": 4 },
+            "intro": [
+                "{player},",
+                "I edit the investigations desk at {employer}. We publish what companies would rather we didn't, and lately the companies have better lawyers than we have sources.",
+                "I'm told you can get into places. I'd like you to help us prove a few things. Nothing that hurts anybody who doesn't deserve it.",
+                "The first job is on the Uplink board under my name. T. Varela"
+            ],
+            "praise": [
+                "That's the document we needed. Legal is reading it now.",
+                "Front page tomorrow, if the lawyers let us.",
+                "You found more than we asked for. Thank you.",
+                "Somebody's having a very bad week, and they earned it."
+            ],
+            "stages": [
+                { "kind": "finddata", "pay": 1.0,
+                  "brief": "Start with the money. Find what they'd rather we didn't see." },
+                { "kind": "steal_single", "pay": 1.0,
+                  "brief": "There's a memo on one of their machines. Bring it to us. I've attached where we think it is." },
+                { "kind": "change_criminal", "pay": 1.0,
+                  "brief": "A whistleblower was framed for talking to us. Put the record right." },
+                { "kind": "steal_all", "pay": 1.1,
+                  "brief": "We need everything on that server before the shredders get to it. Our source sent a way in." },
+                { "kind": "destroy_single", "pay": 1.1,
+                  "brief": "They're holding something over a witness. Make it disappear, and we can run the story." }
+            ],
+            "ending": {
+                "type": "loyal", "bonus": 0.6,
+                "loyal": [ "We ran it. The regulator called this morning, and the board is meeting tonight.", "You'll find {bonus} from the paper's emergency fund in your account. It's the best money we ever spent.", "T. Varela" ]
+            }
+        }
+    ]
+}

@@ -1,0 +1,12 @@
+// ReImagined (Batch 4): economy knob (docs/reimagined/ECONOMY.md). Scales the weekly line-plan and
+// uplink bills. Merged into the presets of base.json value by value.
+{
+    "knobs": {
+        "econ_bills": { "min": 0.25, "max": 3.0, "label": "Line and uplink bills", "key": "reimagined.econ.knob_bills", "harder": "up" }
+    },
+    "presets": [
+        { "id": "story",   "values": { "econ_bills": 0.5 } },
+        { "id": "veteran", "values": { "econ_bills": 1.25 } },
+        { "id": "elite",   "values": { "econ_bills": 1.5 } }
+    ]
+}
