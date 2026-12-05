@@ -271,7 +271,7 @@ void RaiseRefresh ()
         UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.e5.raise_rule", "Reach the top {1} or rating {2} to raise it once." ), top, score );
         note = buf;
     }
-    EclRegisterCaptionChange ( (char *) "ri_c6g_raisenote", note.c_str () );
+    EclRegisterCaptionChange ( (char *) "ri_c6g_raisenote", (char *) note.c_str () );
 }
 
 void GameRefresh ()
