@@ -214,6 +214,24 @@ bool RiEconSetService ( int plan, int uplinks, std::string *message )
     plan = RiEconClampPlan ( t, plan );
     uplinks = RiEconClampUplinks ( t, uplinks );
     if ( plan == g_bills.plan && uplinks == g_bills.uplinks ) return true;
+    // An upgrade first settles unpaid bills, so letting a bill bounce is never a free upgrade.
+    bool upgrade = RiEconWeeklyLineCost ( t, plan, uplinks, 1.0 ) > RiEconWeeklyLineCost ( t, g_bills.plan, g_bills.uplinks, 1.0 );
+    if ( upgrade && g_bills.arrears > 0 ) {
+        Player *player = RiEconGameUp () ? game->GetWorld ()->GetPlayer () : NULL;
+        if ( !player || player->GetBalance () < g_bills.arrears ) {
+            if ( message ) {
+                char b [256];
+                UtFormat ( b, sizeof ( b ), UT ( "reimagined.econ.service_arrears", "Pay your unpaid line bills of {1} before upgrading." ),
+                           RiEconMoney ( g_bills.arrears ).c_str () );
+                *message = b;
+            }
+            return false;
+        }
+        player->ChangeBalance ( -g_bills.arrears, (char *) UT ( "reimagined.econ.arrears_paid", "Unpaid Uplink line bills" ) );
+        g_bills.paidTotal += g_bills.arrears;
+        RiStatAdd ( "econ.bills_paid", g_bills.arrears );
+        g_bills.arrears = 0;
+    }
     g_bills.plan = plan;
     g_bills.uplinks = uplinks;
     if ( plan > g_bills.weekPlan ) g_bills.weekPlan = plan;
@@ -252,12 +270,13 @@ void RiEconBillsStep ( int64_t hour )
             g_bills.weekPlan = g_bills.plan;
             g_bills.weekUplinks = g_bills.uplinks;
             ++g_bills.degraded;
+            g_bills.arrears += amount;
             RiStatAdd ( "econ.bills_unpaid" );
             char b [600];
             UtFormat ( b, sizeof ( b ), UT ( "reimagined.econ.mail_cut_body",
                 "Your account could not cover the line bill of {1}, so your service has been reduced.\n\n"
                 "Before: {2}, {3} redundant uplink(s).\nNow: {4}, {5} redundant uplink(s).\n\n"
-                "Your gateway keeps its standard line in any case. You can raise the service again from the Accounts screen." ),
+                "Your gateway keeps its standard line in any case. The unpaid amount is settled when you next raise the service on the Accounts screen." ),
                 RiEconMoney ( amount ).c_str (), t.plans [oldPlan].name.c_str (), UtArg ( oldUp ),
                 t.plans [g_bills.plan].name.c_str (), UtArg ( g_bills.uplinks ) );
             RiEconMail ( BillFrom (), UT ( "reimagined.econ.mail_cut_subject", "Line bill unpaid: service reduced" ), b );
@@ -269,8 +288,9 @@ void RiEconBillsStep ( int64_t hour )
     g_bills.nextBillHour += WEEK_HOURS;
     if ( g_bills.nextBillHour <= hour ) g_bills.nextBillHour = hour + WEEK_HOURS;      // a long jump: no back bills
 
-    int cost = RiEconWeeklyLineCost ( t, g_bills.weekPlan > g_bills.plan ? g_bills.weekPlan : g_bills.plan,
-                                      g_bills.weekUplinks > g_bills.uplinks ? g_bills.weekUplinks : g_bills.uplinks, BillKnob () );
+    int billedPlan = g_bills.weekPlan > g_bills.plan ? g_bills.weekPlan : g_bills.plan;
+    int billedUp = g_bills.weekUplinks > g_bills.uplinks ? g_bills.weekUplinks : g_bills.uplinks;
+    int cost = RiEconWeeklyLineCost ( t, billedPlan, billedUp, BillKnob () );
     g_bills.weekPlan = g_bills.plan;
     g_bills.weekUplinks = g_bills.uplinks;
     if ( cost <= 0 || g_bills.billAmount > 0 ) return;
@@ -282,7 +302,7 @@ void RiEconBillsStep ( int64_t hour )
         "Service: {2}, {3} redundant uplink(s).\n"
         "It will be taken from your account on {4}. If the account cannot cover it then, your service is reduced by one step.\n\n"
         "Change your service on the Accounts screen." ),
-        RiEconMoney ( cost ).c_str (), t.plans [RiEconPlan ()].name.c_str (), UtArg ( RiEconUplinks () ),
+        RiEconMoney ( cost ).c_str (), t.plans [RiEconClampPlan ( t, billedPlan )].name.c_str (), UtArg ( RiEconClampUplinks ( t, billedUp ) ),
         RiEconDateIn ( t.dueDays * 24 ).c_str () );
     RiEconMail ( BillFrom (), UT ( "reimagined.econ.mail_bill_subject", "Your weekly line bill" ), b );
 }

@@ -238,7 +238,7 @@ static void TestChains ()
 static void TestSaves ()
 {
     RiEconBillState b;
-    b.plan = 2; b.uplinks = 1; b.weekPlan = 3; b.weekUplinks = 2; b.nextBillHour = 123456; b.billAmount = 2700; b.billDueHour = 123500; b.lastBill = 600; b.degraded = 1; b.paidTotal = 99999;
+    b.plan = 2; b.uplinks = 1; b.weekPlan = 3; b.weekUplinks = 2; b.nextBillHour = 123456; b.billAmount = 2700; b.billDueHour = 123500; b.lastBill = 600; b.degraded = 1; b.paidTotal = 99999; b.arrears = 1800;
     RiFixerState x;
     x.introduced = true; x.jobsDone = 4; x.jobsFailed = 1; x.declined = 2; x.nextOfferHour = 777; x.offerId = "ledger"; x.offerEmployer = "Acme Corp";
     x.offerExpires = 800; x.offerTier = 2; x.jobDesc = "Copy a file"; x.jobEmployer = "Beta Ltd"; x.jobDirtyPermille = 500; x.jobTier = 2; x.earned = 54321; x.cutsPaid = 4321;
@@ -258,7 +258,7 @@ static void TestSaves ()
     rewind ( f );
     RiEconBillState b2; RiFixerState x2; RiFrontsState fr2; RiChainsState c2;
     CHECK ( b2.Load ( f, 1 ) && x2.Load ( f, 1 ) && fr2.Load ( f, 1 ) && c2.Load ( f, 1 ) );
-    CHECK ( b2.plan == 2 && b2.uplinks == 1 && b2.weekPlan == 3 && b2.weekUplinks == 2 && b2.nextBillHour == 123456 && b2.billAmount == 2700 && b2.billDueHour == 123500 && b2.lastBill == 600 && b2.degraded == 1 && b2.paidTotal == 99999 );
+    CHECK ( b2.plan == 2 && b2.uplinks == 1 && b2.weekPlan == 3 && b2.weekUplinks == 2 && b2.nextBillHour == 123456 && b2.billAmount == 2700 && b2.billDueHour == 123500 && b2.lastBill == 600 && b2.degraded == 1 && b2.paidTotal == 99999 && b2.arrears == 1800 );
     CHECK ( x2.introduced && x2.jobsDone == 4 && x2.jobsFailed == 1 && x2.declined == 2 && x2.nextOfferHour == 777 && x2.offerId == "ledger" );
     CHECK ( x2.offerEmployer == "Acme Corp" && x2.offerExpires == 800 && x2.offerTier == 2 && x2.jobDesc == "Copy a file" && x2.jobEmployer == "Beta Ltd" );
     CHECK ( x2.jobDirtyPermille == 500 && x2.jobTier == 2 && x2.earned == 54321 && x2.cutsPaid == 4321 );

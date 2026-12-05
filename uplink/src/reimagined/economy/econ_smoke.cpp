@@ -114,6 +114,10 @@ static int Stage0 ( std::string &shot, std::string &error )
     SetBalance ( 0 );
     RiEconBillsStep ( RiEconBills ().billDueHour );
     FAILIF ( RiEconUplinks () != 0 || RiEconPlan () != 2 || RiEconBills ().degraded != 1, "an unpaid bill did not drop the uplink first" );
+    FAILIF ( RiEconBills ().arrears != weekly, "the unpaid bill was not kept as arrears (%d)", RiEconBills ().arrears );
+    FAILIF ( RiEconSetService ( 2, 1, NULL ) || RiEconUplinks () != 0, "a broke player re-upgraded without settling the unpaid bill" );
+    SetBalance ( 600000 );
+    FAILIF ( !RiEconSetService ( 2, 1, NULL ) || RiEconBills ().arrears != 0 || P ()->GetBalance () != 600000 - weekly, "upgrading did not settle the unpaid bill" );
     SetBalance ( 600000 );
     RiEconBillsStep ( RiEconBills ().nextBillHour );
     int due = RiEconBills ().billAmount;

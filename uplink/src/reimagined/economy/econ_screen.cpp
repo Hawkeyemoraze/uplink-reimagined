@@ -171,6 +171,9 @@ static void BuildMain ( std::string &status )
         UtFormat ( l, sizeof ( l ), UT ( "reimagined.econ.bill_due", "Bill due {1}" ), RiEconDateIn ( b.billDueHour - RiEconHourNow () ).c_str () );
         i = Row ( i, 6, l, UT ( "reimagined.econ.bill_due_tip", "Taken from your account on that date. If it cannot be covered, the service drops a step." ), RiEconMoney ( b.billAmount ).c_str () );
     }
+    if ( b.arrears > 0 )
+        i = Row ( i, 6, UT ( "reimagined.econ.arrears_row", "Unpaid bills" ), UT ( "reimagined.econ.arrears_tip", "Settled from your account when you next raise the service." ),
+                 RiEconMoney ( b.arrears ).c_str () );
 
     i = Row ( i, 12, UT ( "reimagined.econ.fixer_head", "FIXER (click to phone)" ), "", "", ACT_PHONE );
     i = Row ( i, 12, RiFixerStatusLine ().c_str (), "", "", ACT_PHONE );

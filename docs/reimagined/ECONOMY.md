@@ -36,8 +36,10 @@ Effects:
 Bills: every 7 days a bill mail from `internal@Uplink.net` lists the plan and uplinks for the week.
 The amount is the weekly cost times the `econ_bills` difficulty knob. It is collected `due_days`
 (3) later. If the balance is short, nothing is taken and the service **degrades** one step: an
-uplink is dropped first, then the plan goes down a tier. The player is never locked out, and the
-standard line is always free. Upgrades take effect at once. The bill charges the best service
+uplink is dropped first, then the plan goes down a tier, and the amount is kept as arrears. The
+next upgrade settles the arrears first (or is refused if the account cannot cover them), so a
+bounced bill is never a free week. The player is never locked out, and the standard line is
+always free. Upgrades take effect at once. The bill charges the best service
 used during the week, so downgrading just before the bill does not dodge it.
 
 ## 4.2 The fixer: Corvin Hale
@@ -82,8 +84,8 @@ batches (`RiDirtyGetLedger`) and settles in 24 hours. Fee 7% (shell 5%), daily c
 40,000). Blocked while the company is in administration or defunct. Laundering through an
 **investigated** front adds 6 fed heat.
 
-Regulator risk: owning a front makes the trading regulator review 1.5x more likely
-(`RiTradingGet().riskFn`). At most 3 fronts.
+Regulator risk: trades in a company the player uses as a front are 1.5x more likely to be flagged
+when the trading regulator reviews them (`RiTradingGet().riskFn`). At most 3 fronts.
 
 ## 4.4 Employer chains
 
@@ -146,7 +148,7 @@ Extension chunk blocks, slot `RI_SLOT_ECON` (34), version 1:
 
 | Block | Holds |
 |---|---|
-| `ECON.bills` | plan, uplinks, the week's billed service, next bill and due hour, amount, degraded flag, total paid |
+| `ECON.bills` | plan, uplinks, the week's billed service, next bill and due hour, amount, times degraded, total paid, arrears |
 | `ECON.fixer` | introduced, jobs done, current offer, accepted mission, next offer hour |
 | `ECON.fronts` | fronts (company, shell name, shares, stake, laundered today), settlement hour |
 | `ECON.chains` | running chain and stage, done list, outcomes, cooldown, next roll |

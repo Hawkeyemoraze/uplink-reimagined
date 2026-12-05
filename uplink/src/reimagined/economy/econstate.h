@@ -28,9 +28,10 @@ struct RiEconBillState
     int     lastBill;               // last bill collected
     int     degraded;               // times service was cut for an unpaid bill
     int64_t paidTotal;
+    int     arrears;                // unpaid bills; upgrades are refused until they are settled
 
     RiEconBillState () { Clear (); }
-    void Clear () { plan = 0; uplinks = 0; weekPlan = 0; weekUplinks = 0; nextBillHour = 0; billAmount = 0; billDueHour = 0; lastBill = 0; degraded = 0; paidTotal = 0; }
+    void Clear () { plan = 0; uplinks = 0; weekPlan = 0; weekUplinks = 0; nextBillHour = 0; billAmount = 0; billDueHour = 0; lastBill = 0; degraded = 0; paidTotal = 0; arrears = 0; }
     void Save ( FILE *f ) const;
     bool Load ( FILE *f, int version );
 };

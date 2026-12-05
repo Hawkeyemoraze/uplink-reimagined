@@ -38,14 +38,15 @@ void RiEconBillState::Save ( FILE *f ) const
     RiWriteInt ( f, lastBill );
     RiWriteInt ( f, degraded );
     RiWriteI64 ( f, paidTotal );
+    RiWriteInt ( f, arrears );
 }
 
 bool RiEconBillState::Load ( FILE *f, int )
 {
     RiEconBillState s;
     if ( !RI32 ( f, s.plan ) || !RI32 ( f, s.uplinks ) || !RI32 ( f, s.weekPlan ) || !RI32 ( f, s.weekUplinks ) || !RI64 ( f, s.nextBillHour ) || !RI32 ( f, s.billAmount ) ||
-         !RI64 ( f, s.billDueHour ) || !RI32 ( f, s.lastBill ) || !RI32 ( f, s.degraded ) || !RI64 ( f, s.paidTotal ) ) return false;
-    if ( s.plan < 0 || s.uplinks < 0 || s.billAmount < 0 ) return false;
+         !RI64 ( f, s.billDueHour ) || !RI32 ( f, s.lastBill ) || !RI32 ( f, s.degraded ) || !RI64 ( f, s.paidTotal ) || !RI32 ( f, s.arrears ) ) return false;
+    if ( s.plan < 0 || s.uplinks < 0 || s.billAmount < 0 || s.arrears < 0 ) return false;
     *this = s;
     return true;
 }
