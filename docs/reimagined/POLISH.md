@@ -29,4 +29,5 @@ Notes: matching lines from every page; click one to open its page. Clear the box
 
 ## Confirmations
 
-Dialogs name what the action costs. Routine saves do not ask. See the PR description for the list.
+Dialogs name what the action costs. Routine saves do not ask. On the Stock screen, selling shares below the
+average price paid, or selling an option back for less than its premium, asks first and states the loss. See the PR description for the list.
