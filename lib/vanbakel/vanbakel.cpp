@@ -315,7 +315,9 @@ void SvbCycle ( int n )
 		if ( tw->progress > 1.0 ) {
 			
 			int numticks = 1 + int (tw->progress - 1.0);
+			int sizebefore = tasklist.Size ();					// ReImagined: a task may remove itself in Tick (tw is then freed)
 			tw->task->Tick ( numticks );
+			if ( tasklist.Size () != sizebefore ) { --t; continue; }	// removed: the next task moved into slot t
 			tw->progress -= (double) numticks;
 
 		}
