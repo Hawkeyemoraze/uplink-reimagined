@@ -1,0 +1,18 @@
+// E5: endgame goals (lifetime stats written by reimagined/endgame, docs/reimagined/ENDGAME.md).
+{
+    "format": 1,
+    "achievements": [
+        { "id": "e5.title_runner",   "stat": "e5.title_runner",   "min": 1, "title": "Runner",   "description": "Be known as a Runner (Uplink rating 60)." },
+        { "id": "e5.title_ghost",    "stat": "e5.title_ghost",    "min": 1, "title": "Ghost",    "description": "Be known as a Ghost (Uplink rating 125)." },
+        { "id": "e5.title_operator", "stat": "e5.title_operator", "min": 1, "title": "Operator", "description": "Be known as an Operator (Uplink rating 300)." },
+        { "id": "e5.title_phantom",  "stat": "e5.title_phantom",  "min": 1, "title": "Phantom",  "description": "Be known as a Phantom (Uplink rating 600)." },
+        { "id": "e5.title_legend",   "stat": "e5.title_legend",   "min": 1, "title": "Legend",   "description": "Be known as a Legend (Uplink rating 1,500)." },
+        { "id": "e5.top10",          "stat": "e5.top10",          "min": 1, "title": "Top ten",  "description": "Reach the top 10 of the agent leaderboard." },
+        { "id": "e5.rank_one",       "stat": "e5.rank_one",       "min": 1, "title": "Number one", "description": "Reach #1 on the agent leaderboard." },
+        { "id": "e5.raised",         "stat": "e5.raised",         "min": 1, "title": "Raising the stakes", "description": "Raise an agent's difficulty." },
+        { "id": "e5.retired",        "stat": "e5.retired",        "min": 1, "title": "Gold watch", "description": "Retire an agent of your own accord." },
+        { "id": "e5.legacy",         "stat": "e5.legacy_used",    "min": 1, "title": "Inheritance", "description": "Start an agent with a legacy from a retired one." },
+        { "id": "e5.burned",         "stat": "e5.ending_burned",  "min": 1, "title": "Burned and back", "description": "Finish any storyline as a Burned New Game+ agent." },
+        { "id": "e5.nameless",       "stat": "e5.ending_nameless", "min": 1, "title": "No name, no problem", "description": "Finish any storyline as a Nameless New Game+ agent." }
+    ]
+}

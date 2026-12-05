@@ -10,7 +10,8 @@ Unit tests: `tests/reimagined/test_difficulty.cpp` (`ri_c6_tests`). Smoke mode: 
   **Reset to Agent**, **Done**). The choice is remembered in option `game_difficulty`; the Custom values in
   `difficulty_custom.txt` next to the profile. Default: **Agent**, which is exactly the original game.
 * **In game:** the toolbar button **Level** shows the agent's difficulty and offers **Lower to X**
-  (one step, with a confirmation). Difficulty can be lowered, never raised.
+  (one step, with a confirmation). Difficulty can be lowered at any time, and raised **once per agent** after reaching
+  the top 10 of the leaderboard or Uplink rating 300 (**Raise to X**, "cannot be undone"; see `ENDGAME.md`).
 * Hardcore and difficulty are independent.
 
 ## What it changes
@@ -65,7 +66,19 @@ A mod can add knobs for its own features and presets with a higher rank.
   Achievements (`data/achievements/c6.json`): **By the book** (any ending on Agent or harder) and
   **Elite** (any ending on Elite, never lowered).
 
+## New Game+ variants (E5)
+
+Variants (`data/endgame/`, `ENDGAME.md`) are knob overlays on top of the chosen preset, Custom included:
+multiplier knobs are multiplied, addend knobs added, then clamped. Burned: `fine` x1.25, `b5_regulator` x1.3.
+The overlay is re-applied after lowering or raising. The Agent preset itself never changes.
+
 ## Lowering rules
 
 A preset lowers to the next lower rank. Custom lowers to the hardest preset that is no harder than the
 table in every knob (and not the same difficulty). `RiDiffNoHarder` compares knob by knob using `harder`.
+
+## Raising (E5)
+
+Once per agent (`E5.endgame` remembers it), when allowed by `RiEgRaiseAllowed`. A preset raises to the next
+higher rank; Custom to the easiest preset at least as hard in every knob and not the same table. Raising keeps
+the `lowered` flag. Stat `c6.raised`.

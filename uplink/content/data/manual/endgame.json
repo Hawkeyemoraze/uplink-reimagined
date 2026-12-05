@@ -1,0 +1,12 @@
+// Manual topic for endgame goals (docs/reimagined/ENDGAME.md).
+{
+    "format": 1,
+    "topics": [
+        { "id": "sys.endgame", "category": "system", "title": "Standing, titles and retirement", "lines": [
+            "The Standing button ranks you among Uplink's best-known agents by Uplink rating, and shows the leader and the gap. The others keep improving, but more slowly than a busy agent can: reaching number one takes a long career.",
+            "Titles such as Ghost, Operator and Legend come with your rating. They are for pride only and open nothing.",
+            "Once you reach the top 10, or an Uplink rating of 300, you may raise this agent's difficulty one step from the Level button. You can do that only once, and it cannot be undone.",
+            "Retire this agent, on Agent Status, ends an agent for good and archives them in the Hall of Agents on the login screen. Retire at a rating of 220 or more and your next new agent may take one small legacy: some credits, an old tool or a contact.",
+            "With New Game+ on, the registration screen also offers rules variants. Burned starts with the authorities already watching. Nameless starts with nothing at all but keeps your previous agent's rating." ] }
+    ]
+}

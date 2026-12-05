@@ -37,6 +37,7 @@ one-line registration over editing a hot file.
 | Glasswire restyle | UI renderer files (`lib/gucci`, `lib/eclipse`, `app/opengl*`) | see `reimagined/GLASSWIRE.md` |
 | Hardware overhaul | hardware/gateway data, task manager hardware code | |
 | Stock and options trading | `reimagined/market/trading*`, `reimagined/market/market_monitor.cpp` | see `reimagined/TRADING.md` |
+| Endgame goals (E5) | `reimagined/endgame/`, `data/endgame/` | leaderboard, titles, retirement, NG+ variants, difficulty raise; see `reimagined/ENDGAME.md` |
 | Opening day | `reimagined/opening/`, `data/opening/`, `data/story/opening.json` | guided first-hour chain and starting backgrounds; see `reimagined/OPENING.md` |
 
 Keep this table current; stale rows are worse than none.
