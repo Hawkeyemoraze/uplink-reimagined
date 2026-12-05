@@ -73,7 +73,8 @@
 #define RI_SLOT_INDUSTRY    32      // Parody companies: industry news, contracts text
 #define RI_SLOT_LEGIBILITY  33      // Batch 2: world digest, consequence receipts, threat radar
 #define RI_SLOT_ECON        34      // Batch 4: line plans, the fixer, front companies, employer chains
-//                          35..63  free, append here
+#define RI_SLOT_RIVALS      35      // Batch 3: persistent named rival hackers
+//                          36..63  free, append here
 
 #define RI_SLOT_COUNT       64
 

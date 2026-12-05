@@ -28,6 +28,7 @@
 #include "reimagined/missions/missiontwists.h"	// ReImagined (B6)
 #include "reimagined/bounce/bounce_game.h"   // ReImagined: bounce routing
 
+#include "reimagined/rivals/rivals_game.h"	// ReImagined: named rivals can snoop on active traces
 #include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
 #include "reimagined/c7/c7game.h"				// ReImagined (C7)
 #include "mmgr.h"
@@ -372,6 +373,7 @@ void Player::Update ()
 
                 int timetonexttrace = TimeToTrace ( GetRemoteHost ()->ip, thisip );
                 timetonexttrace = NumberGenerator::ApplyVariance ( timetonexttrace, (int) ( TRACESPEED_VARIANCE * 100 ) );
+                timetonexttrace = (int) ( timetonexttrace / RiRivalsTraceRisk () );	// ReImagined: rival snooping slightly shortens traces
 
 				GetConnection ()->nexttrace.SetDate ( &(game->GetWorld ()->date) );
 				GetConnection ()->nexttrace.AdvanceSecond ( timetonexttrace );

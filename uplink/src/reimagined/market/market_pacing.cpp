@@ -31,6 +31,7 @@
 #include "reimagined/heat/heat.h"
 #include "reimagined/events/worldevents.h"
 #include "reimagined/economy/econ_game.h"       // ReImagined (Batch 4): economy pacing
+#include "reimagined/rivals/rivals_game.h"       // ReImagined: persistent rivals in the no-player pacing world
 
 static int g_events [RI_MEV_COUNT];
 
@@ -185,6 +186,7 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
             }
             RiWorldEventsDaily ();
             RiEconPacingDay ( ( month - 1 ) * 30 + day );      // ReImagined (Batch 4)
+            RiRivalsPacingDay ();       // ReImagined: world progresses with named rivals and no player
             if ( hacks > 0 && !targets.empty () ) {
                 // spread the month's attacks over its days
                 int due = ( hacks * ( day + 1 ) ) / 30 - ( hacks * day ) / 30;
@@ -257,6 +259,9 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
     Line ( lines, "total: %.1f news a day (busiest day %d), %.1f mails a month, %d suspended and %d liquidated of %d in %d month(s), index %+.1f%%",
            newsPerDay, worstDay, totalMails / (double) months, totalAdmin, totalLiquidated, listed, months,
            ( market.Index () / indexStart - 1.0 ) * 100.0 );
+    std::string rivalReport;
+    RiRivalsPacingReport ( rivalReport );
+    Line ( lines, "%s", rivalReport.c_str () );
 
     if ( insider > 0 ) {
         for ( int i = 0; i < player->messages.Size (); ++i )
