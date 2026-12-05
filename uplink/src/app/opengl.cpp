@@ -48,6 +48,7 @@
 #include "reimagined/ui/windowdrag.h"		// ReImagined (A8)
 #include "reimagined/core/hooks.h"			// ReImagined: Return-key hooks
 #include "reimagined/platform/screenshot.h"	// ReImagined: F12 screenshot
+#include "reimagined/core/hudbuttons.h"		// ReImagined: Ops menu closes on an outside click
 #include "reimagined/tutorial/tutorial_game.h"	// ReImagined (C6): tutorial highlight
 
 #include "mmgr.h"
@@ -739,6 +740,8 @@ void mouse ( int button, int state, int x, int y )
 	if ( button == GCI_LEFT_BUTTON && state == GCI_DOWN ) {
 
 		char *name = EclGetButtonAtCoord ( x, y );
+
+		RiHudOpsMouseDown ( name );						// ReImagined: a press outside the Ops menu closes it
 
 		if ( name ) {
 			Button *button = EclGetButton ( name );

@@ -59,6 +59,21 @@ const char *RiHudButtonForScreen ( int screencode );
 // firstX/y: where the first extension button goes; buttons are 24x24, 27 px apart.
 void RiHudUpdateButtons ( int firstX, int y );
 
+// Buttons with an order from RI_HUD_OPS_FIRST up to (not including) RI_HUD_OPS_END are not put on the
+// toolbar: they appear in the "Ops" menu, one toolbar button that opens a list above it. Lower orders
+// (Save, Redial, Notes) and higher ones (world speed) stay on the bar. The Script Daemon is pinned.
+#define RI_HUD_OPS_FIRST  35
+#define RI_HUD_OPS_END    90
+
+bool RiHudButtonInOps ( const RiHudButton &button );
+bool RiHudOpsIsOpen   ();
+void RiHudOpsClose    ();
+void RiHudOpsOpen     ();                      // opens the menu on the next frame (the toolbar button does the same)
+// Called for every left mouse press (name of the button under the cursor, or NULL): closes the menu.
+void RiHudOpsMouseDown ( const char *buttonName );
+// Runs a registered button's action as if it was clicked (works for buttons inside the Ops menu).
+bool RiHudActivate ( const char *name );
+
 // Right edge of the bottom toolbar as of the last update (the mail row stops here).
 int RiHudButtonsRight ();
 

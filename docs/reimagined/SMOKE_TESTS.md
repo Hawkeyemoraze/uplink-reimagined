@@ -109,6 +109,7 @@ RI_DEMO=trade,portfolio tools/ci/smoke-linux.sh build/linux/bin build/smoke demo
 | `portfolio` | `market/market_demo.cpp` | `portfolio-portfolio`, `portfolio-position` (the demo first buys shares and two options) |
 | `market` | `market/market_demo.cpp` | `market-overview`, `market-list`, `market-detail` |
 | `gateway` | `hardware/hw_demo.cpp` | `gateway-hardware`, `gateway-memory`, `gateway-status` |
+| `hud` | `core/hud_demo.cpp` | `hud-toolbar`, `hud-ops-menu`, `hud-ops-radar` (the toolbar and its Ops menu; `RI_HUD_DEMO_CLASSIC=1` captures the Classic theme) |
 
 `RI_TRADE_DEMO` (market monitor self-test) still works but is superseded by `trade` / `portfolio` here.
 

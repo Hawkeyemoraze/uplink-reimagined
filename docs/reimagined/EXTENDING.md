@@ -97,6 +97,12 @@ Buttons appear after the upgrade buttons, sorted by `order`, toggle their local
 screen, and are highlighted while it is open. `visible` (optional) shows or hides
 the button each frame.
 
+Buttons with an `order` from 35 to 89 (`RI_HUD_OPS_FIRST` / `RI_HUD_OPS_END`) are not drawn on the
+bar: they share one **Ops** button that opens a list above it (the Script Daemon is pinned to the bar).
+Lower orders (Save, Redial, Notes) and higher ones (world speed) stay on the bar. Smoke tests that
+click such a button use `RiHudActivate ( name )`, because the Eclipse button only exists while the
+menu is open.
+
 ## 7. Scheduled notifications (`notifyregistry.h`)
 
 `NotificationEvent::Run` dispatches every non-vanilla type through a registry:

@@ -30,6 +30,7 @@
 #include "reimagined/cond/cond_game.h"
 #include "reimagined/difficulty/difficulty.h"
 #include "reimagined/difficulty/difficulty_game.h"
+#include "reimagined/core/hudbuttons.h"
 #include "reimagined/endgame/endgame.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/ngplus/ngplus.h"
@@ -142,7 +143,7 @@ int BurnedStage ( int stage, std::string &shot, std::string &error )
         RiEndgameUpdate ();
         NEEDI ( Mails ( "You are now known as" ) == before + 3, "a title was announced twice" );
         NEEDI ( RiEndgameRaiseAllowed () && RiEndgameRaiseTargetId () == "veteran", "rating 320 does not allow a raise to Veteran" );
-        NEEDI ( Click ( "ri_c6_hud" ) && EclGetButton ( (char *) "ri_c6g_raise" ), "no Raise button in the Level panel" );
+        NEEDI ( RiHudActivate ( "ri_c6_hud" ) && EclGetButton ( (char *) "ri_c6g_raise" ), "no Raise button in the Level panel" );
         RiEndgameStandingToggle ();
         NEEDI ( RiEndgameStandingOpen () && EclGetButton ( (char *) "ri_e5_st_row 0" ), "the Standing panel did not open" );
         Click ( "ri_c6g_close" );
