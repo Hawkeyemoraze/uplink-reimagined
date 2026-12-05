@@ -108,7 +108,7 @@ bool RiTradingSelfTest ( std::string &report )
     // by the normal connection flow; this test does not permanently alter the world.
     if ( ok && !RiTradeFccAccessible () ) FAIL ( "FCC database is inaccessible to the player" );
     int casesBefore = trading.NumDatabaseCases ();
-    if ( ok && ( RiTradeFabricate ( "Selftest Rival", first, 12000 ) != RI_TRADE_OK || trading.NumDatabaseCases () != casesBefore + 1 ) ) FAIL ( "fabricating an FCC case failed" );
+    if ( ok && ( RiTradeFabricate ( "Selftest Rival", first, 12000 ) != RI_TRADE_OK || trading.NumDatabaseCases () < casesBefore + 1 ) ) FAIL ( "fabricating an FCC case failed" );      // ReImagined: a detected fabrication also opens a player case, so more than one new case is fine
     if ( ok ) {
         // Fabrication opens its NPC case first, but a detected audit can append a
         // player case afterwards. Do not assume the fabricated case is last.
