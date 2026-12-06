@@ -20,6 +20,11 @@
 #include "interface/remoteinterface/remoteinterface.h"
 
 #include "reimagined/bot/bot.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
+#include "world/computer/computer.h"
+#include "world/vlocation.h"
+#include "reimagined/security/securityv2.h"
 #include "reimagined/smoketest/smoketest.h"
 
 #include "mmgr.h"
@@ -40,6 +45,19 @@ static int Stage ( int stage, std::string &, std::string &error )
         FAILIF ( buy.find ( "bought=1" ) == std::string::npos, "buy: %s", buy.c_str () );
         std::string lg = RiBotExecute ( "ledger" );
         FAILIF ( lg.find ( "spent|Uplink Corporation Software sales|1500|1" ) == std::string::npos, "ledger after the purchase: %s", lg.c_str () );
+        {   // ReImagined: starter-safe targets never get a Security v2 puzzle
+            CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+            int checked = 0, seen = 0, low = 0;
+            for ( int i = 0; cu && i < cu->missions.Size (); ++i ) {
+                Mission *m = cu->missions.GetData ( i );
+                if ( !m ) continue; ++seen; if ( m->minuplinkrating > 2 ) continue; ++low;
+                VLocation *vl = game->GetWorld ()->GetVLocation ( m->completionA ); Computer *t = vl ? vl->GetComputer () : NULL;
+                if ( !t ) continue;
+                FAILIF ( RiSecurityV2Install ( t, false ) != 0, "a starter job's target %s got a Security v2 puzzle", t->ip );
+                ++checked;
+            }
+            RiSmokeLog ( "botplay: %d starter job targets are puzzle-free (board has %d jobs, %d at rating 2 or less)", checked, seen, low );
+        }
         RiSmokeLog ( "botplay: shop and ledger agree on the purchase" );
         return 200;
     }

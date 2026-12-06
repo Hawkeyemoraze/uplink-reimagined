@@ -71,3 +71,7 @@ A new cracker program needs a tool registration (see `securityv2_tools.cpp`).
 ## Tests
 
 `ri_b2_tests` (tests/reimagined) and smoke mode `security` (`tools/ci/smoke-linux.sh`).
+
+## Starter-safe targets
+
+The target of any contract with minimum rating 2 or less (the starting jobs included), on the Uplink board or already taken, never gets a puzzle: the starting tools cannot pass one. The `botplay` smoke mode checks it.

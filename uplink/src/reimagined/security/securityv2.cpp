@@ -20,6 +20,8 @@
 #include "world/player.h"
 #include "world/connection.h"
 #include "world/computer/computer.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
 #include "world/computer/computerscreen/highsecurityscreen.h"
 #include "world/computer/computerscreen/menuscreen.h"
 #include "world/computer/computerscreen/passwordscreen.h"
@@ -246,10 +248,30 @@ static int InstallAfterLogin ( Computer *comp, const RiSecSystemDef &def, int di
 	return 0;
 }
 
+// ReImagined: the target of a starter job (minimum rating 2 or less, on the Uplink board or already
+// taken) never gets a puzzle: the starting tools cannot pass one, and the original game picked
+// these targets for being easy (GetRandomLowSecurityComputer).
+static bool IsStarterTarget ( Computer *comp )
+{
+	if ( !game || !game->GetWorld () ) return false;
+	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+	if ( cu ) for ( int i = 0; i < cu->missions.Size (); ++i ) {
+		Mission *m = cu->missions.GetData ( i );
+		if ( m && m->minuplinkrating <= 2 && strcmp ( m->completionA, comp->ip ) == 0 ) return true;
+	}
+	Player *pl = game->GetWorld ()->GetPlayer ();
+	if ( pl ) for ( int i = 0; i < pl->missions.Size (); ++i ) {
+		Mission *m = pl->missions.GetData ( i );
+		if ( m && m->minuplinkrating <= 2 && strcmp ( m->completionA, comp->ip ) == 0 ) return true;
+	}
+	return false;
+}
+
 int RiSecurityV2Install ( Computer *comp, bool force )
 {
 	if ( !comp ) return 0;
 	if ( !force && !g_enabled ) return 0;
+	if ( !force && IsStarterTarget ( comp ) ) return 0;		// ReImagined: starter jobs stay passable with the starting kit
 	RiSecurityV2EnsureLoaded ();
 
 	int added = 0;
