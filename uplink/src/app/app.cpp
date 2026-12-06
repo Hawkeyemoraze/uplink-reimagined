@@ -49,6 +49,7 @@
 #include "app/opengl_interface.h"       // ReImagined: create_msgbox for login errors
 #include "reimagined/localization/localization.h"   // ReImagined: UT
 #include "reimagined/platform/atomicfile.h"          // ReImagined: crash-safe saves
+#include "reimagined/platform/nodialogs.h"          // ReImagined: no modal error boxes in CI
 #include "mmgr.h"
 
 App :: App ()
@@ -597,6 +598,7 @@ void App::CoreDump ()
 {
 
 #ifdef WIN32
+    if ( !RiNoDialogs () )						// ReImagined: CI and scripted runs must never wait for a click
     MessageBox ( NULL, "A Fatal Error occured in Uplink.\n\n"
                        "Please report this on the Uplink forums at\n"
 					   "http://www.introversion.co.uk/\n\n"
@@ -608,6 +610,7 @@ void App::CoreDump ()
   	printf ( "============== B E G I N  C O R E  D U M P =================\n" );
     PrintStackTrace ();
    	printf ( "============== E N D  C O R E  D U M P =====================\n" );
+    if ( RiNoDialogs () ) { fflush ( stdout ); fflush ( stderr ); exit ( 3 ); }		// ReImagined: fail fast, no hang
 
 }
 

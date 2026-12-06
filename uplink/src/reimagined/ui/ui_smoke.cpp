@@ -27,6 +27,7 @@
 #include "interface/taskmanager/uplinktask.h"
 
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/core/hudbuttons.h"
 #include "app/serialise.h"
 #include "game/data/data.h"
 #include "interface/remoteinterface/remoteinterface.h"
@@ -40,6 +41,7 @@
 void RiSmokeMouse ( int button, int state, int x, int y );
 void RiSmokeMouseMove ( int x, int y );
 void RiSmokePassiveMouse ( int x, int y );
+void RiSmokeSpecialKey ( int key );
 
 namespace {
 
@@ -366,6 +368,43 @@ bool TestRemote ( std::string &error )
     return true;
 }
 
+// Layout edit mode: Ops > Edit layout shows the bar, a click selects the status panel, the arrow
+// keys nudge it a pixel at a time, and a preset brings the nudged layout back after a reset.
+bool TestEdit ( std::string &error )
+{
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    li->RunScreen ( SCREEN_STATUS, -1 );
+    Button *bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg ) return Fail ( error, "no status panel for the edit mode test" );
+    if ( !RiHudActivate ( "ri_ui_editlayout" ) || !WindowLayoutEditMode () || !EclGetButton ( (char *) "ri_layoutedit_bar" ) )
+        return Fail ( error, "Edit layout did not show the layout bar" );
+    int x0 = bg->x, y0 = bg->y;
+    int px = bg->x + bg->width / 2, py = bg->y + bg->height / 2;
+    char *top = EclGetButtonAtCoord ( px, py );
+    RiSmokePassiveMouse ( px, py );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_DOWN, px, py );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, px, py );
+    std::string label; int sx, sy, sw, sh;
+    if ( !WindowLayoutSelection ( label, sx, sy, sw, sh ) ) return Fail ( error, "a click on the status panel (%s) did not select it", top ? top : "nothing" );
+    RiSmokeSpecialKey ( GCI_KEY_RIGHT ); RiSmokeSpecialKey ( GCI_KEY_RIGHT ); RiSmokeSpecialKey ( GCI_KEY_RIGHT );
+    RiSmokeSpecialKey ( GCI_KEY_UP );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) return Fail ( error, "the arrow keys did not nudge the panel by single pixels" );
+    if ( !WindowLayoutSavePreset ( 1 ) ) return Fail ( error, "saving preset 1 failed" );
+    WindowLayoutReset ();
+    li->RunScreen ( SCREEN_STATUS, -1 );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->x != x0 ) return Fail ( error, "Reset windows did not put the panel back" );
+    if ( !WindowLayoutLoadPreset ( 1 ) ) return Fail ( error, "loading preset 1 failed" );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) return Fail ( error, "preset 1 did not bring the nudged panel back" );
+    RiHudActivate ( "ri_ui_editlayout" );
+    if ( WindowLayoutEditMode () || EclGetButton ( (char *) "ri_layoutedit_bar" ) ) return Fail ( error, "Edit layout did not turn the mode off" );
+    WindowLayoutReset ();
+    li->RunScreen ( SCREEN_NONE, -1 );
+    return true;
+}
+
 bool TestPanel ( std::string &error )
 {
     LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
@@ -436,6 +475,7 @@ int Stage ( int stage, std::string &, std::string &error )
         while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
         if ( !TestPanel ( error ) ) return -1;
         if ( !TestRemote ( error ) ) return -1;
+        if ( !TestEdit ( error ) ) return -1;
         return 0;
     }
     if ( stage % 2 == 0 ) return LaunchTool ( kTools [t], error ) ? 500 : -1;

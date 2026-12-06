@@ -16,6 +16,8 @@
 #ifndef _included_reimagined_windowdrag_h
 #define _included_reimagined_windowdrag_h
 
+#include <string>
+
 // Left button went down on this button. Brings its window to the front and
 // gets ready for a drag.
 void WindowDragMouseDown ( char *buttonname, int x, int y );
@@ -61,6 +63,18 @@ int WindowLayoutRemoteRows ( int baserows, int rowheight );
 // resizing stop at it and snap to it. Panels on show move down at once. Not saved.
 void WindowLayoutSetReservedTop ( int px );
 int  WindowLayoutReservedTop ();
+//
+// Layout edit mode (Ops > Edit layout): the last window pressed is selected, and the arrow keys
+// nudge it one pixel (ten with Shift); every nudge is remembered like a drag. Presets keep whole
+// layouts in numbered slots (windowlayout_<slot>.txt); loading one rebuilds the screens on show.
+bool WindowLayoutEditMode ();
+void WindowLayoutSetEditMode ( bool on );
+bool WindowLayoutSelection ( std::string &label, int &x, int &y, int &w, int &h );	// false: nothing selected
+bool WindowLayoutNudge ( int dx, int dy );
+bool WindowLayoutNudgeKey ( int key, bool big );	// arrow keys; true if the key was used
+bool WindowLayoutSavePreset ( int slot );			// slot 1..9
+bool WindowLayoutLoadPreset ( int slot );
+bool WindowLayoutHasPreset ( int slot );
 bool WindowLayoutSnapLock ();
 void WindowLayoutSetSnapLock ( bool on );
 

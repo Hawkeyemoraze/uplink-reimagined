@@ -22,6 +22,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 
 #include "reimagined/ui/windowdrag.h"
+#include "gucci.h"
 #include "reimagined/platform/atomicfile.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/data/gamedata.h"
@@ -612,6 +613,161 @@ static bool CanDragFrom ( char *buttonname )
 
 }
 
+//
+// Layout edit mode: the last window pressed is selected; arrow keys nudge it (see windowdrag.h)
+//
+
+static void MovePanelBy ( int dx, int dy );
+
+static bool editmode = false;
+static std::vector<std::string> selnames;		// the selected window's buttons
+static std::string selkey;						// its layout key
+static int selpanel = -1;						// PANEL_* when it is a panel, -1 for a tool window
+
+static void NoteSelection ()
+{
+	if ( !editmode ) return;
+	selnames.clear ();
+	for ( int i = 0; i < nummembers; ++i ) selnames.push_back ( members [i] );
+	selkey = dragkey;
+	selpanel = dragispanel ? (int) ( P - panelstate ) : -1;
+}
+
+static bool SelectionBox ( Rect &box )
+{
+	if ( selpanel >= 0 ) {
+		if ( !PanelLive ( &panelstate [selpanel] ) ) return false;
+		box = panelstate [selpanel].rect;
+		return box.r > box.l;
+	}
+	bool any = false;
+	for ( size_t i = 0; i < selnames.size (); ++i ) {
+		Button *b = EclGetButton ( (char *) selnames [i].c_str () );
+		if ( !b ) continue;
+		if ( !any || b->x < box.l ) box.l = b->x;
+		if ( !any || b->y < box.t ) box.t = b->y;
+		if ( !any || b->x + b->width > box.r ) box.r = b->x + b->width;
+		if ( !any || b->y + b->height > box.b ) box.b = b->y + b->height;
+		any = true;
+	}
+	return any;
+}
+
+bool WindowLayoutEditMode ()				{ return editmode; }
+
+void WindowLayoutSetEditMode ( bool on )
+{
+	editmode = on;
+	selnames.clear ();
+	selkey.clear ();
+	selpanel = -1;
+}
+
+bool WindowLayoutSelection ( std::string &label, int &x, int &y, int &w, int &h )
+{
+	Rect box;
+	if ( !editmode || selkey.empty () || !SelectionBox ( box ) ) return false;
+	label = selkey;
+	x = box.l; y = box.t; w = box.r - box.l; h = box.b - box.t;
+	return true;
+}
+
+bool WindowLayoutNudge ( int dx, int dy )
+{
+	Rect box;
+	if ( !editmode || selkey.empty () || !SelectionBox ( box ) || ( dx == 0 && dy == 0 ) ) return false;
+	if ( box.t + dy < reservedtop ) dy = reservedtop - box.t;
+	if ( dx == 0 && dy == 0 ) return true;
+	if ( selpanel >= 0 ) {
+		PanelState *keep = P;
+		P = &panelstate [selpanel];
+		MovePanelBy ( dx, dy );
+		P = keep;
+	}
+	else
+		for ( size_t i = 0; i < selnames.size (); ++i ) EclMoveButtonBy ( (char *) selnames [i].c_str (), dx, dy );
+	LayoutLoad ();
+	std::map<std::string, LayoutEntry>::iterator found = layout.find ( selkey );
+	if ( found == layout.end () ) { LayoutEntry z = { 0, 0, 0, 0 }; found = layout.insert ( std::make_pair ( selkey, z ) ).first; }
+	found->second.dx += dx;
+	found->second.dy += dy;
+	LayoutSave ();
+	return true;
+}
+
+bool WindowLayoutNudgeKey ( int key, bool big )
+{
+	if ( !editmode || selkey.empty () ) return false;
+	int step = big ? 10 : 1;
+	switch ( key ) {
+		case GCI_KEY_LEFT:  return WindowLayoutNudge ( -step, 0 );
+		case GCI_KEY_RIGHT: return WindowLayoutNudge ( step, 0 );
+		case GCI_KEY_UP:    return WindowLayoutNudge ( 0, -step );
+		case GCI_KEY_DOWN:  return WindowLayoutNudge ( 0, step );
+	}
+	return false;
+}
+
+//
+// Presets: whole layouts kept in windowlayout_<slot>.txt beside windowlayout.txt
+//
+
+static std::string PresetPath ( int slot )
+{
+	char name [64];
+	snprintf ( name, sizeof ( name ), "windowlayout_%d.txt", slot );
+	return std::string ( app->userpath ) + name;
+}
+
+bool WindowLayoutSavePreset ( int slot )
+{
+	if ( slot < 1 || slot > 9 ) return false;
+	LayoutLoad ();
+	std::ostringstream out;
+	for ( std::map<std::string, LayoutEntry>::iterator i = layout.begin (); i != layout.end (); ++i )
+		out << i->first << " " << i->second.dx << " " << i->second.dy << " " << i->second.dw << " " << i->second.dh << "\n";
+	return RiAtomicWriteText ( PresetPath ( slot ), out.str () );
+}
+
+bool WindowLayoutHasPreset ( int slot )
+{
+	std::ifstream in ( PresetPath ( slot ).c_str () );
+	return in.good ();
+}
+
+bool WindowLayoutLoadPreset ( int slot )
+{
+	if ( slot < 1 || slot > 9 ) return false;
+	std::ifstream in ( PresetPath ( slot ).c_str () );
+	if ( !in.good () ) return false;
+	LayoutLoad ();
+	layout.clear ();
+	std::string line;
+	while ( std::getline ( in, line ) ) {
+		std::istringstream ls ( line );
+		std::string name;
+		int dx, dy, dw = 0, dh = 0;
+		if ( !( ls >> name >> dx >> dy ) || abs ( dx ) > WINDOWLAYOUT_LIMIT || abs ( dy ) > WINDOWLAYOUT_LIMIT ) continue;
+		if ( !( ls >> dw >> dh ) || abs ( dw ) > WINDOWLAYOUT_LIMIT || abs ( dh ) > WINDOWLAYOUT_LIMIT ) dw = dh = 0;
+		LayoutEntry e = { dx, dy, dw, dh };
+		layout [name] = e;
+	}
+	LayoutSave ();
+
+	// Build the screens on show again so they take their new places
+	if ( game && game->IsRunning () ) {
+		LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+		if ( li->InScreen () != SCREEN_NONE ) li->RunScreen ( li->InScreen (), li->screenindex );
+		if ( PanelLive ( &panelstate [PANEL_REMOTE] ) ) {
+			RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+			ri->RunScreen ( ri->currentscreenindex );
+		}
+	}
+	selnames.clear ();
+	selkey.clear ();
+	return true;
+}
+
 void WindowDragMouseDown ( char *buttonname, int x, int y )
 {
 
@@ -619,6 +775,7 @@ void WindowDragMouseDown ( char *buttonname, int x, int y )
 	dragging = false;
 
 	if ( !buttonname || !FindWindow ( buttonname ) ) return;
+	NoteSelection ();
 
 	// Click to front (main panels stay where they are in the stack)
 	if ( !dragispanel )

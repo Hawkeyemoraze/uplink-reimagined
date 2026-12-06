@@ -78,6 +78,7 @@
 #include "reimagined/data/datastartup.h"     // ReImagined: D2-a mods and data files
 #include "reimagined/ui/themefonts.h"        // ReImagined: GW-2 theme fonts
 
+#include "reimagined/platform/nodialogs.h"  // ReImagined: no modal error boxes in CI
 #include "mmgr.h"
 
 // ============================================================================
@@ -315,6 +316,7 @@ int RunUplinkExceptionHandling ()
 			printf ( "\nAn Uplink Internal Error has occured during graphics initialization\n" );
 #ifdef WIN32
 			if ( !opengl_isSoftwareRendering () && opengl_setSoftwareRendering ( true ) ) {
+				if ( !RiNoDialogs () )					// ReImagined
 				MessageBox ( NULL, "A Fatal Error occured in Uplink.\n\n"
 				                   "Software Rendering is now turn on.\n"
 				                   "Please restart Uplink.", 
@@ -322,6 +324,7 @@ int RunUplinkExceptionHandling ()
 				exit(255);
 			}
 			else {
+				if ( !RiNoDialogs () )					// ReImagined
 				MessageBox ( NULL, "A Fatal Error occured in Uplink\n"
 				                   "during graphics initialization.\n",
 				                   "Uplink Error", MB_ICONEXCLAMATION | MB_OK );

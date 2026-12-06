@@ -1,0 +1,45 @@
+# ReImagined: surface pull requests that conflict with main. CI never starts on a PR that cannot be merged, so such a
+# PR otherwise just sits with no checks (PR 175 stalled for 90 minutes). On every push to main, and every 30 minutes,
+# open PRs whose merge state is "dirty" get the `merge-conflict` label and one comment; the label is removed when the
+# conflict is gone. Comments and labels notify subscribed sessions.
+name: Conflict watch
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Label and comment on conflicting PRs
+        run: |
+          gh label create merge-conflict --color B60205 --description "Conflicts with main: CI will not run until merged" --repo "$REPO" 2>/dev/null || true
+          for n in $(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number'); do
+            # mergeable is computed lazily: ask, wait a moment, ask again
+            gh api "repos/$REPO/pulls/$n" --jq .mergeable_state >/dev/null; sleep 2
+            state=$(gh api "repos/$REPO/pulls/$n" --jq .mergeable_state)
+            has=$(gh api "repos/$REPO/issues/$n/labels" --jq '[.[].name]|index("merge-conflict")!=null')
+            if [ "$state" = "dirty" ] && [ "$has" = "false" ]; then
+              gh api -X POST "repos/$REPO/issues/$n/labels" -f 'labels[]=merge-conflict' >/dev/null
+              gh api -X POST "repos/$REPO/issues/$n/comments" -f body="This PR conflicts with \`main\`, so CI will not start until the conflict is resolved. Merge \`main\` into the branch (no rebase on shared branches) and push.
+
+          ---
+          _Posted by the Conflict watch workflow_" >/dev/null
+              echo "PR $n: conflict flagged"
+            elif [ "$state" != "dirty" ] && [ "$has" = "true" ]; then
+              gh api -X DELETE "repos/$REPO/issues/$n/labels/merge-conflict" >/dev/null
+              echo "PR $n: conflict cleared"
+            fi
+          done

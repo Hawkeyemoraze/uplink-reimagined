@@ -25,6 +25,7 @@
 
 #include "reimagined/ui/windowdrag.h"
 #include "reimagined/smoketest/demo.h"
+#include "reimagined/core/hudbuttons.h"
 
 namespace {
 
@@ -34,12 +35,24 @@ const RiDemoStep kSteps [] = {
     { SCREEN_MEMORY,  "grow",  1, "memory" },
     { SCREEN_FINANCE, "grow",  1, "finance" },
     { SCREEN_STATUS,  "shrink", 1, "status-small" },
+    { SCREEN_STATUS,  "edit",  1, "edit" },
     { SCREEN_NONE,    "reset", 0, "reset" },
 };
 
 bool Show ( int screen, const char *page, std::string &error )
 {
-    if ( page && strcmp ( page, "reset" ) == 0 ) { WindowLayoutReset (); return true; }
+    if ( page && strcmp ( page, "reset" ) == 0 ) {
+        if ( WindowLayoutEditMode () ) RiHudActivate ( "ri_ui_editlayout" );
+        WindowLayoutReset ();
+        return true;
+    }
+    if ( page && strcmp ( page, "edit" ) == 0 ) {               // the layout bar, with the status panel selected
+        Button *bg = EclGetButton ( (char *) "localint_background" );
+        if ( !bg || !RiHudActivate ( "ri_ui_editlayout" ) ) { error = "Edit layout is not available"; return false; }
+        WindowDragMouseDown ( bg->name, bg->x + bg->width / 2, bg->y + bg->height / 2 );
+        WindowDragMouseUp ();
+        return true;
+    }
     Button *grip = EclGetButton ( (char *) "riwin_grip_l" );
     if ( !grip ) { error = "the panel has no resize grip"; return false; }
     int x = grip->x + grip->width / 2, y = grip->y + grip->height / 2;
@@ -52,7 +65,7 @@ bool Show ( int screen, const char *page, std::string &error )
     return true;
 }
 
-const RiDemoScript kScript = { "layout", "sidebar panels resized by their corner grip", NULL, Show, kSteps, 6 };
+const RiDemoScript kScript = { "layout", "sidebar panels resized by their corner grip, then the layout edit bar", NULL, Show, kSteps, 7 };
 RI_REGISTER_DEMO ( kScript );
 
 // Remote screens: connect, open a screen of a kind, then drag its bottom-right grip.

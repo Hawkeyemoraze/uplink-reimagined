@@ -20,7 +20,7 @@ function Save { [pscustomobject]@{ steps = $steps; stats = $stats } | ConvertTo-
 
 $exe = Join-Path $PlayDir "uplink.exe"
 if (-not (Test-Path $exe)) { Step "start game" "FAIL" "no uplink.exe in $PlayDir"; Save; exit 1 }
-$env:UPLINK_BOT_DIR = $botDir; $env:UPLINK_USER_DIR = $profile
+$env:UPLINK_NO_DIALOGS = "1"; $env:UPLINK_BOT_DIR = $botDir; $env:UPLINK_USER_DIR = $profile
 $p = Start-Process -FilePath $exe -ArgumentList "-graphics_fullscreen" -WorkingDirectory $PlayDir -PassThru
 try {
     $st = ""
