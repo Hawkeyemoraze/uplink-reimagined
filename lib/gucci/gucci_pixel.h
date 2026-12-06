@@ -41,6 +41,9 @@ void GciLineWidth ( GLfloat width );
 #define glScissor   GciScissor
 #define glLineWidth GciLineWidth
 
+// ReImagined (render overhaul): route immediate-mode drawing through the ri_* shim
+#include "ri_gl.h"
+
 #endif // __cplusplus
 
 #endif // GUCCI_PIXEL_H
