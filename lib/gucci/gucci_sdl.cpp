@@ -791,6 +791,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
 #ifdef _WIN32
     if ( d3dPresent ) {
       // hidden GL window just hosts the context
+      printf ( "Graphics: starting the Direct3D 11 presenter\n" ); fflush ( stdout );
       glWindow = SDL_CreateWindow ( "gl", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 64, 64,
                                     SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN );
       if ( glWindow ) glcontext = SDL_GL_CreateContext ( glWindow );
@@ -800,7 +801,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
       SDL_GetWindowSize ( window, &dw, &dh );
       if ( !glcontext || !SDL_GetWindowWMInfo ( window, &wm ) || !GciD3D11Init ( wm.info.win.window, dw, dh ) ) {
         // could not set the presenter up: fall back to the normal GL window
-        printf ( "Graphics: Direct3D 11 presenter could not start, using the OpenGL window\n" );
+        printf ( "Graphics: Direct3D 11 presenter could not start, using the OpenGL window\n" ); fflush ( stdout );
         if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
         if ( glWindow ) { SDL_DestroyWindow ( glWindow ); glWindow = NULL; }
         SDL_DestroyWindow ( window );
@@ -836,7 +837,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   if ( d3dPresent && !scalingActive ) {
     // ReImagined: this GL driver has no off-screen buffers (e.g. Windows' GDI OpenGL 1.1), so the
     // presenter would have nothing to show. Go back to a normal GL window.
-    printf ( "Graphics: no off-screen rendering, Direct3D 11 presenter off\n" );
+    printf ( "Graphics: no off-screen rendering, Direct3D 11 presenter off\n" ); fflush ( stdout );
     GciD3D11Shutdown ();
     d3dPresent = false;
     if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
@@ -857,7 +858,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
     SDL_GL_SetSwapInterval ( 1 );
     _GciInitScaling ( !runFullScreen );
   }
-  if ( d3dPresent ) printf ( "Graphics: Direct3D 11 presenter on\n" );
+  if ( d3dPresent ) printf ( "Graphics: Direct3D 11 presenter on\n" ); fflush ( stdout );
 #endif
   if ( debugging ) printf ( "done\n ");
 
