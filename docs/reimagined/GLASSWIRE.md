@@ -189,3 +189,9 @@ New `Style` keys: `radius` (rounded glass corners), `shine` (top-edge highlight)
 `backdrop glow|gradient` (gradient uses `BackdropA/B/C`), `dots 0|1`, `routes straight|arcs`
 (dashed arcs on the world map), `logo blue|teal`. The theme's blue art was moved onto the slate
 ramp with `tools/art/glasswire_recolour.py` (run once; idempotent).
+
+## GW-13 Pills and a darker map
+
+`Style pills N` draws glass buttons up to N px tall (tabs, chips, small actions) as pills.
+The world maps' land was pulled towards the sea colour once with
+`tools/art/glasswire_recolour.py --darken-maps`.

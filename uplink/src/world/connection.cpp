@@ -26,6 +26,7 @@
 #include "reimagined/c8/stuffing.h"            // ReImagined: C8 user DBs on company file servers
 #include "reimagined/c7/extortgame.h"          // ReImagined: C7 extortion
 #include "reimagined/bounce/bounce_game.h"         // ReImagined: bounce routing
+#include "reimagined/pursuit/pursuit_game.h"       // ReImagined: real-time trace pursuit
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -217,6 +218,7 @@ void Connection::Connect ()
 
 	if ( strcmp ( owner, "PLAYER" ) == 0 ) {
 
+		RiPursuitOnConnect ();					// ReImagined: fresh pursuit state
 		RiRoutesOnPlayerConnect ( this );		// ReImagined: A4 remember the last route
 		RiSecurityV2OnPlayerConnect ( comp );	// ReImagined: B2 place Security v2 systems on first visit
 		RiC5OnPlayerConnect ( comp );			// ReImagined: C5 place/restore one-off puzzle hacks
