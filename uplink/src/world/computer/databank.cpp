@@ -480,7 +480,7 @@ Data::~Data ()
 void Data::SetTitle ( char *newtitle )
 {
 	
-	UplinkAssert ( strlen (newtitle) < SIZE_DATA_TITLE );
+	UplinkTextFits ( newtitle, SIZE_DATA_TITLE );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( title, newtitle, sizeof ( title ) );
 
 }

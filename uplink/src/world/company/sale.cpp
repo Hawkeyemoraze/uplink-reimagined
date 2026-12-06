@@ -30,7 +30,7 @@ Sale::~Sale ()
 void Sale::SetTitle ( char *newtitle )
 {
 	
-	UplinkAssert ( strlen (newtitle) < SIZE_SALE_TITLE );
+	UplinkTextFits ( newtitle, SIZE_SALE_TITLE );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( title, newtitle, sizeof ( title ) );
 
 }

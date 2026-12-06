@@ -78,6 +78,9 @@ int Stage ( int stage, std::string &shot, std::string &error )
         if ( !RiPursuitForceResponse ( RI_PURSUIT_RESP_LOCKOUT, err ) ) { error = err; return -1; }
         RiPursuitUpdate ();
         if ( !ThePlayer ()->IsConnected () ) { error = "lockout fired too early"; return -1; }
+        RiPursuitExpireLockout ();
+        RiPursuitUpdate ();
+        if ( ThePlayer ()->IsConnected () ) { error = "the lockout did not drop the line"; return -1; }
         shot = "pursuit.bmp";
         return 500;
     }

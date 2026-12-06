@@ -52,13 +52,13 @@ bool UtHasTranslation ( const char *key );
 // Small helper to pass numbers to UtFormat:  UtFormat(buf, n, tmpl, UtArg(credits))
 struct UtArg
 {
-	char text [32];
+	std::string text;                       // no length limit
 	UtArg ( int value );
 	UtArg ( unsigned int value );
 	UtArg ( long value );
 	UtArg ( double value, int decimals = 2 );
-	UtArg ( const char *value );            // copies (truncates at 31 bytes); prefer passing char* directly
-	operator const char * () const { return text; }
+	UtArg ( const char *value );            // copies the whole string
+	operator const char * () const { return text.c_str (); }
 };
 
 // Copies tmpl into dst replacing {1}..{9} with the matching argument ({{ and }}

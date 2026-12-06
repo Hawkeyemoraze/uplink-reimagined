@@ -34,7 +34,7 @@ ComputerScreen::~ComputerScreen()
 void ComputerScreen::SetMainTitle ( char *newmaintitle )
 {
 
-	UplinkAssert ( strlen(newmaintitle) < SIZE_COMPUTERSCREEN_MAINTITLE );
+	UplinkTextFits ( newmaintitle, SIZE_COMPUTERSCREEN_MAINTITLE );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( maintitle, newmaintitle, sizeof ( maintitle ) );
 
 }
@@ -42,7 +42,7 @@ void ComputerScreen::SetMainTitle ( char *newmaintitle )
 void ComputerScreen::SetSubTitle ( char *newsubtitle )
 {
 
-	UplinkAssert ( strlen(newsubtitle) < SIZE_COMPUTERSCREEN_SUBTITLE );
+	UplinkTextFits ( newsubtitle, SIZE_COMPUTERSCREEN_SUBTITLE );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( subtitle, newsubtitle, sizeof ( subtitle ) );
 
 }
@@ -50,7 +50,7 @@ void ComputerScreen::SetSubTitle ( char *newsubtitle )
 void ComputerScreen::SetComputer ( char *newcomputer )
 {
 
-	UplinkAssert ( strlen(newcomputer) < SIZE_COMPUTER_NAME );
+	UplinkTextFits ( newcomputer, SIZE_COMPUTER_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( computer, newcomputer, sizeof ( computer ) );
 
 }

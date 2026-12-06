@@ -37,7 +37,7 @@ VLocation::~VLocation()
 void VLocation::SetIP ( char *newip )
 {
 
-	UplinkAssert ( strlen (newip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( ip, newip, sizeof ( ip ) );
 
 }
@@ -58,7 +58,7 @@ bool VLocation::VerifyIP ( char *newip )
 void VLocation::SetComputer ( char *newcomputer )
 {
 
-	UplinkAssert ( strlen (newcomputer) < SIZE_COMPUTER_NAME );
+	UplinkTextFits ( newcomputer, SIZE_COMPUTER_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( computer, newcomputer, sizeof ( computer ) );
 
 //	UplinkAssert ( game->GetWorld ()->GetComputer ( computer ) );

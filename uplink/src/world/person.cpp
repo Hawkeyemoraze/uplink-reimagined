@@ -57,7 +57,7 @@ Person::~Person()
 void Person::SetName ( char *newname )
 {
 
-	UplinkAssert ( strlen (newname) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 	connection.SetOwner ( name );
@@ -89,7 +89,7 @@ void Person::SetVoiceIndex  ( int newindex )
 void Person::SetLocalHost ( char *newip )
 {
 
-	UplinkAssert ( strlen (newip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( localhost, newip, sizeof ( localhost ) );
 
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( localhost ) );
@@ -99,7 +99,7 @@ void Person::SetLocalHost ( char *newip )
 void Person::SetRemoteHost ( char *newip )
 {
 
-	UplinkAssert ( strlen (newip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( remotehost, newip, sizeof ( remotehost ) );
 
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( remotehost ) );
@@ -109,7 +109,7 @@ void Person::SetRemoteHost ( char *newip )
 void Person::SetPhoneNumber ( char *newphone )
 {
 
-	UplinkAssert ( strlen(newphone) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( newphone, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( phonenumber, newphone, sizeof ( phonenumber ) );
 
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( phonenumber ) );

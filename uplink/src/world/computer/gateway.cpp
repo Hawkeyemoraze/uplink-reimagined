@@ -304,7 +304,7 @@ void Gateway::ExchangeGatewayComplete ()
 void Gateway::SetModemType ( char *newmodem, int newmodemspeed )
 {
 
-	UplinkAssert ( strlen(newmodem) < 64 );
+	UplinkTextFits ( newmodem, 64 );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( modemtype, newmodem, sizeof ( modemtype ) );
 
 	modemspeed = newmodemspeed;

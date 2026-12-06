@@ -39,7 +39,7 @@ void News::SetDate ( Date *newdate )
 void News::SetHeadline ( char *newheadline )
 {
 
-	UplinkAssert ( strlen ( newheadline ) < SIZE_NEWS_HEADLINE );
+	UplinkTextFits ( newheadline, SIZE_NEWS_HEADLINE );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( headline, newheadline, sizeof ( headline ) );
 
 }
@@ -67,14 +67,14 @@ void News::SetData ( int newNEWSTYPE, char *newdata1, char *newdata2 )
 	NEWSTYPE = newNEWSTYPE;
 
 	if ( newdata1 ) {
-		UplinkAssert (strlen(newdata1) < SIZE_NEWS_DATA);
+		UplinkTextFits ( newdata1, SIZE_NEWS_DATA );		// ReImagined: warn instead of assert
 		UplinkStrncpy ( data1, newdata1, sizeof ( data1 ) );
 	}
 	else
 		UplinkStrncpy ( data1, " ", sizeof ( data1 ) );
 
 	if ( newdata2 ) {
-		UplinkAssert (strlen(newdata2) < SIZE_NEWS_DATA);
+		UplinkTextFits ( newdata2, SIZE_NEWS_DATA );		// ReImagined: warn instead of assert
 		UplinkStrncpy ( data2, newdata2, sizeof ( data2 ) );
 	}
 	else

@@ -144,7 +144,7 @@ void BankAccount::SetBalance ( int newbalance, int newloan )
 void BankAccount::SetOwner ( char *newname )
 {
 	
-	UplinkAssert ( strlen(newname) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 }
@@ -152,7 +152,7 @@ void BankAccount::SetOwner ( char *newname )
 void BankAccount::SetSecurity ( char *newpassword, int newsecurity )
 {
 
-	UplinkAssert ( strlen(newpassword) < sizeof(password) );
+	UplinkTextFits ( newpassword, sizeof(password) );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( password, newpassword, sizeof ( password ) );
 
 	security = newsecurity;

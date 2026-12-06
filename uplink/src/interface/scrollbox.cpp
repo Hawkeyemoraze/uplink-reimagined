@@ -44,7 +44,7 @@ ScrollBox::~ScrollBox()
 void ScrollBox::SetName ( char *newname )
 {
     
-    UplinkAssert (strlen(newname) < SIZE_SCROLLBOX_NAME );
+    UplinkTextFits ( newname, SIZE_SCROLLBOX_NAME );		// ReImagined: warn instead of assert
     UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 }

@@ -210,52 +210,43 @@
 			strcpy ( strDest, strSource );															\
     }
 
-#ifdef TESTGAME
-
-    #define  UplinkStrncpy(strDest,strSource,count)  {												\
+// ReImagined: UplinkStrncpy used to abort (null write) when the text did not fit the buffer, so any long name,
+// translation or tooltip crashed or froze the game behind an error box. It now cuts the text at a character
+// boundary (never inside a UTF-8 sequence), prints one warning per call site and carries on.
+#define  UplinkStrncpy(strDest,strSource,count)  {												\
 		if ( (count) > 0 ) {																		\
-			size_t _1377819_retCount;																\
-			_1377819_retCount = strlen ( strSource );												\
-			if ( _1377819_retCount >= (count) ){													\
-				printf ( "\n"																		\
-						 "An Uplink strncpy Failure has occured\n"									\
-						 "=====================================\n"									\
-						 " Location    : %s, line %d\n"												\
-						 " Dest. size  : %d\n"														\
-						 " Source size : %d\n"														\
-						 " Str. Source : %s\n",														\
-						 __FILE__, __LINE__, count, _1377819_retCount, strSource );					\
-				GciRestoreScreenSize ();															\
-				abort (); 																			\
+			size_t _1377819_retCount = strlen ( strSource );										\
+			size_t _1377819_keep = (size_t) (count) - 1;											\
+			if ( _1377819_retCount > _1377819_keep ) {												\
+				static bool _1377819_warned = false;												\
+				if ( !_1377819_warned ) {															\
+					_1377819_warned = true;															\
+					printf ( "ReImagined warning: text of %d chars cut to fit %d (%s:%d)\n",			\
+							 (int) _1377819_retCount, (int) (count), __FILE__, __LINE__ );			\
+				}																					\
+				while ( _1377819_keep > 0 && ( ((unsigned char) (strSource) [_1377819_keep] & 0xC0) == 0x80 ) ) \
+					--_1377819_keep;																\
+				strncpy ( strDest, strSource, _1377819_keep );										\
+				strDest [ _1377819_keep ] = '\0';													\
 			}																						\
-			strncpy ( strDest, strSource, count );													\
-			strDest [ (count) - 1 ] = '\0';															\
+			else {																					\
+				strncpy ( strDest, strSource, count );												\
+				strDest [ (count) - 1 ] = '\0';													\
+			}																						\
 		}																							\
     }
 
-#else
-
-    #define  UplinkStrncpy(strDest,strSource,count)  {												\
-		if ( (count) > 0 ) {																		\
-			size_t _1377819_retCount;																\
-			_1377819_retCount = strlen ( strSource );												\
-			if ( _1377819_retCount >= (count) ){													\
-				printf ( "\n"																		\
-						 "An Uplink strncpy Failure has occured\n"									\
-						 "=====================================\n"									\
-						 " Location    : %s, line %d\n"												\
-						 " Dest. size  : %d\n"														\
-						 " Source size : %d\n"														\
-						 " Str. Source : %s\n",														\
-						 __FILE__, __LINE__, count, _1377819_retCount, strSource );					\
-				char * nullPtr = NULL; *nullPtr = '\0';												\
+// ReImagined: pure length checks on text that is copied with UplinkStrncpy only warn (see above).
+#define  UplinkTextFits(strSource,count)  {														\
+		if ( strlen ( strSource ) >= (size_t) (count) ) {											\
+			static bool _1377820_warned = false;													\
+			if ( !_1377820_warned ) {																\
+				_1377820_warned = true;																\
+				printf ( "ReImagined warning: text of %d chars will be cut to fit %d (%s:%d)\n",	\
+						 (int) strlen ( strSource ), (int) (count), __FILE__, __LINE__ );			\
 			}																						\
-			strncpy ( strDest, strSource, count );													\
-			strDest [ (count) - 1 ] = '\0';															\
 		}																							\
     }
-
-#endif
 
 
 #define UplinkSafeStrcat(strDest,strSource) {														\

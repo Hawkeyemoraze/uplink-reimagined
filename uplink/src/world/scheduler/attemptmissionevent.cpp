@@ -48,7 +48,7 @@ void AttemptMissionEvent::Run ()
 void AttemptMissionEvent::SetAgentName ( char *newagentname )
 {
 
-	UplinkAssert ( strlen (newagentname) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newagentname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( agentname, newagentname, sizeof ( agentname ) );
 
 }

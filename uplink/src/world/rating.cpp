@@ -61,7 +61,7 @@ char *Rating::GetNeuromancerRatingString ( int nrating )
 void Rating::SetOwner ( char *newowner )
 {
 
-	UplinkAssert (strlen(newowner) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newowner, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( owner, newowner, sizeof ( owner ) );
 
 }

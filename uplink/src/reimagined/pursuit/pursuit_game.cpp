@@ -18,6 +18,8 @@
 #include "world/computer/securitysystem.h"
 #include "app/opengl_interface.h"
 #include "eclipse.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/core/saveext.h"
@@ -76,6 +78,7 @@ float RiPursuitHopFactor ( const char *tracerIP, const char *routerIP )
     return (float) s_lastFactor;
 }
 
+void RiPursuitExpireLockout () { if ( s_lockoutAt ) s_lockoutAt = RiBounceSecondNow () - 1; }
 bool RiPursuitIsCompromised ( const char *ip ) { return ip && s_compromised.count ( ip ) > 0; }
 void RiPursuitCompromise ( const char *ip ) { if ( ip ) s_compromised.insert ( ip ); }
 int  RiPursuitLastResponse () { return s_lastResponse; }
@@ -214,6 +217,8 @@ void RiPursuitUpdate ()
         s_lockoutAt = 0;
         player->GetConnection ()->Disconnect ();
         player->GetConnection ()->Reset ();
+        game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();     // the screen must follow the dropped line, as in the bounce drop
+        game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 1 );
     }
 }
 
