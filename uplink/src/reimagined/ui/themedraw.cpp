@@ -150,7 +150,7 @@ void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clic
     RiDrawVGradient ( x + 1, y + 1, w - 2, 1, kWhite, 0.22f, kWhite, 0.22f );
 
     RiRGB edge = RiThemeColour ( "GlassBorder", RiMix ( b, kWhite, 0.45f ) );
-    RiDrawOutline ( x, y, w, h, edge, highlighted || clicked ? 0.95f : 0.65f );
+    RiDrawOutline ( x, y, w, h, edge, highlighted || clicked ? 0.95f : ( opacity > 0.65f ? opacity : 0.65f ) );   // GW-11: solid buttons get the same full border as the icon art
 }
 
 void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
