@@ -1,6 +1,10 @@
 # ReImagined: F0-4 smoke tests for Windows (CI and local use).
 #
-#   pwsh tools/ci/smoke-windows.ps1 [-BinDir build\windows-x64\bin\RelWithDebInfo] [-OutDir build\smoke] [-Modes menu,saveload]
+#   pwsh tools/ci/smoke-windows.ps1 [-BinDir build\windows-x64\bin\RelWithDebInfo] [-OutDir build\smoke] [-Modes menu,saveload] [-Renderer d3d11|gl]
+#
+# -Renderer picks the renderer (UPLINK_RENDERER): d3d11 is the game's default on Windows (native Direct3D 11;
+# GitHub's runners use WARP, Microsoft's software D3D11), gl the OpenGL fallback. With d3d11 a mode also fails
+# if the game fell back to OpenGL.
 #
 # Runs the real uplink.exe windowed with --smoketest=<mode>. Needs a desktop
 # session with OpenGL (GitHub's windows runners have one, but only Microsoft's
@@ -9,13 +13,15 @@ param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\smoke",
     [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "story", "opening", "economy", "ransom", "coverup", "rivalsui", "savefixtures"),   # features covers the A5 notepad, ui the window/pointer handlers
-    [int]      $TimeoutSec = 180
+    [int]      $TimeoutSec = 180,
+    [string]   $Renderer = ""
 )
 $ErrorActionPreference = "Stop"
 # No modal error boxes (a failed assert must exit non-zero, not wait for a click) and a fixed world, so a mode never
 # fails because the random world lacked something. RI_SMOKE_RANDOM=1 or an explicit UPLINK_SEED overrides.
 $env:UPLINK_NO_DIALOGS = "1"
 if (-not $env:UPLINK_SEED -and $env:RI_SMOKE_RANDOM -ne "1") { $env:UPLINK_SEED = "1" }
+if ($Renderer) { $env:UPLINK_RENDERER = $Renderer }
 $BinDir = (Resolve-Path $BinDir).Path
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
@@ -27,7 +33,7 @@ if (-not $env:RI_SAVE_FIXTURES) { $env:RI_SAVE_FIXTURES = (Resolve-Path (Join-Pa
 $userDirs = @((Join-Path $BinDir "users"), (Join-Path $env:APPDATA "UplinkReImagined"))
 
 function Add-Summary([string]$line) { if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $line } }
-Add-Summary "### Smoke tests (Windows)"
+Add-Summary "### Smoke tests (Windows$(if ($Renderer) { ", $Renderer" }))"
 
 $failed = $false
 foreach ($mode in $Modes) {
@@ -52,7 +58,11 @@ foreach ($mode in $Modes) {
     $log = $userDirs | ForEach-Object { Join-Path $_ "debug.log" } | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($log) {
         Copy-Item $log (Join-Path $out "debug.log")
-        Select-String -Path $log -Pattern '\[smoketest\]' | ForEach-Object { $_.Line }
+        Select-String -Path $log -Pattern '\[smoketest\]|Graphics:' | ForEach-Object { $_.Line }
+        if ($Renderer -eq "d3d11" -and $rc -eq 0 -and -not (Select-String -Path $log -Pattern 'Direct3D 11 renderer on' -Quiet)) {
+            Write-Host "::error title=Smoke test $mode::the game did not start the Direct3D 11 renderer"
+            $rc = 3
+        }
         if ($rc -ne 0) { Write-Host "--- last lines of debug.log ---"; Get-Content $log -Tail 60 }
     } else { Write-Host "(no debug.log found in $($userDirs -join ', '))" }
     Write-Host "::endgroup::"

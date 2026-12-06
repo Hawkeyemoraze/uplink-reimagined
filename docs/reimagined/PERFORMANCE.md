@@ -27,6 +27,11 @@ every build that does not change game behaviour. Check an optimisation with
 Frame times under Xvfb come from Mesa's software renderer (llvmpipe), so they compare builds but
 are not what a GPU gives.
 
+Each frame line names the renderer and splits out `present` (GciSwapBuffers: submitting batches,
+scaling, the swap). `UPLINK_RENDERER=gl|batch|d3d11|present` picks the renderer (RENDERER.md); on Windows
+`tools/ci/frametime-windows.ps1` runs all of them. Batching renderer, Linux llvmpipe, December 2026:
+gateway 13.8 to 11.1 ms, world map 21.5 to 13.1 ms per `display()`.
+
 ## Findings (December 2026, Linux, RelWithDebInfo)
 
 World at the start: 426 computers, 438 locations, 137 companies, 137 people. Save 1.5 MB at the

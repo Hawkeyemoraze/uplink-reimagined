@@ -22,6 +22,8 @@
   OID / `SCREEN_*` ranges (`docs/reimagined/SAVES.md`). A new or version-bumped block needs golden
   fixtures: run `tools/dev/gen-save-fixtures.sh` and commit them (CI `savefixtures` fails without).
 - Profile files the game rewrites at runtime go through `reimagined/platform/atomicfile.h` (tmp, flush, rename).
+- Drawing: only GL calls the `ri_*` shim covers (`lib/gucci/ri_gl.h`; Windows draws them with Direct3D 11,
+  `docs/reimagined/RENDERER.md`). `tools/dev/check-gl-shim.sh` lists any that are not.
 - Player-visible strings: `UT(key, english)` / `UtFormat` (`docs/reimagined/LOCALIZATION.md`).
 - Generator changes only show up in **new** profiles.
 

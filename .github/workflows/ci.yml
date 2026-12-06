@@ -92,6 +92,10 @@ jobs:
           cmake --build --preset linux
           ccache --show-stats
 
+      # Render overhaul: a GL call outside the ri_* shim draws nothing under Direct3D 11 (no GL context).
+      - name: Lint GL calls (all through the ri_* shim)
+        run: tools/dev/check-gl-shim.sh
+
       - name: Unit tests (tests/reimagined)
         run: |
           cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
@@ -127,12 +131,19 @@ jobs:
         continue-on-error: true
         run: tools/ci/screenshot-diff.sh build/smoke build/screenshot-diff
 
+      # Render overhaul: on Windows the game draws through a recorder that emulates GL and feeds Direct3D 11. The same
+      # recorder over OpenGL must give the plain OpenGL picture (tools/ci/renderer-compare.sh, docs/reimagined/RENDERER.md).
+      - name: Batching renderer vs OpenGL (screens)
+        run: tools/ci/renderer-compare.sh build/linux/bin build/smoke build/smoke-batch menu zephyr hardware ui
+
       - name: Upload screenshot diffs
         if: always()
         uses: actions/upload-artifact@v5
         with:
           name: screenshot-diff
-          path: build/screenshot-diff/*.png
+          path: |
+            build/screenshot-diff/*.png
+            build/smoke-batch/diff/*.png
           retention-days: 7
           if-no-files-found: ignore
 
@@ -247,7 +258,21 @@ jobs:
       - name: Smoke tests (Windows)
         timeout-minutes: 30   # a hung game fails the step instead of holding the runner for an hour
         shell: pwsh
-        run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke
+        run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke -Renderer d3d11
+
+      # The default above is the native Direct3D 11 renderer (WARP on the runner); OpenGL stays the fallback and the
+      # in-game switch, so a few modes run on it too.
+      - name: Smoke tests (Windows, OpenGL fallback)
+        timeout-minutes: 15
+        shell: pwsh
+        run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-gl -Renderer gl -Modes menu,saveload,features,ui
+
+      # Frame time per renderer (perf mode, one simulated day). Advisory: the runner renders in software.
+      - name: Frame time (OpenGL vs Direct3D 11)
+        continue-on-error: true
+        timeout-minutes: 12
+        shell: pwsh
+        run: tools/ci/frametime-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\frametime
 
       # PowerShell tools get their first real run here, not on the owner's laptop. The parse check blocks; the
       # short playtest-all run (quick suite, newagent + bot scenarios + 1 minute session) blocks too (green on its first
@@ -316,5 +341,7 @@ jobs:
           path: |
             build/smoke/**/*.bmp
             build/smoke/**/*.log
+            build/smoke-gl/**/*.log
+            build/frametime/**/*.log
           retention-days: 7
           if-no-files-found: ignore

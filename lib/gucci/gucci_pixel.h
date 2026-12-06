@@ -26,6 +26,7 @@
 #define GUCCI_PIXEL_DEFINED_WINGDIAPI
 #endif
 #include <GL/gl.h>
+#include <GL/glu.h>     // ReImagined (render overhaul): declared before ri_gl.h renames gluBuild2DMipmaps
 #ifdef GUCCI_PIXEL_DEFINED_APIENTRY
 #undef APIENTRY
 #undef GUCCI_PIXEL_DEFINED_APIENTRY
