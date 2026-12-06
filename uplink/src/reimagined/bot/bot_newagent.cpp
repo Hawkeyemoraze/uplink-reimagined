@@ -3,6 +3,9 @@
 // new world, register the agent, optional starting background (C6) and gateway city (list: "newagent cities").
 #include "stdafx.h"
 #include <string.h>
+#ifndef _WIN32
+#include <strings.h>
+#endif
 #include <stdlib.h>
 #include <string>
 #include <vector>
@@ -20,6 +23,12 @@
 #include "world/vlocation.h"
 #include "reimagined/bot/bot.h"
 #include "reimagined/opening/opening.h"
+
+#ifdef _WIN32
+#define RI_STRICMP _stricmp
+#else
+#define RI_STRICMP strcasecmp
+#endif
 
 namespace {
 
@@ -76,7 +85,7 @@ static std::string BotNewAgent ( const std::string &args )
         bool found = false;
         for ( int k = 0; k < n && !found; ++k ) {
             const PhysicalGatewayLocation &p = def ? PHYSICALGATEWAYLOCATIONS_DEFCON [k] : PHYSICALGATEWAYLOCATIONS [k];
-            if ( strcasecmp ( p.city, city.c_str () ) == 0 ) { pl->GetLocalHost ()->SetPLocation ( p.x, p.y ); found = true; }
+            if ( RI_STRICMP ( p.city, city.c_str () ) == 0 ) { pl->GetLocalHost ()->SetPLocation ( p.x, p.y ); found = true; }
         }
         if ( !found ) return "error: unknown city " + city + " (agent created; see newagent cities)";
     }
