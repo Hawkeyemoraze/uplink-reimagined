@@ -49,6 +49,16 @@ static int NewsCount ()
     return cu ? cu->news.Size () : 0;
 }
 
+// News expires by age, so a plain count can fall while new stories arrive: count the ones dated after 'start'.
+static int NewsSince ( Date &start )
+{
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+    int n = 0;
+    for ( int i = 0; cu && i < cu->news.Size (); ++i )
+        if ( cu->news.ValidIndex ( i ) && cu->news.GetData ( i ) && start.Before ( &cu->news.GetData ( i )->date ) ) ++n;
+    return n;
+}
+
 static RiMktCompany *Solvent ()
 {
     RiMarket &m = RiMarketGet ();
@@ -139,13 +149,14 @@ static int Stage ( int stage, std::string &, std::string &error )
         RiMktCompany *c = Solvent ();
         snprintf ( name, sizeof ( name ), "%s", c->name.c_str () );
         int news0 = NewsCount ();
+        Date crunchStart; crunchStart.SetDate ( &game->GetWorld ()->date );
         c->runway = 1.2;
         RunHours ( 26 );
         FAILIF ( e.Stress ( *c ) == RI_ECO_FLUSH && c->runway < 4, "stress not recognised" );
         FAILIF ( e.AccountAt ( 0 ).name.empty (), "empty account name" );
         const RiEcoAccount *a = e.Account ( name );
         FAILIF ( !a, "account missing" );
-        FAILIF ( NewsCount () <= news0, "no news after a cash crunch" );
+        FAILIF ( NewsSince ( crunchStart ) <= 0, "no news after a cash crunch" );
         // The bot commands see all of it.
         std::string s = RiWorldEconBot ( "econ", "summary" );
         FAILIF ( s.find ( "treasury_total=" ) == std::string::npos || s.find ( "flow.ransom=" ) == std::string::npos, "econ summary: %s", s.c_str () );
