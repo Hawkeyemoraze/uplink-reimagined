@@ -212,7 +212,7 @@ static std::string NewsList ( int n )
     if ( !cu ) return "error: no Uplink company";
     std::string out;
     int total = cu->news.Size (), shown = 0;
-    for ( int i = total - 1; i >= 0 && shown < n; --i, ++shown ) {
+    for ( int i = 0; i < total && shown < n; ++i, ++shown ) {                    // CreateNews puts the newest first
         News *ne = cu->news.GetData ( i );
         if ( ne ) out += F ( "%d|%s|%s|type=%d|%s\n", i, ne->date.GetShortString (), ne->headline, ne->NEWSTYPE, ne->data1 );
     }

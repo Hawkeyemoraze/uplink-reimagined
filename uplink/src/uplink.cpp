@@ -1219,6 +1219,9 @@ void Init_Fonts	()
 	GciEnableTrueTypeSupport ();
 	// ReImagined (GW-1): antialiased glyphs unless the player asked for the original ones
 	GciSetSmoothText ( !app->GetOptions ()->IsOptionEqualTo ( "graphics_smoothtext", 0 ) );
+	// ReImagined (readable text): text size and shadow
+	GciSetTextScale ( app->GetOptions ()->GetOptionValue ( "graphics_textsize" ) );
+	GciSetTextShadow ( !app->GetOptions ()->IsOptionEqualTo ( "graphics_textshadow", 0 ) );
 
 	bool success = false;
 	// ReImagined: a locale may bring its own font (e.g. one with Cyrillic glyphs); see Init_Localization.

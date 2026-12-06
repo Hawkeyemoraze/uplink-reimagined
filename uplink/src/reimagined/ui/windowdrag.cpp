@@ -465,11 +465,30 @@ void WindowLayoutApply ( int pid )
 	UplinkTask *task = (UplinkTask *) SvbGetTask ( pid );
 	if ( !task ) return;
 
+	std::vector<std::string> names;
 	EclStartRecording ();
 	task->MoveTo ( 0, 0, 0 );
 	EclStopRecording ();
 	for ( int i = 0; i < EclGetNumRecorded (); ++i )
-		EclMoveButtonBy ( EclGetRecorded (i), it->second.first, it->second.second );
+		if ( EclGetButton ( EclGetRecorded (i) ) ) names.push_back ( EclGetRecorded (i) );
+
+	// Older tools without a MoveTo of their own: their buttons are "<prefix> <pid>" / "<prefix>_xxx <pid>"
+	if ( names.empty () ) {
+		for ( int p = 0; nameprefixes [p]; ++p ) {
+			size_t prefixlen = strlen ( nameprefixes [p] );
+			for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+				Button *b = EclGetButtonAtIndex (i);
+				if ( !b || !b->name || strncmp ( b->name, nameprefixes [p], prefixlen ) != 0 ) continue;
+				if ( b->name [prefixlen] != ' ' && b->name [prefixlen] != '_' ) continue;
+				if ( PidFromName ( b->name ) != pid ) continue;
+				names.push_back ( b->name );
+			}
+			if ( !names.empty () ) break;
+		}
+	}
+
+	for ( size_t i = 0; i < names.size (); ++i )
+		EclMoveButtonBy ( (char *) names [i].c_str (), it->second.first, it->second.second );
 
 }
 

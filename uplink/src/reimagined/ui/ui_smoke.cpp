@@ -183,6 +183,26 @@ bool TestTool ( const char *tool, std::string &error )
         if ( text.find ( want + " " ) == std::string::npos ) return Fail ( error, "the %s drag was not remembered in windowlayout.txt", tool );
     }
 
+    // The remembered offset is applied when the tool is put to work again (both kinds of tool window)
+    {
+        std::string want = g_tool;
+        for ( size_t k = 0; k < want.size (); ++k ) if ( want [k] == ' ' ) want [k] = '_';
+        int odx = 0, ody = 0;
+        FILE *f = fopen ( ( std::string ( app->userpath ) + "windowlayout.txt" ).c_str (), "rb" );
+        if ( f ) {
+            char line [256], name [128];
+            int a, c;
+            while ( fgets ( line, sizeof ( line ), f ) )
+                if ( sscanf ( line, "%127s %d %d", name, &a, &c ) == 3 && want == name ) { odx = a; ody = c; }
+            fclose ( f );
+        }
+        std::vector<Pos> start = Members ( pid );
+        WindowLayoutApply ( pid );
+        std::string why;
+        if ( !Moved ( start, odx, ody, why ) ) return Fail ( error, "the remembered offset was not applied to the whole window: %s", why.c_str () );
+        for ( size_t k = 0; k < start.size (); ++k ) EclMoveButtonBy ( (char *) start [k].name.c_str (), -odx, -ody );
+    }
+
 
     // a plain click on a part must not move anything
     {

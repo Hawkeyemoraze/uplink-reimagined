@@ -231,6 +231,9 @@ void Options::CreateDefaultOptions ()
 	if ( !GetOption ( "graphics_integerscale" ) )		SetOptionValue ( "graphics_integerscale", 0, "Only enlarge the interface by whole multiples, which keeps every pixel sharp", true, true );
 	// ReImagined (GW-1): antialiased text
 	if ( !GetOption ( "graphics_smoothtext" ) )		SetOptionValue ( "graphics_smoothtext", 1, "Draw text with smooth (antialiased) edges. 0 uses the original sharp pixel font.", true, true );
+	// ReImagined (readable text)
+	if ( !GetOption ( "graphics_textsize" ) )			SetOptionValue ( "graphics_textsize", 100, "Size of text in percent, 85 to 150. Above about 120 some text may not fit its box.", true, true );
+	if ( !GetOption ( "graphics_textshadow" ) )		SetOptionValue ( "graphics_textshadow", 1, "Draw a soft shadow under text so it stays readable on see-through panels. 0 turns it off.", true, true );
 	// ReImagined (GW-5): draw the enlarged interface at full resolution
 	if ( !GetOption ( "graphics_sharpscale" ) )		SetOptionValue ( "graphics_sharpscale", 1, "Draw an enlarged interface at full resolution so text and lines stay sharp. 0 enlarges the original-size picture.", true, true );
 	if ( !GetOption ( "graphics_blur" ) )			SetOptionValue ( "graphics_blur", 1, "Blur what is behind see-through panels in themes that ask for it (frosted glass). 0 draws them more solid instead.", true, true );   // ReImagined (GW-8)
