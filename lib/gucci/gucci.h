@@ -76,6 +76,7 @@ bool GciGetSmoothText ();
 #define GCI_FULLSCREEN 0x4
 #define GCI_DEBUGSTART 0x8
 #define GCI_BORDERLESS 0x10   // ReImagined: with GCI_FULLSCREEN, a borderless desktop-sized window instead of a mode switch
+#define GCI_D3D11      0x20   // ReImagined: show frames through the Direct3D 11 presenter (Windows; falls back to GL)
 
 // ReImagined: size of the desktop on the primary display. Needs GciInitGraphicsLibrary first.
 bool GciGetDesktopSize ( int *width, int *height );

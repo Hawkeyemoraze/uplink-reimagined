@@ -30,7 +30,7 @@ using namespace std;
 #define GciAbs(num) (((num)>0)?(num):-(num))
 
 
-// ReImagined (render overhaul): Direct3D 11 presenter mode (Windows, UPLINK_D3D11=1). The game
+// ReImagined (render overhaul): Direct3D 11 presenter mode (Windows, GCI_D3D11; UPLINK_D3D11=0/1 overrides). The game
 // still renders with GL, on a hidden GL window, into the scene target; each finished frame is
 // read back and shown through a flip-model swap chain on the visible (non-GL) window.
 static bool d3dPresent = false;
@@ -769,7 +769,10 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
 #ifdef _WIN32
   // ReImagined: opt-in Direct3D 11 presenter. The visible window is not a GL window.
   const char *d3dEnv = getenv ( "UPLINK_D3D11" );
-  if ( d3dEnv && d3dEnv [0] == '1' && scalingEnabled ) {
+  bool wantD3D = ( graphics_flags & GCI_D3D11 ) != 0;
+  if ( d3dEnv && d3dEnv [0] == '0' ) wantD3D = false;
+  if ( d3dEnv && d3dEnv [0] == '1' ) wantD3D = true;
+  if ( wantD3D && scalingEnabled ) {
     d3dPresent = true;
     winFlags &= ~SDL_WINDOW_OPENGL;
   }
