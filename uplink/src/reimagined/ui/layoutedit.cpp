@@ -159,6 +159,7 @@ void EditLayoutClick ( Button * )
 // Keeps the bar there while the mode is on (a loaded game clears every button), and on top
 void EditTick ()
 {
+    WindowLayoutToolsTick ();                                   // resized tool windows follow their tools
     if ( !WindowLayoutEditMode () || !game || !game->IsRunning () ) return;
     if ( !EclGetButton ( (char *) kBar ) ) CreateBar ();
 }

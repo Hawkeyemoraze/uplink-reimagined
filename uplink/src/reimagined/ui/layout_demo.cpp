@@ -22,6 +22,8 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/genericscreen.h"
+#include "interface/taskmanager/taskmanager.h"
+#include "vanbakel.h"
 
 #include "reimagined/ui/windowdrag.h"
 #include "reimagined/smoketest/demo.h"
@@ -115,5 +117,43 @@ bool ShowRemote ( int, const char *page, std::string &error )
 
 const RiDemoScript kRemote = { "layout-remote", "remote screens resized by their corner grip", NULL, ShowRemote, kRemoteSteps, 6 };
 RI_REGISTER_DEMO ( kRemote );
+
+// Tool windows: start two tools and make one of them wider and taller by its corner grip
+const RiDemoStep kToolSteps [] = {
+    { SCREEN_NONE, "tools", 2, "tools" },
+    { SCREEN_NONE, "reset", 0, "reset" },
+};
+
+bool ShowTools ( int, const char *page, std::string &error )
+{
+    if ( !page || strcmp ( page, "reset" ) == 0 ) {
+        while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
+        WindowLayoutReset ();
+        return true;
+    }
+    TaskManager *tm = game->GetInterface ()->GetTaskManager ();
+    const char *tools [2] = { "File_Copier", "File_Deleter" };
+    for ( int i = 0; i < 2; ++i ) {
+        int before = SvbNumTasks ();
+        tm->RunSoftware ( (char *) tools [i], 1.0f );
+        tm->SetTargetProgram ( -1 );
+        if ( SvbNumTasks () != before + 1 ) { error = std::string ( tools [i] ) + " did not start"; return false; }
+    }
+    WindowLayoutToolsTick ();
+    int pid = SvbGetTaskWrapperAtIndex ( 0 )->pid;
+    char grip [64];
+    snprintf ( grip, sizeof ( grip ), "riwin_tgrip %d", pid );
+    Button *g = EclGetButton ( grip );
+    if ( !g ) { error = "the tool window has no resize grip"; return false; }
+    int x = g->x + g->width / 2, y = g->y + g->height / 2;
+    WindowDragMouseDown ( g->name, x, y );
+    WindowDragMouseMove ( x + 40, y + 6 );
+    WindowDragMouseMove ( x + 120, y + 14 );
+    WindowDragMouseUp ();
+    return true;
+}
+
+const RiDemoScript kTools = { "layout-tools", "a tool window made wider by its corner grip, next to one at its own size", NULL, ShowTools, kToolSteps, 2 };
+RI_REGISTER_DEMO ( kTools );
 
 } // namespace

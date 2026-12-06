@@ -75,6 +75,11 @@ bool WindowLayoutNudgeKey ( int key, bool big );	// arrow keys; true if the key 
 bool WindowLayoutSavePreset ( int slot );			// slot 1..9
 bool WindowLayoutLoadPreset ( int slot );
 bool WindowLayoutHasPreset ( int slot );
+//
+// Tool windows resize by a grip in their bottom-right corner (or their right and bottom edges); the
+// tool keeps drawing in its own sizes and is scaled into the window's size every frame. The size is
+// remembered per kind of tool like its position. Called once a frame from the feature tick.
+void WindowLayoutToolsTick ();
 bool WindowLayoutSnapLock ();
 void WindowLayoutSetSnapLock ( bool on );
 

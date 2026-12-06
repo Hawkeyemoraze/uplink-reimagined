@@ -106,6 +106,23 @@ bool Moved ( const std::vector<Pos> &before, int dx, int dy, std::string &why )
     return true;
 }
 
+// The box around a tool window's buttons (not its grip)
+bool Box ( int pid, int &l, int &t, int &r, int &b )
+{
+    std::vector<Pos> m = Members ( pid );
+    bool any = false;
+    for ( size_t i = 0; i < m.size (); ++i ) {
+        Button *bt = EclGetButton ( (char *) m [i].name.c_str () );
+        if ( !bt || strncmp ( bt->name, "riwin_", 6 ) == 0 ) continue;
+        if ( !any || bt->x < l ) l = bt->x;
+        if ( !any || bt->y < t ) t = bt->y;
+        if ( !any || bt->x + bt->width > r ) r = bt->x + bt->width;
+        if ( !any || bt->y + bt->height > b ) b = bt->y + bt->height;
+        any = true;
+    }
+    return any;
+}
+
 void Drag ( int x0, int y0, int x1, int y1 )
 {
     RiSmokePassiveMouse ( x0, y0 );
@@ -214,6 +231,38 @@ bool TestTool ( const char *tool, std::string &error )
         for ( size_t k = 0; k < start.size (); ++k ) EclMoveButtonBy ( (char *) start [k].name.c_str (), -odx, -ody );
     }
 
+
+    // resize by the grip in the corner: the buttons are scaled into the new size, stay there while
+    // the tool keeps working, and a drag back gives the tool its own size again
+    {
+        char gripname [64];
+        snprintf ( gripname, sizeof ( gripname ), "riwin_tgrip %d", pid );
+        WindowLayoutToolsTick ();
+        Button *grip = EclGetButton ( gripname );
+        if ( !grip ) return Fail ( error, "the %s window has no resize grip", tool );
+        int l0, t0, r0, b0;
+        if ( !Box ( pid, l0, t0, r0, b0 ) ) return Fail ( error, "the %s window has no buttons", tool );
+        int gx = grip->x + grip->width / 2, gy = grip->y + grip->height / 2;
+        Drag ( gx, gy, gx + 60, gy + 12 );
+        int l1, t1, r1, b1;
+        Box ( pid, l1, t1, r1, b1 );
+        char got [128];
+        snprintf ( got, sizeof ( got ), "%d,%d-%d,%d -> %d,%d-%d,%d", l0, t0, r0, b0, l1, t1, r1, b1 );
+        if ( l1 != l0 || t1 != t0 || abs ( ( r1 - l1 ) - ( r0 - l0 ) - 60 ) > 1 || abs ( ( b1 - t1 ) - ( b0 - t0 ) - 12 ) > 1 )
+            return Fail ( error, "resizing the tool window by its grip gave %s", got );
+        for ( int k = 0; k < 3; ++k ) { SvbCycle ( 5 ); WindowLayoutToolsTick (); }
+        int l2, t2, r2, b2;
+        Box ( pid, l2, t2, r2, b2 );
+        if ( r2 > r1 + 1 || b2 > b1 + 1 || l2 < l1 - 1 || t2 < t1 - 1 ) return Fail ( error, "the resized tool window grew out of its size while working (%s)", got );
+        grip = EclGetButton ( gripname );
+        if ( !grip ) return Fail ( error, "the resize grip went away" );
+        gx = grip->x + grip->width / 2; gy = grip->y + grip->height / 2;
+        Drag ( gx, gy, gx - 60, gy - 12 );
+        int l3, t3, r3, b3;
+        Box ( pid, l3, t3, r3, b3 );
+        if ( abs ( ( r3 - l3 ) - ( r0 - l0 ) ) > 1 || abs ( ( b3 - t3 ) - ( b0 - t0 ) ) > 1 ) return Fail ( error, "a drag back did not give the tool window its size again (%s)", got );
+        WindowLayoutReset ();
+    }
 
     // a plain click on a part must not move anything
     {

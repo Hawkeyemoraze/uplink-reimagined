@@ -211,18 +211,27 @@ static bool FindToolWindow ( char *buttonname )
 		if ( EclGetButton ( EclGetRecorded (i) ) )
 			AddMember ( EclGetRecorded (i) );
 
-	if ( nummembers > 0 )
+	char grip [64];
+	snprintf ( grip, sizeof ( grip ), "riwin_tgrip %d", pid );		// its resize grip (see ToolSync)
+
+	if ( nummembers > 0 ) {
+		if ( EclGetButton ( grip ) ) AddMember ( grip );
 		return IsMember ( buttonname );
+	}
 
 	//
 	// A tool without MoveTo: match by name
 	//
 
+	bool isgrip = strcmp ( buttonname, grip ) == 0;		// the grip names no prefix: take whichever has buttons of this pid
+
 	for ( int p = 0; nameprefixes [p]; ++p ) {
 
 		size_t prefixlen = strlen ( nameprefixes [p] );
-		if ( strncmp ( buttonname, nameprefixes [p], prefixlen ) != 0 ) continue;
-		if ( buttonname [prefixlen] != ' ' && buttonname [prefixlen] != '_' ) continue;
+		if ( !isgrip ) {
+			if ( strncmp ( buttonname, nameprefixes [p], prefixlen ) != 0 ) continue;
+			if ( buttonname [prefixlen] != ' ' && buttonname [prefixlen] != '_' ) continue;
+		}
 
 		// Back to front, so raising them in this order keeps their own stacking
 		for ( int i = EclGetNumButtons () - 1; i >= 0; --i ) {
@@ -237,6 +246,8 @@ static bool FindToolWindow ( char *buttonname )
 
 		}
 
+		if ( isgrip && nummembers == 0 ) continue;
+		if ( nummembers > 0 && EclGetButton ( grip ) ) AddMember ( grip );
 		return IsMember ( buttonname );
 
 	}
@@ -495,6 +506,7 @@ static void LayoutPanelInto ( const Rect &r, const std::vector<Geom> *later, con
 }
 
 // The diagonal ridges of a corner grip
+static void DrawRidges ( Button *button, bool left, bool lit );
 static void GripDraw ( Button *button, bool highlighted, bool clicked )
 {
 	PanelState *ps = &panelstate [PANEL_LOCAL];
@@ -502,7 +514,12 @@ static void GripDraw ( Button *button, bool highlighted, bool clicked )
 		if ( strcmp ( button->name, panelstate [i].grips [0] ) == 0 || strcmp ( button->name, panelstate [i].grips [1] ) == 0 ) ps = &panelstate [i];
 	if ( !PanelLive ( ps ) ) return;
 	bool left = strcmp ( button->name, ps->grips [0] ) == 0;
-	float a = highlighted || clicked ? 1.0f : 0.55f;
+	DrawRidges ( button, left, highlighted || clicked );
+}
+
+static void DrawRidges ( Button *button, bool left, bool lit )
+{
+	float a = lit ? 1.0f : 0.55f;
 	glColor4f ( 0.55f * a + 0.2f, 0.75f * a + 0.2f, 1.0f * a, 1.0f );
 	glBegin ( GL_LINES );
 	for ( int k = 3; k < button->width; k += 4 ) {
@@ -614,6 +631,143 @@ static bool CanDragFrom ( char *buttonname )
 }
 
 //
+// Tool windows can be resized too, by a grip in their bottom-right corner or their right and
+// bottom edges. A tool draws itself in its own fixed sizes (a progress bar is set to 120 * done
+// every tick), so the tool keeps working in those "built" sizes and every frame its buttons are
+// scaled into the size the player gave the window: ToolSync, called from the per-frame tick and
+// whenever the size changes. A change the tool makes itself (a new progress width, a MoveTo) is
+// taken into the built boxes first, so it shows up scaled.
+//
+
+struct ToolSize {
+	int dw, dh;									// how much bigger the player made the window
+	std::map<std::string, Geom> orig;			// the buttons' boxes in the tool's own sizes
+	std::map<std::string, Geom> last;			// the boxes ToolSync gave them
+};
+static std::map<int, ToolSize> toolsizes;		// by pid
+static int resizetool = -1;						// pid of the tool window being resized
+static int toolstartdw = 0, toolstartdh = 0;
+
+static std::string ToolGripName ( int pid )
+{
+	char name [64];
+	snprintf ( name, sizeof ( name ), "riwin_tgrip %d", pid );
+	return name;
+}
+
+static void ToolButtons ( int pid, std::vector<std::string> &names )
+{
+	names.clear ();
+	UplinkTask *task = (UplinkTask *) SvbGetTask ( pid );
+	if ( !task ) return;
+	EclStartRecording ();
+	task->MoveTo ( 0, 0, 0 );
+	EclStopRecording ();
+	for ( int i = 0; i < EclGetNumRecorded (); ++i )
+		if ( EclGetButton ( EclGetRecorded (i) ) ) names.push_back ( EclGetRecorded (i) );
+	if ( !names.empty () ) return;
+	for ( int p = 0; nameprefixes [p]; ++p ) {
+		size_t prefixlen = strlen ( nameprefixes [p] );
+		for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+			Button *b = EclGetButtonAtIndex (i);
+			if ( !b || !b->name || strncmp ( b->name, nameprefixes [p], prefixlen ) != 0 ) continue;
+			if ( b->name [prefixlen] != ' ' && b->name [prefixlen] != '_' ) continue;
+			if ( PidFromName ( b->name ) != pid ) continue;
+			names.push_back ( b->name );
+		}
+		if ( !names.empty () ) return;
+	}
+}
+
+// The window was moved as a whole (a drag, a nudge, a remembered offset): move its built boxes along
+static void ToolShift ( int pid, int dx, int dy )
+{
+	std::map<int, ToolSize>::iterator t = toolsizes.find ( pid );
+	if ( t == toolsizes.end () ) return;
+	for ( std::map<std::string, Geom>::iterator g = t->second.orig.begin (); g != t->second.orig.end (); ++g ) { g->second.x += dx; g->second.y += dy; }
+	for ( std::map<std::string, Geom>::iterator g = t->second.last.begin (); g != t->second.last.end (); ++g ) { g->second.x += dx; g->second.y += dy; }
+}
+
+static void ToolGripDraw ( Button *button, bool highlighted, bool clicked )
+{
+	DrawRidges ( button, false, highlighted || clicked );
+}
+
+// Scales the tool's buttons into its size and keeps its grip in the corner. Returns the window's box.
+static bool ToolSync ( int pid, Rect *box = NULL )
+{
+	std::vector<std::string> names;
+	ToolButtons ( pid, names );
+	if ( names.empty () ) return false;
+	ToolSize &ts = toolsizes [pid];
+	Rect from = { 0, 0, 0, 0 };
+	bool any = false;
+	for ( size_t i = 0; i < names.size (); ++i ) {
+		Button *b = EclGetButton ( (char *) names [i].c_str () );
+		if ( !b ) continue;
+		Geom cur = { names [i], b->x, b->y, b->width, b->height, 'p', 'p' };
+		std::map<std::string, Geom>::iterator o = ts.orig.find ( names [i] ), l = ts.last.find ( names [i] );
+		if ( o == ts.orig.end () || l == ts.last.end () ) ts.orig [names [i]] = cur;	// new: it is in the tool's sizes
+		else {																	// the tool changed it since: take that in
+			if ( cur.x != l->second.x || cur.y != l->second.y ) { o->second.x = cur.x; o->second.y = cur.y; }
+			if ( cur.w != l->second.w ) o->second.w = cur.w;
+			if ( cur.h != l->second.h ) o->second.h = cur.h;
+		}
+		const Geom &g = ts.orig [names [i]];
+		if ( !any || g.x < from.l ) from.l = g.x;
+		if ( !any || g.y < from.t ) from.t = g.y;
+		if ( !any || g.x + g.w > from.r ) from.r = g.x + g.w;
+		if ( !any || g.y + g.h > from.b ) from.b = g.y + g.h;
+		any = true;
+	}
+	if ( !any ) return false;
+	Rect to = { from.l, from.t, from.r + ts.dw, from.b + ts.dh };
+	for ( size_t i = 0; i < names.size (); ++i ) {
+		std::map<std::string, Geom>::iterator o = ts.orig.find ( names [i] );
+		if ( o == ts.orig.end () || !EclGetButton ( (char *) names [i].c_str () ) ) continue;
+		const Geom &g = o->second;
+		int l = g.x, r = g.x + g.w, t = g.y, b = g.y + g.h;
+		if ( ts.dw != 0 || ts.dh != 0 ) {
+			MapAnchored ( 'p', g.x, g.w, from.l, from.r, to.l, to.r, l, r );
+			MapAnchored ( 'p', g.y, g.h, from.t, from.b, to.t, to.b, t, b );
+		}
+		SetButtonRect ( names [i].c_str (), l, t, r - l, b - t );
+		Button *nb = EclGetButton ( (char *) names [i].c_str () );
+		Geom now = { names [i], nb->x, nb->y, nb->width, nb->height, 'p', 'p' };
+		ts.last [names [i]] = now;
+	}
+
+	std::string grip = ToolGripName ( pid );
+	if ( !EclGetButton ( (char *) grip.c_str () ) ) {
+		EclRegisterButton ( 0, 0, 10, 10, (char *) "", UT ( "reimagined.ui.layout.toolgrip", "Drag to resize this window" ), (char *) grip.c_str () );
+		EclRegisterButtonCallbacks ( (char *) grip.c_str (), ToolGripDraw, NULL, NULL, button_highlight );
+	}
+	SetButtonRect ( grip.c_str (), to.r + 1, to.b - 9, 9, 9 );		// just outside the corner: tools have buttons right up to it
+	if ( box ) *box = to;
+	return true;
+}
+
+void WindowLayoutToolsTick ()
+{
+	if ( !game || !game->IsRunning () ) return;
+	for ( int t = 0; t < SvbNumTasks (); ++t ) {
+		TaskWrapper *tw = SvbGetTaskWrapperAtIndex ( t );
+		if ( tw && tw->task ) ToolSync ( tw->pid );
+	}
+	// windows that closed: drop their sizes and grips
+	for ( std::map<int, ToolSize>::iterator t = toolsizes.begin (); t != toolsizes.end (); ) {
+		std::vector<std::string> names;
+		if ( SvbGetTask ( t->first ) ) ToolButtons ( t->first, names );
+		if ( names.empty () ) {
+			std::string grip = ToolGripName ( t->first );
+			if ( EclGetButton ( (char *) grip.c_str () ) ) EclRemoveButton ( (char *) grip.c_str () );
+			toolsizes.erase ( t++ );
+		}
+		else ++t;
+	}
+}
+
+//
 // Layout edit mode: the last window pressed is selected; arrow keys nudge it (see windowdrag.h)
 //
 
@@ -684,8 +838,10 @@ bool WindowLayoutNudge ( int dx, int dy )
 		MovePanelBy ( dx, dy );
 		P = keep;
 	}
-	else
+	else {
 		for ( size_t i = 0; i < selnames.size (); ++i ) EclMoveButtonBy ( (char *) selnames [i].c_str (), dx, dy );
+		if ( !selnames.empty () ) ToolShift ( PidFromName ( selnames [0].c_str () ), dx, dy );
+	}
 	LayoutLoad ();
 	std::map<std::string, LayoutEntry>::iterator found = layout.find ( selkey );
 	if ( found == layout.end () ) { LayoutEntry z = { 0, 0, 0, 0 }; found = layout.insert ( std::make_pair ( selkey, z ) ).first; }
@@ -787,6 +943,19 @@ void WindowDragMouseDown ( char *buttonname, int x, int y )
 		pressX = lastX = x;
 		pressY = lastY = y;
 		resizeedges = 0;
+		resizetool = -1;
+		if ( !dragispanel && nummembers > 0 ) {
+			int pid = PidFromName ( members [0] );
+			Rect box;
+			if ( pid != -1 && ToolSync ( pid, &box ) ) {
+				if ( ToolGripName ( pid ) == buttonname ) resizeedges = EDGE_R | EDGE_B;
+				else {
+					if ( x >= box.r - WINDOWDRAG_EDGE ) resizeedges |= EDGE_R;
+					if ( y >= box.b - WINDOWDRAG_EDGE ) resizeedges |= EDGE_B;
+				}
+				if ( resizeedges ) resizetool = pid;
+			}
+		}
 		if ( dragispanel ) {
 			if ( strcmp ( buttonname, P->grips [0] ) == 0 ) resizeedges = EDGE_L | EDGE_B;
 			else if ( strcmp ( buttonname, P->grips [1] ) == 0 ) resizeedges = EDGE_R | EDGE_B;
@@ -812,6 +981,12 @@ void WindowDragMouseMove ( int x, int y )
 			return;
 
 		dragging = true;
+		if ( resizetool != -1 ) {
+			toolstartdw = toolsizes [resizetool].dw;
+			toolstartdh = toolsizes [resizetool].dh;
+			game->GetInterface ()->GetTaskManager ()->SetTargetProgram ( -1 );
+			return;
+		}
 		if ( resizeedges ) {
 			dragstart.clear ();
 			for ( int i = 0; i < nummembers; ++i ) {
@@ -876,6 +1051,31 @@ void WindowDragMouseMove ( int x, int y )
 
 	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
 	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+
+	if ( resizetool != -1 ) {
+
+		// A tool window: its right and bottom edges follow the pointer, from 60% of its own size
+		// up to the screen's edge
+		ToolSize &ts = toolsizes [resizetool];
+		Rect box;
+		int olddw = ts.dw, olddh = ts.dh;
+		if ( !ToolSync ( resizetool, &box ) ) return;
+		int bw = ( box.r - box.l ) - olddw, bh = ( box.b - box.t ) - olddh;		// its own size
+		int dw = ( resizeedges & EDGE_R ) ? toolstartdw + ( x - pressX ) : toolstartdw;
+		int dh = ( resizeedges & EDGE_B ) ? toolstartdh + ( y - pressY ) : toolstartdh;
+		if ( dw < -bw * 40 / 100 ) dw = -bw * 40 / 100;
+		if ( dh < -bh * 40 / 100 ) dh = -bh * 40 / 100;
+		if ( screenw > 0 && box.l + bw + dw > screenw ) dw = screenw - box.l - bw;
+		if ( screenh > 0 && box.t + bh + dh > screenh ) dh = screenh - box.t - bh;
+		if ( dw > WINDOWLAYOUT_LIMIT ) dw = WINDOWLAYOUT_LIMIT;
+		if ( dh > WINDOWLAYOUT_LIMIT ) dh = WINDOWLAYOUT_LIMIT;
+		if ( dw == olddw && dh == olddh ) return;
+		ts.dw = dw; ts.dh = dh;
+		ToolSync ( resizetool );
+		appliedX = 1;										// something changed: the release must not click
+		return;
+
+	}
 
 	if ( resizeedges ) {
 
@@ -963,6 +1163,7 @@ void WindowDragMouseMove ( int x, int y )
 
 	for ( int i = 0; i < nummembers; ++i )
 		EclMoveButtonBy ( members [i], dx, dy );		// Does nothing for a button that has gone
+	if ( !dragispanel && nummembers > 0 ) ToolShift ( PidFromName ( members [0] ), dx, dy );
 
 	if ( dragispanel ) {
 		P->rect.l += dx; P->rect.r += dx;
@@ -1017,9 +1218,15 @@ void WindowLayoutApply ( int pid )
 		if ( b && b->y + dy < top ) top = b->y + dy;
 	}
 	if ( top < reservedtop ) dy += reservedtop - top;			// keep the window below a menu bar
-	if ( dx == 0 && dy == 0 ) return;
 	for ( size_t i = 0; i < names.size (); ++i )
 		EclMoveButtonBy ( (char *) names [i].c_str (), dx, dy );
+	ToolShift ( pid, dx, dy );
+
+	// and the size the player gave this kind of tool
+	ToolSize &ts = toolsizes [pid];
+	ts.dw = it == layout.end () ? 0 : it->second.dw;
+	ts.dh = it == layout.end () ? 0 : it->second.dh;
+	if ( ts.dw != 0 || ts.dh != 0 ) ToolSync ( pid );
 
 }
 
@@ -1190,7 +1397,19 @@ bool WindowDragMouseUp ()
 
 	bool wasdragging = dragging;
 
-	if ( dragging && resizeedges && dragispanel && !dragkey.empty () ) {
+	if ( dragging && resizetool != -1 ) {
+
+		if ( !dragkey.empty () ) {
+			LayoutLoad ();
+			std::map<std::string, LayoutEntry>::iterator found = layout.find ( dragkey );
+			if ( found == layout.end () ) { LayoutEntry z = { 0, 0, 0, 0 }; found = layout.insert ( std::make_pair ( dragkey, z ) ).first; }
+			found->second.dw = toolsizes [resizetool].dw;
+			found->second.dh = toolsizes [resizetool].dh;
+			LayoutSave ();
+		}
+
+	}
+	else if ( dragging && resizeedges && dragispanel && !dragkey.empty () ) {
 
 		// The panel's whole box, relative to how the screen built it
 		LayoutLoad ();
@@ -1236,6 +1455,7 @@ bool WindowDragMouseUp ()
 	armed = false;
 	dragging = false;
 	resizeedges = 0;
+	resizetool = -1;
 	dragstart.clear ();
 
 	return wasdragging;
