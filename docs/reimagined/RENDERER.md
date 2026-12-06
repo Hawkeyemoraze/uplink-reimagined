@@ -40,6 +40,8 @@ calls straight into a D3D11 render target, and nothing is copied.
   in the slot, and FTGL's pen arithmetic, from a glyph atlas. FTGL still measures (`GciTextWidth`).
   FTGL's `FaceSize(size, 96)` really sizes at 72 dpi (it passes the previous resolution, 0, to
   FreeType); the atlas does the same, or text comes out a third larger.
+* `glTexImage2D` hashes the source and skips the conversion, upload, mipmaps and batch flush when the
+  same picture goes into the same texture again (the gateway map uploads its art every frame).
 * `glPushAttrib`/`glPopAttrib` restore only the groups in the mask; `glClear` honours the scissor.
 * Frosted glass (`GciBlurRegion`) runs the same downsample/upsample taps on backend render targets.
 * `glReadPixels` (screenshots, smoke tests) reads the scene back from the backend.
@@ -54,7 +56,9 @@ calls straight into a D3D11 render target, and nothing is copied.
 * Windows CI: the smoke modes run on Direct3D 11 (WARP on the runner) and fail if the game fell back to
   OpenGL; menu, saveload, features and ui also run on OpenGL. `tools/ci/frametime-windows.ps1` prints
   frame times per renderer to the job summary (advisory: software rendering on the runner).
-* Frame time on a real PC: `pwsh tools/ci/frametime-windows.ps1 -BinDir <game folder>`.
+* Frame time on a real PC: `pwsh tools/ci/frametime-windows.ps1 -BinDir <game folder>`. With the
+  batching renderer the perf mode's frame line also gives draw calls and vertices per frame
+  (gateway about 60 calls and 8,500 vertices, world map about 90 and 15,500).
 
 ## Adding drawing code
 
