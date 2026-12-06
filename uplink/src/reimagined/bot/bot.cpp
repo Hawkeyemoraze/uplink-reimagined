@@ -21,10 +21,10 @@
 #include "reimagined/bot/bot.h"
 
 // Input handlers defined in app/opengl.cpp
-void keyboard ( unsigned char key, int x, int y );
-void specialkeyboard ( int key, int x, int y );
-void mouse ( int button, int state, int x, int y );
-void passivemouse ( int x, int y );
+void RiSmokeKey ( unsigned char key );
+void RiSmokeSpecialKey ( int key );
+void RiSmokeMouse ( int button, int state, int x, int y );
+void RiSmokePassiveMouse ( int x, int y );
 
 namespace {
 
@@ -62,9 +62,9 @@ std::string CmdList ( const std::string &filter )
 
 void ClickAt ( int x, int y )
 {
-	passivemouse ( x, y );
-	mouse ( GCI_LEFT_BUTTON, GCI_DOWN, x, y );
-	mouse ( GCI_LEFT_BUTTON, GCI_UP, x, y );
+	RiSmokePassiveMouse ( x, y );
+	RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_DOWN, x, y );
+	RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, x, y );
 }
 
 std::string CmdClick ( const std::string &name )
@@ -89,23 +89,23 @@ std::string CmdClickAt ( const std::string &args )
 // Types into the text field under the pointer (click it first).
 std::string CmdType ( const std::string &text )
 {
-	for ( size_t i = 0; i < text.size (); ++i ) keyboard ( (unsigned char) text [i], 0, 0 );
+	for ( size_t i = 0; i < text.size (); ++i ) RiSmokeKey ( (unsigned char) text [i] );
 	return "ok\n";
 }
 
 std::string CmdKey ( const std::string &key )
 {
-	if      ( key == "enter" )     keyboard ( 13, 0, 0 );
-	else if ( key == "esc" )       keyboard ( 27, 0, 0 );
-	else if ( key == "tab" )       keyboard ( 9, 0, 0 );
-	else if ( key == "backspace" ) keyboard ( 8, 0, 0 );
+	if      ( key == "enter" )     RiSmokeKey ( 13 );
+	else if ( key == "esc" )       RiSmokeKey ( 27 );
+	else if ( key == "tab" )       RiSmokeKey ( 9 );
+	else if ( key == "backspace" ) RiSmokeKey ( 8 );
 	else return "error: key is enter, esc, tab or backspace\n";
 	return "ok\n";
 }
 
 std::string CmdShot ( const std::string & )
 {
-	specialkeyboard ( GCI_KEY_F12, 0, 0 );
+	RiSmokeSpecialKey ( GCI_KEY_F12 );
 	return "ok: saved to the screenshots folder in the user folder\n";
 }
 
