@@ -77,7 +77,8 @@
 #define RI_SLOT_CHEATS     36      // Cheat / debug / test menu (off by default)
 #define RI_SLOT_BUYBACK    37      // Selling destroyed-contract data back to its owner (docs/reimagined/BUYBACK.md)
 #define RI_SLOT_WORLDECON  38      // Living economy: one tick for treasuries, contract budgets and money flows (docs/reimagined/WORLDECON.md)
-//                          39..63  free, append here
+#define RI_SLOT_ZEPHYR     39      // ZephyrOS desktop shell: dock, menu bar, window chrome (docs/reimagined/ZEPHYR.md)
+//                          40..63  free, append here
 
 #define RI_SLOT_COUNT       64
 

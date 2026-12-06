@@ -10,7 +10,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $bot = Join-Path $PSScriptRoot "..\bot.ps1"
-function Bot([string]$cmd) { (& $bot -Dir $Dir $cmd) -join "`n" }
+function Bot([string]$cmd) { (& $bot -Dir $Dir -Raw $cmd) -join "`n" }
 function Check([bool]$ok, [string]$what) {
     if ($ok) { Write-Host "ok    $what" } else { Write-Host "FAIL  $what"; $script:failed = $true }
 }
@@ -27,11 +27,15 @@ Check ($q -match "trading=1") "$Company is trading"
 $bal0 = Field (Bot "state") "balance"
 $fees0 = Field $s "flow.fee"
 
-$b = Bot "stock buy $Company 20"
-Check ($b -match "result=OK|result=Ok|owned=20") "bought 20 shares ($b)"
+# a fresh agent has 3000 credits: buy as many shares as that comfortably covers, up to 20
+$price = Field $q "price"
+$qty = [int][Math]::Min(20, [Math]::Floor($bal0 * 0.8 / [Math]::Max(1, $price)))
+if ($qty -lt 1) { $qty = 1 }
+$b = Bot "stock buy $Company $qty"
+Check ($b -match "result=OK|result=Ok|owned=$qty") "bought $qty shares ($b)"
 $p = Bot "stock portfolio"
-Check ($p -match "shares=20") "portfolio shows the shares"
-$a = Bot "stock sell $Company 20"
+Check ($p -match "shares=$qty") "portfolio shows the shares"
+$a = Bot "stock sell $Company $qty"
 Check ($a -match "owned=0") "sold them again"
 Check ((Field (Bot "econ summary") "flow.fee") -gt $fees0) "broker fee counted as a money sink"
 

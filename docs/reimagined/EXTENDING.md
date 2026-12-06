@@ -134,6 +134,18 @@ The tick runs from `Game::Update` after the world and the interface. Use it to w
 without being a task or a visible screen (the Script Daemon polls traces and world events there).
 Return-key hooks run before the remote screen sees Return; the first that returns true wins.
 
+`RI_REGISTER_HUD_UPDATE ( fn )` runs once per frame while the in-game HUD is visible, also while
+paused, right after the toolbar buttons are laid out. Use it to create or move your own HUD Eclipse
+buttons (the ZephyrOS shell does).
+
+## 9. ZephyrOS dock apps (`reimagined/zephyr/zapps.h`)
+
+`RI_REGISTER_ZOS_APP ( app )` puts an app on the ZephyrOS dock: id, UT name (the hover label),
+fixed accent colour, icon, the screen or function it opens, and an optional dock menu. Hi-res
+art goes in `uplink/content/glasswire/zephyr/<id>.tif` (`tools/art/zephyr_icons.py`). A new
+HUD button registered with `RI_REGISTER_HUD_BUTTON` appears in the ZephyrOS Utilities menu by
+itself. See `ZEPHYR.md`.
+
 ## What is not covered yet
 
 - Window/screen *sizes* are not registered; screens position themselves.

@@ -178,10 +178,31 @@ std::string CmdWhere ( const std::string & )
 	                comp->companyname, ThePlayer ()->GetConnection ()->TraceInProgress () ? 1 : 0 );
 }
 
+// ReImagined: on the file server screen the buttons ("fileserverscreen_file <row>") count free-space rows too, so
+// the data index is not the button number. 'row' is the number to click; free-space rows are listed as "free".
+// Same walk as FileServerScreenInterface::GetInfoRowDisplayDataBank.
 std::string CmdFiles ( const std::string & )
 {
 	Computer *comp = RemoteComputer ();
-	return comp ? ListData ( &comp->databank ) : NOT_RUNNING;
+	if ( !comp ) return NOT_RUNNING;
+	DataBank *db = &comp->databank;
+	std::string out = Format ( "size=%d\n", db->GetSize () );
+	int memorySize = db->GetSize (), row = 0, lastEnd = -1;
+	Data *lastData = NULL;
+	for ( int m = 0; m < memorySize && db->GetDataSize () > 0; ++m ) {
+		int di = db->GetDataIndex ( m );
+		Data *d = db->GetDataFile ( di );
+		if ( !d || d == lastData ) continue;
+		int gapFrom = lastEnd == -1 ? 0 : lastEnd;
+		if ( m > gapFrom ) out += Format ( "row=%d|free|size=%d|memory=%d\n", row++, m - gapFrom, gapFrom );
+		out += Format ( "row=%d|%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", row++, di, d->title,
+		                d->TYPE == DATATYPE_PROGRAM ? "program" : "data", d->version, d->size, d->encrypted, m );
+		lastEnd = m + d->size;
+		lastData = d;
+	}
+	if ( lastEnd != -1 && memorySize > lastEnd ) out += Format ( "row=%d|free|size=%d|memory=%d\n", row++, memorySize - lastEnd, lastEnd );
+	if ( row == 0 && memorySize > 0 ) out += Format ( "row=0|free|size=%d|memory=0\n", memorySize );
+	return out;
 }
 
 std::string CmdSoftware ( const std::string & )

@@ -1183,6 +1183,14 @@ void Init_Graphics ()
 			o->SetThemeName ( "glasswire" );
 		o->SetOptionValue ( "theme_glasswire_default", 1, "Glasswire default applied", false, false );
 	}
+	// ReImagined (ZephyrOS 1b): GlassWire is the only look (owner decision); the Theme screen is gone,
+	// so every launch uses it when it is installed.
+	{
+		char gwtheme [256];
+		UplinkSnprintf ( gwtheme, sizeof ( gwtheme ), "%sglasswire/theme.txt", app->path );
+		if ( DoesFileExist ( gwtheme ) && strcmp ( o->GetThemeName (), "glasswire" ) != 0 )
+			o->SetThemeName ( "glasswire" );
+	}
 	o->SetThemeName ( o->GetThemeName() );
 }
 

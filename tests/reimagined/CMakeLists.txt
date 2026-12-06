@@ -442,6 +442,21 @@ else()
 endif()
 add_test(NAME ri_gw3_tests COMMAND ri_gw3_tests)
 
+# ZephyrOS shell: dock, menu bar and window chrome layout, app registry (ZEPHYR.md)
+add_executable(ri_zephyr_tests
+    test_zephyr.cpp
+    ${RI_SRC}/reimagined/zephyr/zlayout.cpp
+    ${RI_SRC}/reimagined/zephyr/zapps.cpp
+    ${RI_SRC}/reimagined/core/registrar.cpp
+)
+target_include_directories(ri_zephyr_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_zephyr_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_zephyr_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_zephyr_tests COMMAND ri_zephyr_tests)
+
 # Bounce routing: knowledge, quality, planner, outages (design/BOUNCE_ROUTING.md)
 add_executable(ri_bounce_tests
     test_bounce.cpp

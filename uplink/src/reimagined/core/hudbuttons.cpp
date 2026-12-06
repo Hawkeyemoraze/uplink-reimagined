@@ -21,6 +21,7 @@
 #include "interface/localinterface/localinterface.h"
 
 #include "reimagined/core/hudbuttons.h"
+#include "reimagined/core/hooks.h"          // RiRunHudUpdates (ZephyrOS shell)
 
 #include "mmgr.h"
 
@@ -368,5 +369,8 @@ void RiHudUpdateButtons ( int firstX, int y )
     OpsSync ( members );
 
     g_buttonsRight = firstX + RI_HUD_BUTTON_SPACING * slot;
+
+    // features that draw their own HUD elements (the ZephyrOS shell) update after the toolbar
+    RiRunHudUpdates ();
 
 }

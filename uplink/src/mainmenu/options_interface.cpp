@@ -147,15 +147,18 @@ void OptionsInterface::Create ()
 		RiMenuMovement ( "mainmenu",		screenw - 40, screenh - 50, 975 );
         RiMenuMovement ( "themeoptions",   screenw - 80, screenh - 50, 1200 );
 #ifdef MULTIMONITOR_SUPPORT
-		RiMenuMovement ( "networkoptions", screenw - 120, screenh - 50, 1425 );
-		RiMenuMovement ( "soundoptions",   screenw - 160, screenh - 50, 1650 );
-		RiMenuMovement ( "graphicsoptions",screenw - 200, screenh - 50, 1875 );
-		RiMenuMovement ( "gameoptions",    screenw - 240, screenh - 50, 2100 );
+		RiMenuMovement ( "networkoptions", screenw - 80, screenh - 50, 1425 );		// ReImagined (ZephyrOS 1b): theme slot freed
+		RiMenuMovement ( "soundoptions",   screenw - 120, screenh - 50, 1650 );
+		RiMenuMovement ( "graphicsoptions",screenw - 160, screenh - 50, 1875 );
+		RiMenuMovement ( "gameoptions",    screenw - 200, screenh - 50, 2100 );
 #else
-		RiMenuMovement ( "soundoptions",   screenw - 120, screenh - 50, 1425 );
-		RiMenuMovement ( "graphicsoptions",screenw - 160, screenh - 50, 1650 );
-		RiMenuMovement ( "gameoptions",    screenw - 200, screenh - 50, 1875 );
+		RiMenuMovement ( "soundoptions",   screenw - 80, screenh - 50, 1425 );		// ReImagined (ZephyrOS 1b): theme slot freed
+		RiMenuMovement ( "graphicsoptions",screenw - 120, screenh - 50, 1650 );
+		RiMenuMovement ( "gameoptions",    screenw - 160, screenh - 50, 1875 );
 #endif
+
+		// ReImagined (ZephyrOS 1b): GlassWire is the only look (owner decision), so there is no Theme button
+		EclRemoveButton ( "themeoptions" );
 
 	}
 
@@ -174,7 +177,7 @@ void OptionsInterface::Remove ()
 #ifdef MULTIMONITOR_SUPPORT
 		EclRemoveButton ( "networkoptions" );
 #endif
-        EclRemoveButton ( "themeoptions" );
+        if ( EclGetButton ( "themeoptions" ) ) EclRemoveButton ( "themeoptions" );		// ReImagined (ZephyrOS 1b): removed in Create
 		EclRemoveButton ( "mainmenu" );
 		if ( EclGetButton ( "language" ) ) EclRemoveButton ( "language" );     // ReImagined: D1-core
 
