@@ -168,6 +168,39 @@
                         "Copies programs and data from one databank to another",
                         "Standard software tool given free to all Agents"
                     ]
+                },
+                {
+                    "version": 2,
+                    "cost": 400,
+                    "size": 1,
+                    "description": [
+                        "FILE COPIER V2.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Faster copy engine: 1.5x the speed of V1.0"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 1200,
+                    "size": 2,
+                    "description": [
+                        "FILE COPIER V3.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Parallel copy engine: 2x the speed of V1.0"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 3000,
+                    "size": 2,
+                    "description": [
+                        "FILE COPIER V4.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Burst copy engine: 3x the speed of V1.0"
+                    ]
                 }
             ]
         },
@@ -186,6 +219,39 @@
                         "",
                         "Deletes programs and data from a databank",
                         "Standard software tool given free to all Agents"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 400,
+                    "size": 1,
+                    "description": [
+                        "FILE DELETER V2.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Faster delete engine: 1.5x the speed of V1.0"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 1200,
+                    "size": 2,
+                    "description": [
+                        "FILE DELETER V3.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Parallel delete engine: 2x the speed of V1.0"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 3000,
+                    "size": 2,
+                    "description": [
+                        "FILE DELETER V4.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Burst delete engine: 3x the speed of V1.0"
                     ]
                 }
             ]

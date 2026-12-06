@@ -44,6 +44,7 @@
 #include "world/scheduler/notificationevent.h"
 
 #include "reimagined/missions/missionregistry.h"		// ReImagined (D2-c): mission kinds from data
+#include "reimagined/taskmanager/softwarerules.h"		// ReImagined: RiMissionFileSize
 #include "reimagined/missions/missiontwists.h"		// ReImagined (B6): timed / multi-stage contracts
 #include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated mission text through UT()
 
@@ -267,7 +268,8 @@ Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Compute
 	int minrating		= difficulty;
 
 	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 2 );
-	int datasize		= (int) ( NumberGenerator::RandomNormalNumber ( (float) difficulty, difficulty / 3.0f ) + 1 );
+	int narrative		= NumberGenerator::RandomNumber ( 3 ) + 1;		// ReImagined: picked up front so the file size can follow the story
+	int datasize		= RiMissionFileSize ( difficulty, narrative == 3, NumberGenerator::RandomNumber ( 2 ) );		// ReImagined: small early files, big only when the story says so
 
 	if ( minrating > 10 ) minrating = 10;
 	if ( acceptrating > 10 ) acceptrating = 10;
@@ -309,7 +311,7 @@ Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Compute
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	switch ( narrative ) {		// ReImagined: was rolled here; now rolled above (size follows story)
 
 		case 1 :		UplinkStrncpy ( description,  UT ( "missions.gen.steal_important_data_from_a_rival", "Steal important data from a rival company's file server" ), sizeof ( description ) );		break;		// ReImagined (D1-bulk)
 		case 2 :		UplinkStrncpy ( description,  UT ( "missions.gen.access_a_remote_system_and_copy", "Access a remote system and copy important data files" ), sizeof ( description ) );			break;		// ReImagined (D1-bulk)
@@ -694,7 +696,8 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 
 	int minrating		= difficulty;
 	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 2 );
-	int datasize		= (int) NumberGenerator::RandomNormalNumber ( (float) difficulty, difficulty / 3.0f ) + 1;
+	int narrative		= NumberGenerator::RandomNumber ( 3 ) + 1;		// ReImagined: picked up front so the file size can follow the story
+	int datasize		= RiMissionFileSize ( difficulty, narrative == 1, NumberGenerator::RandomNumber ( 2 ) );		// ReImagined: small early files, big only when the story says so
 
 	if ( minrating > 10 ) minrating = 10;
 	if ( acceptrating > 10 ) acceptrating = 10;
@@ -732,7 +735,7 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 	std::ostrstream fulldetails;
 
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	switch ( narrative ) {		// ReImagined: was rolled here; now rolled above (size follows story)
 
 		case 1 :		UplinkStrncpy ( description, UT ( "missions.gen.find_and_destroy_crucial_data_on", "Find and destroy crucial data on a mainframe" ), sizeof ( description ) );				break;		// ReImagined (D1-bulk)
 		case 2 :		UplinkStrncpy ( description, UT ( "missions.gen.break_into_a_rival_computer_system", "Break into a rival computer system and sabotage files" ), sizeof ( description ) );		break;		// ReImagined (D1-bulk)

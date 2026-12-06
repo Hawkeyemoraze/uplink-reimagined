@@ -112,6 +112,11 @@ static void TestTiers ()
 
 static void TestSoftwareRules ()
 {
+    // ReImagined: File_Copier / File_Deleter speed by version, mission file sizes
+    NEAR ( RiFileToolSpeed ( 1.0f ), 1.0 ); NEAR ( RiFileToolSpeed ( 2.0f ), 1.5 ); NEAR ( RiFileToolSpeed ( 4.0f ), 3.0 ); NEAR ( RiFileToolSpeed ( 0.0f ), 1.0 );
+    CHECK ( RiFileToolTicks ( 45, 1.0f ) == 45 && RiFileToolTicks ( 90, 2.0f ) == 60 && RiFileToolTicks ( 1, 4.0f ) == 1 );
+    CHECK ( RiMissionFileSize ( 2, false, 1 ) == 1 && RiMissionFileSize ( 2, true, 1 ) == 1 && RiMissionFileSize ( 5, false, 0 ) == 2 && RiMissionFileSize ( 5, true, 0 ) == 6 );
+    CHECK ( RiMissionFileSize ( 10, false, 1 ) <= 4 );
     // Dictionary Hacker speed by version
     NEAR ( RiDictionaryHackerSpeed ( 1.0f ), 1.0 );
     NEAR ( RiDictionaryHackerSpeed ( 2.0f ), 1.5 );

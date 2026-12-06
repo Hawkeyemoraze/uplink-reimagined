@@ -49,7 +49,7 @@ const char *PhaseName [] = { "idle", "login", "menu", "files", "filework", "admi
 struct Attempt {
     std::string ip, file, employer, outcome;
     int type, pay, hops;
-    long startSec, crackSec, fileSec, logSec, endSec;
+    long startSec, crackSec, fileSec, logSec, endSec; int fileSize;
     int traceLeftAtEnd;
     bool dirty;
 };
@@ -178,7 +178,7 @@ std::string Start ()
     Mission *m = p->missions.GetData ( idx );
     S.cur = Attempt (); S.cur.dirty = false;
     S.cur.ip = m->completionA; S.cur.file = m->completionB; S.cur.employer = m->employer; S.cur.type = m->TYPE; S.cur.pay = m->payment;
-    S.cur.hops = S.hops; S.cur.startSec = S.cur.crackSec = S.cur.fileSec = S.cur.logSec = S.cur.endSec = GameSec (); S.cur.traceLeftAtEnd = -1;
+    S.cur.hops = S.hops; S.cur.startSec = S.cur.crackSec = S.cur.fileSec = S.cur.logSec = S.cur.endSec = GameSec (); S.cur.traceLeftAtEnd = -1; S.cur.fileSize = -1;
     char cmd [128]; snprintf ( cmd, sizeof ( cmd ), "route %s %d", S.cur.ip.c_str (), S.hops );
     std::string r = X ( cmd );
     S.baseline.clear ();
@@ -279,6 +279,7 @@ std::string Step ()
                 if ( c != std::string::npos && files.substr ( b + 1, c - b - 1 ) == S.cur.file ) { row = r; break; }
                 pos += 4;
             }
+            if ( S.cur.fileSize < 0 && row >= 0 ) { size_t sp = files.find ( "size=", files.find ( S.cur.file ) ); if ( sp != std::string::npos ) S.cur.fileSize = atoi ( files.c_str () + sp + 5 ); }      // ReImagined: logged so file size vs trace time is visible
             if ( S.phase == FILEWORK ) {
                 bool gone = row < 0, onGate = p->gateway.databank.GetData ( (char *) S.cur.file.c_str () ) != NULL;
                 std::string tool = FindPrefix ( S.cur.type == MISSION_STEALFILE ? "filecopier_title " : "filedeleter_title " );
@@ -287,7 +288,7 @@ std::string Step ()
                     char nm [64]; snprintf ( nm, sizeof ( nm ), "fileserverscreen_file %d", row - offset );
                     X ( std::string ( "click " ) + nm ); S.toolStage = 2; return std::string ( head ) + "aimed the file tool\n";
                 }
-                if ( !tool.empty () ) return std::string ( head ) + "tool working\n";
+                if ( !tool.empty () ) { char sz [32]; snprintf ( sz, sizeof ( sz ), "tool working (file %d GQ)\n", S.cur.fileSize ); return std::string ( head ) + sz; }
                 if ( S.toolStage == 2 && ++S.stuck < 4 ) return std::string ( head ) + "waiting for the tool window\n";
                 S.phase = FILES;      // tool closed without finishing: try again
             }
