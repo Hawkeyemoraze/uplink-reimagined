@@ -1,0 +1,12 @@
+{
+    "format": 1,
+    "topics": [
+        { "id": "sys.coverup", "category": "system", "title": "Case files and fall guys", "lines": [
+            "Once the police have a file on you (heat tier 2 and up), a copy named casefile_<your handle> sits in the case archive of whoever runs the hunt: Metropolitan Police Records at tiers 2 and 3, the National Crime Directorate at tier 4, and at tier 5 those two plus the International Warrant Registry. An informant mails you where, and the links are added.",
+            "Delete every copy and the time the tier is locked in is cut in half. Your heat is not wiped. It works once per tier: when the tier steps down, a new file is opened that you can scrub again.",
+            "If you are traced on one of those systems, the case goes up a tier. They are Government systems, so logs you leave behind count as a government hack as well.",
+            "To pin your crimes on another agent, add a conviction to their record at the Global Criminal Database. The informant then sends you their gateway address. Before the review 24 hours later, use a Log Modifier on the systems you hit and rewrite your own log entries so they come from that address.",
+            "At the review, heat moves off you: some for the record alone, more for every system whose logs agree (up to five), and the companies that own those systems cool towards you too. Your heat tier drops with it.",
+            "For three weeks afterwards the agent may work out who framed them. If they do, half of the heat comes back and they come after your gateway. If you are traced at the Criminal Database or on a forged system while this is running, all of it comes back and forging evidence puts you at tier 4 or higher. Only one fall guy at a time, and the police will not accept another for a month." ] }
+    ]
+}

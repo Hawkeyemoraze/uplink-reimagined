@@ -717,6 +717,17 @@ std::string RiDefenseLearnRivalIp ( const char *agentName )
     return r->ip;
 }
 
+// ReImagined (COVERUP): the fall guy's gateway. Unlike LearnRivalIp this also works for an agent
+// who never attacked the player: they become a known rival and their gateway is created.
+std::string RiDefenseRivalGateway ( const char *agentName, const char *alias )
+{
+    if ( !agentName || !agentName [0] || !GameReady () ) return "";
+    RiRival *r = RiDefStateGet ().TouchRival ( RiHeatKey ( RI_HEAT_KIND_AGENT, agentName ).c_str (), alias && alias [0] ? alias : agentName );
+    if ( !r || r->jailed ) return "";
+    RevealRivalGateway ( *r );
+    return r->ip;
+}
+
 static void StandDown ( const RiRival &r, long long now )
 {
     RiDefState &st = RiDefStateGet ();

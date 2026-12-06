@@ -33,6 +33,8 @@ and the unit test walks 14,000 values to prove it).
 | `c1_damage` | read | flood hours, and at most that many files an intruder takes (of 3) |
 | `c5_budget`, `c5_window` | read | maze move budget and breach window, never below what the puzzle needs to be solvable |
 | `b5_consequence` | read | severity of market shocks from your hacks (capped at 1.0) |
+| `scrub_effect` | read (`COVERUP.md`) | how much of a heat tier's floor clock a scrubbed case file removes (never more than nine tenths) |
+| `frame_discovery` | read (`COVERUP.md`) | the daily chance that a framed agent finds out |
 | `rating_gain` | read | the player's Uplink rating score gains |
 | `c3_*` | read | Social Engineer suspicion decay and Route Tap discovery |
 

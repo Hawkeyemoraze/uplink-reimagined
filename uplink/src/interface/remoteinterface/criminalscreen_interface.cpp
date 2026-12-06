@@ -24,6 +24,7 @@
 #include "interface/remoteinterface/criminalscreen_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/coverup/coverup_game.h"			// ReImagined (COVERUP)
 #include "mmgr.h"
 
 CriminalScreenInterface::CriminalScreenInterface ()
@@ -117,6 +118,7 @@ void CriminalScreenInterface::AddConvictionClick ( Button *button )
 						   << '\x0';
 
 			rec->ChangeField ( "Convictions", newconvictions.str () );
+			RiCoverOnConvictionAdded ( rec->GetField ( RECORDBANK_NAME ) );		// ReImagined (COVERUP): a conviction on another agent starts a fall guy
 
 			newconvictions.rdbuf()->freeze( 0 );
 			//delete [] newconvictions.str ();

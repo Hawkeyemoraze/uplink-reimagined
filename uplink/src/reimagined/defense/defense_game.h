@@ -40,6 +40,10 @@ bool RiDefenseStartThreat ( const char *heatkey, int strike = RI_STRIKE_NONE, bo
 // adds it to the links and returns its address ("" when this agent is not a known rival).
 std::string RiDefenseLearnRivalIp ( const char *agentName );
 
+// COVERUP: the gateway of any agent the player wants to pin a crime on. Makes them a known rival,
+// creates the gateway if needed and adds the link. "" when they are in jail.
+std::string RiDefenseRivalGateway ( const char *agentName, const char *alias );
+
 bool RiDefenseUnderAttack ();                       // a strike is running right now
 bool RiDefenseInboundTrace ();                      // the HUD should show an inbound trace
 int  RiDefenseThreatLevel ();                       // RI_THREATLEVEL_*, what the monitor's Threat line says

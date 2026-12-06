@@ -1,0 +1,57 @@
+// ReImagined: cover-ups (reimagined/coverup/, docs/reimagined/COVERUP.md). Builds on the heat tiers
+// of data/defense/base.json. A mod can patch any of these by shipping its own file in data/coverup/.
+{
+    "format": 1,
+
+    // Case file. While the feds hold tier 2 or more, a copy of the player's case file ("casefile_<handle>")
+    // sits in the case archive of every holder for that tier. Deleting all copies cuts the tier's floor clock.
+    "case_file": {
+        // Share of the floor's remaining days left after a scrub (0.5 = halved). The "scrub_effect"
+        // difficulty knob scales the part removed. A scrub never leaves less than a tenth.
+        "scrub_floor_factor": 0.5,
+        // Traced (caught) on a holder while a case is open: the feds go up this many tiers.
+        "caught_tier_jump": 1,
+        // Which computers hold a copy at each feds tier.
+        "holders": {
+            "2": ["Metropolitan Police Records"],
+            "3": ["Metropolitan Police Records"],
+            "4": ["National Crime Directorate"],
+            "5": ["International Warrant Registry", "National Crime Directorate", "Metropolitan Police Records"]
+        },
+        // The agencies' servers, created (owned by "Government") the first time a case needs them.
+        // trace_speed: seconds per hop, smaller is faster. cypher: also needs an elliptic-curve cypher.
+        "servers": [
+            { "name": "Metropolitan Police Records",    "trace_speed": 25, "hack_difficulty": 90,  "proxy": 0, "firewall": 0, "monitor": 1, "cypher": false },
+            { "name": "National Crime Directorate",     "trace_speed": 12, "hack_difficulty": 180, "proxy": 2, "firewall": 2, "monitor": 3, "cypher": true },
+            { "name": "International Warrant Registry", "trace_speed": 8,  "hack_difficulty": 250, "proxy": 4, "firewall": 4, "monitor": 5, "cypher": true }
+        ]
+    },
+
+    // Fall guy. A conviction added to another agent's record at the Global Criminal Database names them.
+    // At the review, every system whose logs the player rewrote to the agent's gateway address counts.
+    "fall_guy": {
+        "review_hours": 24,
+        // Feds heat moved off the player: gcd_heat + system_heat x forged systems (at most max_systems),
+        // never more than max_heat. The tier drops with the heat.
+        "gcd_heat": 10,
+        "system_heat": 6,
+        "max_systems": 5,
+        "max_heat": 40,
+        // Heat moved off the company that owns a forged system, per system.
+        "corp_heat_per_system": 12,
+        // After the review the agent may find out: this chance every day for watch_days,
+        // times the "frame_discovery" knob, times ( 0.5 + the agent's skill / 100 ).
+        "watch_days": 21,
+        "discovery_chance_per_day": 0.03,
+        // Discovered: this share of the moved heat comes back, the agent's heat for the player is raised
+        // to retaliation_heat, a roster rival gains retaliation_grudge, and they attack at once if they can.
+        "return_fraction": 0.5,
+        "retaliation_heat": 60,
+        "retaliation_grudge": 40,
+        // Traced at the Criminal Database or on a forged system while a fall guy is set up: everything
+        // comes back and the feds jump to at least this tier (and at least one tier up).
+        "forgery_tier": 4,
+        // Days before another fall guy can be set up.
+        "cooldown_days": 30
+    }
+}

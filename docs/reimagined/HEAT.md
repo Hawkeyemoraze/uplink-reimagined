@@ -58,6 +58,12 @@ starts every floor fresh at the heat it already has. A liquidated company and a 
 agent drop to 0 (and lose their tier). `heat.cpp` has no engine dependencies and is covered by
 `ri_c1_tests`. There is no screen of its own: the Gateway Monitor shows words, not numbers.
 
+### Getting out early
+
+Two cover-ups work on the tiers (`COVERUP.md`): deleting the case file from the agency that holds it
+cuts the floor clock (`RiHeatFloorScale`), and a fall guy takes heat away through the floor so the tier
+drops with it (`RiHeatMoveOff`).
+
 ## Difficulty knobs
 
 ```cpp

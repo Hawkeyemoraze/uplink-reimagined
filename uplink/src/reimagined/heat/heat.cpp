@@ -262,6 +262,37 @@ void RiHeatForget ( const char *key )
     Tiers ().erase ( key );
 }
 
+void RiHeatFloorScale ( const char *key, double factor )
+{
+    if ( !ValidKey ( key ) ) return;
+    std::map<std::string, TierState>::iterator ts = Tiers ().find ( key );
+    if ( ts == Tiers ().end () ) return;
+    if ( factor < 0.0 ) factor = 0.0;
+    if ( factor > 1.0 ) factor = 1.0;
+    ts->second.daysLeft *= factor;
+}
+
+double RiHeatMoveOff ( const char *key, double amount )
+{
+    if ( !ValidKey ( key ) || amount <= 0.0 ) return 0.0;
+    std::map<std::string, double>::iterator it = Table ().find ( key );
+    if ( it == Table ().end () ) return 0.0;
+    double before = it->second;
+    double after = before - amount;
+    if ( after <= 0.0 ) { Table ().erase ( it ); Tiers ().erase ( key ); return before; }
+    it->second = after;
+    std::map<std::string, TierState>::iterator ts = Tiers ().find ( key );
+    if ( ts != Tiers ().end () ) {
+        int tier = RiHeatTierOf ( after );
+        if ( tier < 1 ) tier = 1;
+        if ( tier < ts->second.tier ) {
+            ts->second.tier = tier;
+            if ( ts->second.daysLeft > TierCfg ().floorDays [tier] ) ts->second.daysLeft = TierCfg ().floorDays [tier];
+        }
+    }
+    return amount;
+}
+
 void RiHeatTierClear ()
 {
     Tiers ().clear ();
