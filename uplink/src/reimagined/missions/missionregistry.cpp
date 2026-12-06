@@ -21,9 +21,11 @@
 #include "world/generator/worldgenerator.h"
 
 #include "reimagined/data/gamedata.h"
+#include "reimagined/localization/localization.h"
 #include "reimagined/missions/hubs.h"
 #include "reimagined/missions/missiondata.h"
 #include "reimagined/missions/missionhooks.h"
+#include "reimagined/missions/missionreact.h"   // ReImagined: employer state
 #include "reimagined/missions/missionregistry.h"
 #include "reimagined/missions/missiontwists.h"
 
@@ -212,6 +214,8 @@ struct Offer
     std::string              id;
     double                   base;
     unsigned                 flags;
+    const RiMissionWhen     *when;      // ReImagined: employers allowed to post it
+    const std::vector<RiMissionReact> *react;   // ReImagined: weight reactions to the employer's state
 };
 
 static bool ChainUsable ( const RiMissionChainDef &c )
@@ -232,14 +236,14 @@ static void BuildOffers ( int rating, std::vector<Offer> &offers )
         const RiMissionKind *k = RiFindMissionKind ( e.kind.c_str () );
         if ( !k ) continue;
         if ( !b6 && !k->vanilla ) continue;
-        Offer o = { &e, NULL, k, e.id, e.weight [rating], k->flags };
+        Offer o = { &e, NULL, k, e.id, e.weight [rating], k->flags, &e.when, &e.react };
         offers.push_back ( o );
     }
     if ( !b6 ) return;
     for ( size_t i = 0; i < g_tables.chains.size (); ++i ) {
         const RiMissionChainDef &c = g_tables.chains [i];
         if ( !c.enabled || c.weight [rating] <= 0.0 || !ChainUsable ( c ) ) continue;
-        Offer o = { NULL, &c, RiFindMissionKind ( c.stages [0].c_str () ), "chain:" + c.id, c.weight [rating], RI_OFFER_MULTISTAGE };
+        Offer o = { NULL, &c, RiFindMissionKind ( c.stages [0].c_str () ), "chain:" + c.id, c.weight [rating], RI_OFFER_MULTISTAGE, &c.when, &c.react };
         offers.push_back ( o );
     }
 }
@@ -276,7 +280,11 @@ static Mission *GenerateFromEntry ( const RiMissionEntryDef &e, const RiMissionK
         flags |= RI_OFFER_TIMED;
     }
     else if ( rolltwists && RiMissionTwistsEnabled () ) {
+        // Twists compose: each one rolls on its own, at most one per group (default group = its kind),
+        // and only for employers in the state its "when" asks for.
         int rating = offer.rating;
+        RiMissionWorldView view = RiMissionViewOf ( employer );
+        std::vector<std::string> groups;
         for ( size_t i = 0; i < g_tables.twists.size (); ++i ) {
             const RiMissionTwistDef &w = g_tables.twists [i];
             if ( !w.enabled || w.chance [rating] <= 0.0 ) continue;
@@ -285,11 +293,24 @@ static Mission *GenerateFromEntry ( const RiMissionEntryDef &e, const RiMissionK
                 for ( size_t a = 0; a < w.appliesTo.size () && !match; ++a ) match = ( w.appliesTo [a] == e.id );
                 if ( !match ) continue;
             }
+            std::string group = w.group.empty () ? w.kind : w.group;
+            bool taken = false;
+            for ( size_t g = 0; g < groups.size (); ++g ) if ( groups [g] == group ) taken = true;
+            if ( taken || !RiMissionWhenMatch ( w.when, view ) ) continue;
             if ( Random01 () * 100.0 >= w.chance [rating] ) continue;
-            int hours = w.hoursMin + NumberGenerator::RandomNumber ( w.hoursMax - w.hoursMin + 1 );
-            RiMissionMakeTimed ( m, e.id.c_str (), hours, w.paymentScale );
-            flags |= RI_OFFER_TIMED;
-            break;                                      // one twist per contract
+            if ( w.kind == "premium" ) {
+                RiMissionScalePayment ( m, w.paymentScale );
+                RiMissionPrefixDescription ( m, UT ( "missions.b6.premium.prefix", "BONUS: " ) );
+                RiMissionAddNote ( m, UT ( "missions.b6.premium.note", "BONUS RATE: the client is paying above the usual rate for this job." ),
+                                   UT ( "missions.b6.premium.fullnote", "BONUS RATE: the client is paying above the usual rate for this job." ) );
+                flags |= RI_OFFER_PREMIUM;
+            }
+            else {
+                int hours = w.hoursMin + NumberGenerator::RandomNumber ( w.hoursMax - w.hoursMin + 1 );
+                RiMissionMakeTimed ( m, e.id.c_str (), hours, w.paymentScale );
+                flags |= RI_OFFER_TIMED;
+            }
+            groups.push_back ( group );
         }
     }
 
@@ -316,7 +337,9 @@ Mission *RiMissionGenerateRandom ( bool &handled )
     // Candidate employers. Without weight hooks one random company, as before.
     bool hooks = false;
     for ( size_t i = 0; i < OfferHooks ().size (); ++i ) if ( OfferHooks () [i].weight ) hooks = true;
-    int ncand = hooks ? RI_MISSION_EMPLOYER_CANDIDATES : 1;
+    bool steered = hooks;                               // ReImagined: data conditions also compete employers
+    for ( size_t i = 0; i < offers.size () && !steered; ++i ) steered = !offers [i].when->IsEmpty () || !offers [i].react->empty ();
+    int ncand = steered ? RI_MISSION_EMPLOYER_CANDIDATES : 1;
 
     std::vector<Company *> cands;
     std::vector<double> candtotal;
@@ -326,9 +349,11 @@ Mission *RiMissionGenerateRandom ( bool &handled )
         if ( !employer ) continue;
         std::vector<double> w ( offers.size () );
         double total = 0.0;
+        RiMissionWorldView view = RiMissionViewOf ( employer );     // ReImagined: budgets, lifestyle and news steer the offers
         for ( size_t i = 0; i < offers.size (); ++i ) {
+            if ( !RiMissionWhenMatch ( *offers [i].when, view ) ) { w [i] = 0.0; continue; }
             RiMissionOffer ro = { offers [i].id.c_str (), offers [i].kind->key, offers [i].kind->TYPE, rating, employer, offers [i].flags };
-            w [i] = offers [i].base * ( hooks ? RiMissionOfferWeight ( ro ) : 1.0 );
+            w [i] = offers [i].base * RiMissionReactFactor ( *offers [i].react, view ) * ( hooks ? RiMissionOfferWeight ( ro ) : 1.0 );
             if ( w [i] > 0.0 ) total += w [i];
         }
         cands.push_back ( employer );

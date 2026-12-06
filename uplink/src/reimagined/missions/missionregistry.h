@@ -47,6 +47,7 @@ class RiJson;
 #define RI_OFFER_TIMED              0x01    // has a time limit
 #define RI_OFFER_MULTISTAGE         0x02    // part of a multi-stage chain
 #define RI_OFFER_INVESTIGATION      0x04    // investigation-style (trace a person across systems)
+#define RI_OFFER_PREMIUM            0x08    // bonus rate (the "premium" twist)
 
 struct RiMissionGenContext
 {

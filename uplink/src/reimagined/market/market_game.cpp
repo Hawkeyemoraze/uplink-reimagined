@@ -33,6 +33,7 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
+#include "reimagined/worldecon/worldecon_game.h"   // ReImagined: living economy
 #include "reimagined/daemon/daemon_api.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/data/rijson.h"
@@ -932,6 +933,7 @@ void RiMarketOnMissionCompleted ( Mission *mission, Person *person )
     bool byPlayer = IsPlayer ( person );
 
     market.ContractCompleted ( mission->employer, byPlayer );
+    if ( byPlayer ) RiWorldEconContractPaid ( mission->employer, mission->payment );     // ReImagined: living economy
 
     Computer *target = NULL;
 

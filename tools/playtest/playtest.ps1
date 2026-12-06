@@ -29,9 +29,9 @@ $ErrorActionPreference = "Stop"
 
 $suites = @{
     quick    = @("menu", "saveload", "tutorial", "opening")
-    standard = @("menu", "saveload", "tutorial", "opening", "missions", "features", "economy", "ransom", "hardware", "pursuit", "coverup", "demo", "ui")
+    standard = @("menu", "saveload", "tutorial", "opening", "missions", "missiontemplates", "features", "economy", "worldecon", "ransom", "hardware", "pursuit", "coverup", "demo", "ui")
     full     = @("menu", "saveload", "security", "features", "missions", "pacing", "story", "b3", "ngplus", "puzzles", "difficulty",
-                 "manual", "ui", "underground", "c7", "ransom", "tutorial", "opening", "hardware", "bounce", "pursuit", "economy", "pentest",
+                 "manual", "ui", "underground", "c7", "ransom", "tutorial", "opening", "hardware", "bounce", "pursuit", "economy", "worldecon", "missiontemplates", "pentest",
                  "savefixtures", "demo", "endgame", "endgame_nameless", "coverup")
 }
 if ($Modes.Count -eq 0) { $Modes = $suites[$Suite] }

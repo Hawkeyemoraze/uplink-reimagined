@@ -37,6 +37,7 @@
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_ids.h"
+#include "reimagined/worldecon/worldecon_game.h"   // ReImagined: living economy
 #include "reimagined/ngplus/ngplus.h"
 #include "reimagined/stats/lifestats.h"
 // C8 owns the dirty money ledger (feds heat until laundered). Until its header is on main, the
@@ -309,7 +310,7 @@ static void CloseCase ( const RiRansomCase &c, int outcome )
     if ( outcome == RI_RANSOM_PAID ) {
         char reason [96];
         UtFormat ( reason, sizeof ( reason ), UT ( "reimagined.c7.ransom_pay_reason", "Settlement from {1}" ), c.company.c_str () );
-        RiC7Pay ( c.demand, reason, "ransom" );
+        RiC7Pay ( RiWorldEconAuthorise ( c.company.c_str (), c.demand, RI_ECO_PAY_RANSOM ), reason, "ransom" );     // ReImagined: the victim can only pay what its treasury holds
         RiStatAdd ( "c7.ransom_paid" );
         RiStatAdd ( "c7.ransom_credits", c.demand );
         UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7.ransom_paid_subject", "{1} paid" ), c.company.c_str () );

@@ -33,6 +33,7 @@
 #include "reimagined/market/market_ids.h"
 #include "reimagined/market/trading.h"
 #include "reimagined/market/trading_game.h"
+#include "reimagined/worldecon/worldecon_game.h"   // ReImagined: living economy
 #include "reimagined/missions/missionhooks.h"
 #include "reimagined/world/worldstate.h"
 
@@ -301,7 +302,7 @@ int RiTradeShares ( const char *company, int qty )
     // and the persistent price pressure of the order.
     mc->price = fill;
     player->TradeShares ( (char *) company, qty );
-    if ( fee > 0 ) player->ChangeBalance ( -fee, RI_TRADE_DESK );
+    if ( fee > 0 ) { player->ChangeBalance ( -fee, RI_TRADE_DESK ); RiWorldEconPlayerSpent ( RI_ECO_SINK_TRADE_FEE, fee, NULL, RI_SECTOR_FINANCE ); }     // ReImagined: living economy
     double impact = spot > 0 ? fabs ( fill / spot - 1.0 ) : 0.0;
     if ( qty < 0 && impact >= RiTradingGet ().tuning.impactMax * 0.5 )
         RiWorldAdjustHeat ( company, (int) ceil ( RiTradingGet ().tuning.impactSuspicion ) );

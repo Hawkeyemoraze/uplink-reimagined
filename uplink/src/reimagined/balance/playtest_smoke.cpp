@@ -56,6 +56,7 @@
 #include "reimagined/market/trading.h"
 #include "reimagined/market/trading_game.h"
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/worldecon/worldecon.h"
 
 #include "mmgr.h"
 
@@ -415,6 +416,15 @@ static void Report ()
         }
         Line ( "%s", s.c_str () );
         mails += m.mails;
+    }
+    {   // ReImagined: living economy (docs/reimagined/WORLDECON.md)
+        RiMarket &mk = RiMarketGet ();
+        const RiWorldEcon &eco = RiWorldEconGet ();
+        int st [3]; eco.StressCounts ( mk, st );
+        Line ( "economy: treasury %.0f; player out %lld (bills %lld, fees %lld), in %lld (contracts %lld, ransoms %lld, buy-back %lld), refused %lld; companies flush %d, tight %d, crunch %d",
+               eco.TotalCash ( mk ), (long long) eco.Totals ().PlayerOut (), (long long) eco.Totals ().flow [RI_ECO_SINK_BILL], (long long) eco.Totals ().flow [RI_ECO_SINK_TRADE_FEE],
+               (long long) eco.Totals ().PlayerIn (), (long long) eco.Totals ().flow [RI_ECO_PAY_CONTRACT], (long long) eco.Totals ().flow [RI_ECO_PAY_RANSOM],
+               (long long) eco.Totals ().flow [RI_ECO_PAY_BUYBACK], (long long) eco.Totals ().refused, st [0], st [1], st [2] );
     }
     std::vector<std::pair<int, std::string> > top;
     for ( std::map<std::string, int>::const_iterator it = total.begin (); it != total.end (); ++it ) top.push_back ( std::make_pair ( -it->second, it->first ) );

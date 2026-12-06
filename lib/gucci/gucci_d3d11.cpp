@@ -11,7 +11,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <d3d11.h>
-#include <dxgi1_2.h>
+#include <dxgi1_3.h>
 #include <string.h>
 #include <stdio.h>
 #include <vector>
@@ -21,6 +21,8 @@
 static ID3D11Device        *dev    = NULL;
 static ID3D11DeviceContext *ctx    = NULL;
 static IDXGISwapChain1     *chain  = NULL;
+static HANDLE               frameWait = NULL;   // frame-latency waitable object: paces to the display without ever blocking for long
+#define D3D_CHAIN_FLAGS DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT
 static ID3D11Texture2D     *upload = NULL;
 static int bufW = 0, bufH = 0;
 static std::vector<unsigned char> flipped;
@@ -63,8 +65,17 @@ bool GciD3D11Init ( void *hwnd, int w, int h )
     d.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     d.Scaling = DXGI_SCALING_STRETCH;
     d.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+    d.Flags = D3D_CHAIN_FLAGS;
     ok = SUCCEEDED ( factory->CreateSwapChainForHwnd ( dev, (HWND) hwnd, &d, NULL, NULL, &chain ) );
     if ( ok ) factory->MakeWindowAssociation ( (HWND) hwnd, DXGI_MWA_NO_ALT_ENTER );   // no exclusive-fullscreen toggle
+    if ( ok ) {
+      IDXGISwapChain2 *chain2 = NULL;
+      if ( SUCCEEDED ( chain->QueryInterface ( __uuidof ( IDXGISwapChain2 ), (void **) &chain2 ) ) ) {
+        chain2->SetMaximumFrameLatency ( 1 );
+        frameWait = chain2->GetFrameLatencyWaitableObject ();
+        chain2->Release ();
+      }
+    }
   }
   SafeRelease ( factory );
   SafeRelease ( adapter );
@@ -72,13 +83,14 @@ bool GciD3D11Init ( void *hwnd, int w, int h )
   if ( !ok ) { GciD3D11Shutdown (); return false; }
   bufW = w;
   bufH = h;
+  printf ( "Graphics: Direct3D 11 device on %s\n", usingWarp ? "WARP (software)" : "the GPU" ); fflush ( stdout );
   return true;
 }
 
 static bool Resize ( int w, int h )
 {
   SafeRelease ( upload );
-  if ( FAILED ( chain->ResizeBuffers ( 0, w, h, DXGI_FORMAT_UNKNOWN, 0 ) ) ) return false;
+  if ( FAILED ( chain->ResizeBuffers ( 0, w, h, DXGI_FORMAT_UNKNOWN, D3D_CHAIN_FLAGS ) ) ) return false;
   bufW = w;
   bufH = h;
   return true;
@@ -114,7 +126,11 @@ bool GciD3D11Present ( const unsigned char *pixels, int w, int h )
   ctx->CopyResource ( back, upload );
   back->Release ();
 
-  HRESULT hr = chain->Present ( 1, 0 );
+  // Never block for long: some sessions (no active display, remote desktop, display asleep)
+  // never reach a vertical blank, and a blocking Present would freeze the whole game.
+  if ( frameWait ) WaitForSingleObjectEx ( frameWait, 50, TRUE );
+  HRESULT hr = chain->Present ( 1, DXGI_PRESENT_DO_NOT_WAIT );
+  if ( hr == DXGI_ERROR_WAS_STILL_DRAWING ) { Sleep ( 1 ); return true; }   // queue full: drop this frame
   if ( hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET ) return false;   // caller falls back
   return true;
 }
@@ -122,6 +138,7 @@ bool GciD3D11Present ( const unsigned char *pixels, int w, int h )
 void GciD3D11Shutdown ()
 {
   SafeRelease ( upload );
+  if ( frameWait ) { CloseHandle ( frameWait ); frameWait = NULL; }
   SafeRelease ( chain );
   SafeRelease ( ctx );
   SafeRelease ( dev );

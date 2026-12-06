@@ -18,6 +18,7 @@
 #include "world/generator/numbergenerator.h"
 
 #include "reimagined/market/market.h"
+#include "reimagined/worldecon/worldecon_game.h"   // ReImagined: living economy
 
 #include "reimagined/core/hooks.h"
 #include "reimagined/core/notifyregistry.h"
@@ -276,6 +277,7 @@ void RiEconBillsStep ( int64_t hour )
         g_bills.billAmount = 0;
         if ( player->GetBalance () >= amount ) {
             player->ChangeBalance ( -amount, (char *) UT ( "reimagined.econ.bill_paid", "Uplink line and uplink rental" ) );
+            RiWorldEconPlayerSpent ( RI_ECO_SINK_BILL, amount, NULL, RI_SECTOR_TECH );     // ReImagined: living economy
             g_bills.lastBill = amount;
             g_bills.paidTotal += amount;
             RiStatAdd ( "econ.bills_paid", amount );

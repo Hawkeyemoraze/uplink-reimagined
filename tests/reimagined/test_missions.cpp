@@ -88,6 +88,42 @@ int main ()
     CHECK ( RiMissionRewritePayment ( "Bezahlung: 11500 / 1500 Kredite", 1500, 900 ) == "Bezahlung: 11500 / 900 Kredite" );
     CHECK ( RiMissionRoundPayment ( 1499.0 ) == 1400 && RiMissionRoundPayment ( 20.0 ) == 100 );
 
+    // World-state conditions: "when", "react", the premium twist and twist groups.
+    {
+        RiMissionTables r;
+        Apply ( r, "{ \"missions\": [ { \"id\": \"sab\", \"kind\": \"destroyfile\", \"weight\": 10,"
+                   "   \"when\": { \"stress\": [\"flush\", \"tight\"], \"budget_min\": 100 },"
+                   "   \"react\": [ { \"when\": { \"life\": [\"ruthless\"] }, \"weight\": 2 },"
+                   "              { \"when\": { \"state\": [\"breach\"], \"sector\": \"slump\" }, \"weight\": 3 } ] },"
+                   "  { \"id\": \"bad1\", \"kind\": \"x\", \"when\": { \"stress\": [\"soggy\"] } },"
+                   "  { \"id\": \"bad2\", \"kind\": \"x\", \"react\": [ { \"weight\": 2 } ] } ],"
+                   " \"twists\": [ { \"id\": \"rich\", \"kind\": \"premium\", \"group\": \"pay\", \"chance\": 20, \"payment_scale\": 1.2,"
+                   "   \"when\": { \"life\": \"expanding\", \"runway_min\": 6 } } ] }", "react.json" );
+        CHECK ( r.entries.size () == 1 && r.warnings.size () == 2 );
+        const RiMissionEntryDef *e = r.FindEntry ( "sab" );
+        CHECK ( e && e->react.size () == 2 && !e->when.IsEmpty () );
+        CHECK ( r.twists.size () == 1 && r.twists [0].kind == "premium" && r.twists [0].group == "pay" && !r.twists [0].when.IsEmpty () );
+        if ( e ) {
+            RiMissionWorldView v;                           // flush, stable, steady, no news, 12 months
+            v.budget = 500;
+            CHECK ( RiMissionWhenMatch ( e->when, v ) );
+            CHECK ( RiMissionReactFactor ( e->react, v ) == 1.0 );
+            v.life = 3;                                     // ruthless
+            CHECK ( RiMissionReactFactor ( e->react, v ) == 2.0 );
+            v.state = RI_WSTATE_BREACH; v.mood = RI_WMOOD_SLUMP;
+            CHECK ( RiMissionReactFactor ( e->react, v ) == 6.0 );
+            v.stress = RI_WSTRESS_CRUNCH;
+            CHECK ( !RiMissionWhenMatch ( e->when, v ) );
+            v.stress = RI_WSTRESS_TIGHT; v.budget = 50;
+            CHECK ( !RiMissionWhenMatch ( e->when, v ) );
+        }
+        RiMissionWorldView v2; v2.life = 1; v2.runway = 8;
+        CHECK ( RiMissionWhenMatch ( r.twists [0].when, v2 ) );
+        v2.runway = 3;
+        CHECK ( !RiMissionWhenMatch ( r.twists [0].when, v2 ) );
+        CHECK ( RiMissionWhenMatch ( RiMissionWhen (), RiMissionWorldView () ) );
+    }
+
     if ( g_failures == 0 ) printf ( "ri_b6_tests: all passed\n" );
     return g_failures ? 1 : 0;
 }

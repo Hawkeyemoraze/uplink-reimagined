@@ -563,6 +563,20 @@ else()
 endif()
 add_test(NAME ri_buyback_tests COMMAND ri_buyback_tests)
 
+# Living economy backbone (docs/reimagined/WORLDECON.md)
+add_executable(ri_worldecon_tests
+    test_worldecon.cpp
+    ${RI_SRC}/reimagined/worldecon/worldecon.cpp
+    ${RI_SRC}/reimagined/market/market.cpp
+)
+target_include_directories(ri_worldecon_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_worldecon_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_worldecon_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_worldecon_tests COMMAND ri_worldecon_tests)
+
 # Trace pursuit rules (docs/reimagined/PURSUIT.md)
 add_executable(ri_pursuit_tests
     test_pursuit.cpp

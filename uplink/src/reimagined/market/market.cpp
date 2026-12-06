@@ -103,7 +103,7 @@ double RiMktCompany::ChangePctOverDays ( int days ) const
 // === Construction, random numbers ===========================================
 
 RiMarket::RiMarket ()
-    : shockObserver ( NULL )
+    : shockObserver ( NULL ), hiringHook ( NULL )
 {
     Reset ();
 }
@@ -978,6 +978,7 @@ double RiMarket::HiringWeight ( const RiMktCompany *c ) const
     double s = c->standing;
     double standingFactor = s <= -60 ? 0.05 : ( s < 0 ? 1.0 + s / 63.0 : 1.0 + s / 160.0 );
     w *= Clamp ( standingFactor, 0.05, 1.6 );
+    if ( hiringHook ) w *= hiringHook ( *c );        // ReImagined: living economy budgets
     return w;
 }
 

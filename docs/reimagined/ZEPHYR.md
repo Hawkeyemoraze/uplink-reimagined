@@ -11,7 +11,7 @@ a menu bar, and rebuilt apps in their own windows. Approved spec (owner decision
   Gateway and Market.
 
 Style is inspired by the owner's reference screenshots only: no names, text, art or branding
-from them. Code: `uplink/src/reimagined/zephyr/`, slot `RI_SLOT_ZEPHYR` (38), Eclipse
+from them. Code: `uplink/src/reimagined/zephyr/`, slot `RI_SLOT_ZEPHYR` (39), Eclipse
 button prefix `ri_zos_`.
 
 ## Phases

@@ -86,6 +86,106 @@ static bool ReadHours ( const RiJson &v, int &lo, int &hi )
     return true;
 }
 
+static int NameIndex ( const std::string &s, const char *const *names, int n )
+{
+    for ( int i = 0; i < n; ++i ) if ( s == names [i] ) return i;
+    return -1;
+}
+
+// A string or an array of strings, as a mask of 1 << index into 'names'.
+static bool ReadMask ( const RiJson &v, const char *const *names, int n, unsigned &out )
+{
+    unsigned mask = 0;
+    if ( v.IsString () ) { int i = NameIndex ( v.string, names, n ); if ( i < 0 ) return false; mask = 1u << i; }
+    else if ( v.IsArray () && !v.items.empty () ) {
+        for ( size_t k = 0; k < v.items.size (); ++k ) {
+            if ( !v.items [k].IsString () ) return false;
+            int i = NameIndex ( v.items [k].string, names, n );
+            if ( i < 0 ) return false;
+            mask |= 1u << i;
+        }
+    }
+    else return false;
+    out = mask;
+    return true;
+}
+
+static const char *const kStressNames [] = { "flush", "tight", "crunch" };
+static const char *const kLifeNames []   = { "stable", "expanding", "defensive", "ruthless", "distressed", "investigated" };
+static const char *const kMoodNames []   = { "slump", "steady", "boom" };
+static const char *const kStateNames []  = { "breach", "scandal", "takeover" };
+
+static bool ReadNumber ( const RiJson &row, const char *key, double &out, bool &bad )
+{
+    const RiJson *v = row.Get ( key );
+    if ( !v ) return false;
+    if ( !v->IsNumber () || v->number < 0 ) { bad = true; return false; }
+    out = v->number;
+    return true;
+}
+
+static bool ReadWhen ( RiMissionTables &t, const RiJson &v, RiMissionWhen &out, const std::string &source )
+{
+    if ( !v.IsObject () ) { Warn ( t, source, v.line, "'when' must be an object" ); return false; }
+    RiMissionWhen w;
+    static const struct { const char *key; unsigned RiMissionWhen::*field; const char *const *names; int n; } masks [4] = {
+        { "stress", &RiMissionWhen::stress, kStressNames, 3 }, { "life", &RiMissionWhen::life, kLifeNames, 6 },
+        { "sector", &RiMissionWhen::mood, kMoodNames, 3 },     { "state", &RiMissionWhen::state, kStateNames, 3 } };
+    for ( int i = 0; i < 4; ++i )
+        if ( const RiJson *m = v.Get ( masks [i].key ) ) {
+            if ( !ReadMask ( *m, masks [i].names, masks [i].n, w.*masks [i].field ) ) {
+                Warn ( t, source, m->line, std::string ( "'when." ) + masks [i].key + "' has an unknown or badly typed value" );
+                return false;
+            }
+        }
+    bool bad = false;
+    ReadNumber ( v, "budget_min", w.budgetMin, bad ); ReadNumber ( v, "budget_max", w.budgetMax, bad );
+    ReadNumber ( v, "runway_min", w.runwayMin, bad ); ReadNumber ( v, "runway_max", w.runwayMax, bad );
+    if ( bad ) { Warn ( t, source, v.line, "'when' budget and runway limits must be numbers of 0 or more" ); return false; }
+    out = w;
+    return true;
+}
+
+static bool ReadReact ( RiMissionTables &t, const RiJson &v, std::vector<RiMissionReact> &out, const std::string &source )
+{
+    if ( !v.IsArray () ) { Warn ( t, source, v.line, "'react' must be an array of { \"when\": {...}, \"weight\": n }" ); return false; }
+    std::vector<RiMissionReact> list;
+    for ( size_t i = 0; i < v.items.size (); ++i ) {
+        const RiJson &r = v.items [i];
+        const RiJson *w = r.IsObject () ? r.Get ( "when" ) : NULL;
+        const RiJson *f = r.IsObject () ? r.Get ( "weight" ) : NULL;
+        RiMissionReact rr;
+        if ( !w || !f || !f->IsNumber () || f->number < 0 || f->number > 100 || !ReadWhen ( t, *w, rr.when, source ) ) {
+            Warn ( t, source, r.line, "a 'react' entry needs a valid \"when\" and a \"weight\" from 0 to 100" );
+            return false;
+        }
+        rr.weight = f->number;
+        list.push_back ( rr );
+    }
+    out = list;
+    return true;
+}
+
+bool RiMissionWhenMatch ( const RiMissionWhen &w, const RiMissionWorldView &v )
+{
+    if ( w.stress && !( w.stress & ( 1u << ( v.stress == RI_WSTRESS_FLUSH ? 0 : v.stress == RI_WSTRESS_TIGHT ? 1 : 2 ) ) ) ) return false;
+    if ( w.life && !( w.life & ( 1u << v.life ) ) ) return false;
+    if ( w.mood && !( w.mood & ( 1u << ( v.mood == RI_WMOOD_SLUMP ? 0 : v.mood == RI_WMOOD_STEADY ? 1 : 2 ) ) ) ) return false;
+    if ( w.state && !( w.state & v.state ) ) return false;
+    if ( w.budgetMin >= 0 && v.budget < w.budgetMin ) return false;
+    if ( w.budgetMax >= 0 && v.budget > w.budgetMax ) return false;
+    if ( w.runwayMin >= 0 && v.runway < w.runwayMin ) return false;
+    if ( w.runwayMax >= 0 && v.runway > w.runwayMax ) return false;
+    return true;
+}
+
+double RiMissionReactFactor ( const std::vector<RiMissionReact> &react, const RiMissionWorldView &view )
+{
+    double f = 1.0;
+    for ( size_t i = 0; i < react.size (); ++i ) if ( RiMissionWhenMatch ( react [i].when, view ) ) f *= react [i].weight;
+    return f;
+}
+
 static bool ReadStringList ( const RiJson &v, std::vector<std::string> &out )
 {
     if ( !v.IsArray () ) return false;
@@ -188,6 +288,8 @@ static void ApplyEntry ( RiMissionTables &t, const RiJson &row, const std::strin
     if ( const RiJson *v = row.Get ( "params" ) ) {
         if ( v->IsObject () ) MergeParams ( e.params, *v ); else { Warn ( t, source, v->line, "'params' must be an object" ); ok = false; }
     }
+    if ( const RiJson *v = row.Get ( "when" ) )  { if ( !ReadWhen ( t, *v, e.when, source ) ) ok = false; }
+    if ( const RiJson *v = row.Get ( "react" ) ) { if ( !ReadReact ( t, *v, e.react, source ) ) ok = false; }
     if ( e.kind.empty () && !row.Has ( "kind" ) ) { Warn ( t, source, row.line, "mission '" + e.id + "' needs a \"kind\"" ); ok = false; }
 
     if ( ok ) t.entries [index] = e;
@@ -203,9 +305,13 @@ static void ApplyTwist ( RiMissionTables &t, const RiJson &row, const std::strin
     bool ok = true;
 
     if ( const RiJson *v = row.Get ( "kind" ) ) {
-        if ( v->IsString () && v->string == "timed" ) w.kind = v->string;
-        else { Warn ( t, source, v->line, "'kind' of a twist must be \"timed\"" ); ok = false; }
+        if ( v->IsString () && ( v->string == "timed" || v->string == "premium" ) ) w.kind = v->string;
+        else { Warn ( t, source, v->line, "'kind' of a twist must be \"timed\" or \"premium\"" ); ok = false; }
     }
+    if ( const RiJson *v = row.Get ( "group" ) ) {
+        if ( v->IsString () ) w.group = v->string; else { Warn ( t, source, v->line, "'group' must be a string" ); ok = false; }
+    }
+    if ( const RiJson *v = row.Get ( "when" ) ) { if ( !ReadWhen ( t, *v, w.when, source ) ) ok = false; }
     if ( const RiJson *v = row.Get ( "chance" ) ) {
         if ( !RiMissionReadRatingTable ( *v, w.chance ) ) { Warn ( t, source, v->line, "'chance' must be a number or an array of numbers" ); ok = false; }
     }
@@ -221,7 +327,7 @@ static void ApplyTwist ( RiMissionTables &t, const RiJson &row, const std::strin
     if ( const RiJson *v = row.Get ( "enabled" ) ) {
         if ( v->IsBool () ) w.enabled = v->boolean; else { Warn ( t, source, v->line, "'enabled' must be true or false" ); ok = false; }
     }
-    if ( w.kind.empty () && !row.Has ( "kind" ) ) { Warn ( t, source, row.line, "twist '" + w.id + "' needs \"kind\": \"timed\"" ); ok = false; }
+    if ( w.kind.empty () && !row.Has ( "kind" ) ) { Warn ( t, source, row.line, "twist '" + w.id + "' needs \"kind\": \"timed\" or \"premium\"" ); ok = false; }
 
     if ( ok ) t.twists [index] = w;
     else if ( isnew ) t.twists.erase ( t.twists.begin () + index );
@@ -255,6 +361,8 @@ static void ApplyChain ( RiMissionTables &t, const RiJson &row, const std::strin
     if ( const RiJson *v = row.Get ( "enabled" ) ) {
         if ( v->IsBool () ) c.enabled = v->boolean; else { Warn ( t, source, v->line, "'enabled' must be true or false" ); ok = false; }
     }
+    if ( const RiJson *v = row.Get ( "when" ) )  { if ( !ReadWhen ( t, *v, c.when, source ) ) ok = false; }
+    if ( const RiJson *v = row.Get ( "react" ) ) { if ( !ReadReact ( t, *v, c.react, source ) ) ok = false; }
     if ( c.stages.size () < 2 || c.stages.size () > RI_MISSION_CHAIN_MAX ) {
         Warn ( t, source, row.line, "chain '" + c.id + "' needs 2 to 5 \"stages\"" ); ok = false;
     }

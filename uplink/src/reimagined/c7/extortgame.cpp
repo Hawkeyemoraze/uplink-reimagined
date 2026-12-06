@@ -38,6 +38,7 @@
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/c8rules.h"
 #include "reimagined/c8/exchange.h"
+#include "reimagined/worldecon/worldecon_game.h"   // ReImagined: living economy
 #include "reimagined/c8/dirtymoney.h"
 #include "reimagined/daemon/daemon_api.h"
 #include "reimagined/defense/bountymission.h"
@@ -564,7 +565,7 @@ static void Settle ( RiExtCase &c )
     if ( c.state == RI_EXT_PAID ) {
         char reason [96];
         UtFormat ( reason, sizeof ( reason ), UT ( "reimagined.c7.ransom_pay_reason", "Settlement from {1}" ), company );
-        RiC7Pay ( c.paid, reason, "ransom" );
+        RiC7Pay ( RiWorldEconAuthorise ( company, c.paid, RI_ECO_PAY_RANSOM ), reason, "ransom" );     // ReImagined: living economy
         if ( c.marked ) {
             g_resp.marked += c.paid;
             RiStatAdd ( "c7x.marked_payments" );
@@ -862,7 +863,7 @@ std::string RiExtDeskLeak ( size_t index, int outlet, bool *ok )
         c->sold = true;
         char reason [128];
         UtFormat ( reason, sizeof ( reason ), UT ( "reimagined.c7x.rival_reason", "{1}: market research" ), rival.c_str () );
-        RiC7Pay ( price, reason, "stolen data" );
+        RiC7Pay ( RiWorldEconAuthorise ( rival.c_str (), price, RI_ECO_PAY_OTHER ), reason, "stolen data" );     // ReImagined: living economy
         RiMarketGet ().ApplyShock ( company, RI_SHOCK_DATA_STOLEN, 0.3, true, false, rival.c_str () );
         RiStatAdd ( "c7x.data_sold" );
         RiStatAdd ( "c7x.data_credits", price );

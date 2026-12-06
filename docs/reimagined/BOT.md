@@ -20,6 +20,8 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `where`, `files`, `logs` | the connected computer, its files and its logs |
 | `software`, `run <title>` | programs you own; start one, then `click` its target |
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
+| `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
+| `mission ...` | mission templates: `templates`, `twists`, `view <company>`, `gen <id\|chain:id> [company]`, `roll <n>`, `board`, `accept <n>`, `done <n> [text]`, `tracked` (`MISSIONS.md`) |
 
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 

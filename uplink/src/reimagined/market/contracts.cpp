@@ -23,6 +23,7 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
 #include "reimagined/market/contracts.h"
+#include "reimagined/worldecon/worldecon_game.h"   // ReImagined: living economy
 #include "reimagined/missions/missionhooks.h"
 
 
@@ -117,10 +118,12 @@ void RiContractOfferPosted ( Mission *mission )
     if ( !c || mission->payment <= 0 ) return;
 
     RiPayOffer offer = market.PriceOffer ( c, mission->TYPE );
+    offer.multiplier *= RiWorldEconPayFactor ( mission->employer );        // ReImagined: living economy, treasury state
 
     int oldPay = mission->payment;
     int newPay = (int) ( oldPay * offer.multiplier / 100.0 + 0.5 ) * 100;
     if ( newPay < 100 ) newPay = 100;
+    RiWorldEconEscrow ( mission->employer, newPay );                       // ReImagined: living economy, weekly contract budget
     if ( newPay == oldPay ) return;
 
     int newMax = mission->maxpayment > oldPay ? (int) ( mission->maxpayment * offer.multiplier / 100.0 + 0.5 ) * 100 : newPay;

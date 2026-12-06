@@ -24,6 +24,7 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/buyback/buybackrules.h"
+#include "reimagined/worldecon/worldecon_game.h"   // ReImagined: living economy
 #include "reimagined/buyback/buyback_game.h"
 #include "mmgr.h"
 
@@ -209,7 +210,7 @@ static void Deliver ( RiBbLot &l )
                      l.employer.c_str () ) );
         break;
     case RI_BB_PAYING: {
-        game->GetWorld ()->GetPlayer ()->ChangeBalance ( l.price, (char *) "Data recovery fee" );
+        game->GetWorld ()->GetPlayer ()->ChangeBalance ( RiWorldEconAuthorise ( l.company.c_str (), l.price, RI_ECO_PAY_BUYBACK ), (char *) "Data recovery fee" );     // ReImagined: living economy
         l.state = RI_BB_PAID;
         ++st.sold; st.earned += l.price;
         RiStatAdd ( "buyback.sold" );
