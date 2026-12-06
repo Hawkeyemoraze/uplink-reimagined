@@ -2199,8 +2199,7 @@ void ScriptLibrary::Script92 ()
 
 	Button *key = EclGetButton ( "start_key" );
 	Button *lock = EclGetButton ( "start_lock" );
-	UplinkAssert (key);
-	UplinkAssert (lock);
+	if ( !key || !lock ) return;		// the start animation's timer fired after its screen was left (bot/fast scripted starts)
 	
 	EclRegisterButton ( key->x + key->width/2 + 8, key->y + key->height/2 + 8, lock->x - key->x - 16, lock->x - key->x - 16, " ", " ", "start_link" );
 	EclRegisterButtonCallbacks ( "start_link", DrawConnection, NULL, NULL, NULL );
@@ -2218,8 +2217,7 @@ void ScriptLibrary::Script93 ()
 
 	Button *key = EclGetButton ( "start_key" );
 	Button *lock = EclGetButton ( "start_lock" );
-	UplinkAssert (key);
-	UplinkAssert (lock);
+	if ( !key || !lock ) return;		// the start animation's timer fired after its screen was left (bot/fast scripted starts)
 	
 	EclRegisterButton ( key->x + key->width/2 + 8, key->y + key->height/2 + 8, lock->x - key->x - 16, lock->x - key->x - 16, " ", " ", "start_link" );
 	EclRegisterButtonCallbacks ( "start_link", DrawConnection, NULL, NULL, NULL );

@@ -224,7 +224,7 @@ void Options::CreateDefaultOptions ()
 #ifdef WIN32
 	// ReImagined (render overhaul): Direct3D 11 presenter, on by default; falls back to the OpenGL window if it cannot
 	// start.
-	if ( !GetOption ( "graphics_d3d11" ) )				SetOptionValue ( "graphics_d3d11", 1, "Show the game through Direct3D 11: smooth with overlays, alt-tab and the volume pop-up. 0 = plain OpenGL. Needs a restart.", true, true );
+	if ( !GetOption ( "graphics_d3d11" ) )				SetOptionValue ( "graphics_d3d11", 1, "Draw with Direct3D 11: smooth with overlays, alt-tab and the volume pop-up. 0 = OpenGL. Needs a restart.", true, true );
 #endif
 	// ReImagined (A1): UI scaling
 	if ( !GetOption ( "graphics_uiscale" ) )			SetOptionValue ( "graphics_uiscale", 0, "Size of the interface in percent (200 = double size). 0 picks a readable size for your display.", false, true );

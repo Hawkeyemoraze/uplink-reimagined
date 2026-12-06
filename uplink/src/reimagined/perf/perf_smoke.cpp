@@ -205,7 +205,7 @@ void Simulate ()
 void Frames ( const char *label )
 {
     int n = EnvInt ( "RI_PERF_FRAMES", 200 );
-    std::vector<double> upd, draw;
+    std::vector<double> upd, draw, swap;
     game->GetWorld ()->date.DeActivate ();
     for ( int i = 0; i < n; ++i ) {
         double t0 = NowMs ();
@@ -215,14 +215,24 @@ void Frames ( const char *label )
         double t2 = NowMs ();
         upd.push_back ( t1 - t0 );
         draw.push_back ( t2 - t1 );
+        swap.push_back ( GciGetLastSwapMs () );
     }
     game->GetWorld ()->date.Activate ();
     std::sort ( upd.begin (), upd.end () );
     std::sort ( draw.begin (), draw.end () );
-    double su = 0, sd = 0;
-    for ( size_t i = 0; i < upd.size (); ++i ) { su += upd [i]; sd += draw [i]; }
-    Out ( "frames (%s, %d): update mean %.3f ms p95 %.3f ms; display mean %.2f ms p95 %.2f ms max %.2f ms",
-          label, n, su / n, upd [n * 95 / 100], sd / n, draw [n * 95 / 100], draw [n - 1] );
+    double su = 0, sd = 0, ss = 0;
+    for ( size_t i = 0; i < upd.size (); ++i ) { su += upd [i]; sd += draw [i]; ss += swap [i]; }
+    // ReImagined (render overhaul): "present" is GciSwapBuffers (submitting batches, scaling, the swap,
+    // which may wait for the display); display minus present is the game drawing its buttons.
+    // With the batching renderer, also how many draw calls and vertices the last frame took.
+    char batches [96] = "";
+    if ( ri_recording ) {
+        int calls = 0, verts = 0;
+        RiRenderStats ( &calls, &verts );
+        snprintf ( batches, sizeof ( batches ), "; %d draw calls, %d vertices", calls, verts );
+    }
+    Out ( "frames (%s, %d, %s): update mean %.3f ms p95 %.3f ms; display mean %.2f ms p95 %.2f ms max %.2f ms; present mean %.2f ms%s",
+          label, n, GciRendererName (), su / n, upd [n * 95 / 100], sd / n, draw [n * 95 / 100], draw [n - 1], ss / n, batches );
 }
 
 void ClickButton ( const char *name )

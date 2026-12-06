@@ -1,6 +1,10 @@
 # ReImagined: F0-4 smoke tests for Windows (CI and local use).
 #
-#   pwsh tools/ci/smoke-windows.ps1 [-BinDir build\windows-x64\bin\RelWithDebInfo] [-OutDir build\smoke] [-Modes menu,saveload]
+#   pwsh tools/ci/smoke-windows.ps1 [-BinDir build\windows-x64\bin\RelWithDebInfo] [-OutDir build\smoke] [-Modes menu,saveload] [-Renderer d3d11|gl]
+#
+# -Renderer picks the renderer (UPLINK_RENDERER): d3d11 is the game's default on Windows (native Direct3D 11;
+# GitHub's runners use WARP, Microsoft's software D3D11), gl the OpenGL fallback. With d3d11 a mode also fails
+# if the game fell back to OpenGL.
 #
 # Runs the real uplink.exe windowed with --smoketest=<mode>. Needs a desktop
 # session with OpenGL (GitHub's windows runners have one, but only Microsoft's
@@ -9,13 +13,15 @@ param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\smoke",
     [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "story", "opening", "economy", "ransom", "coverup", "botplay", "rivalsui", "savefixtures"),   # features covers the A5 notepad, ui the window/pointer handlers
-    [int]      $TimeoutSec = 180
+    [int]      $TimeoutSec = 180,
+    [string]   $Renderer = ""
 )
 $ErrorActionPreference = "Stop"
 # No modal error boxes (a failed assert must exit non-zero, not wait for a click) and a fixed world, so a mode never
 # fails because the random world lacked something. RI_SMOKE_RANDOM=1 or an explicit UPLINK_SEED overrides.
 $env:UPLINK_NO_DIALOGS = "1"
 if (-not $env:UPLINK_SEED -and $env:RI_SMOKE_RANDOM -ne "1") { $env:UPLINK_SEED = "1" }
+if ($Renderer) { $env:UPLINK_RENDERER = $Renderer }
 $BinDir = (Resolve-Path $BinDir).Path
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
@@ -25,15 +31,25 @@ if (-not $env:RI_SAVE_FIXTURES) { $env:RI_SAVE_FIXTURES = (Resolve-Path (Join-Pa
 
 # Where the game keeps debug.log/saves: next to the exe today; %APPDATA% after F0-2.
 $userDirs = @((Join-Path $BinDir "users"), (Join-Path $env:APPDATA "UplinkReImagined"))
+# Every mode gets its own empty profile folder (UPLINK_USER_DIR) inside its output folder, so no mode
+# sees files an earlier one left (window layouts, options) and a local run never touches your own
+# profile. A caller that sets UPLINK_USER_DIR keeps that folder for every mode.
+$ownUserDir = [bool]$env:UPLINK_USER_DIR
 
 function Add-Summary([string]$line) { if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $line } }
-Add-Summary "### Smoke tests (Windows)"
+Add-Summary "### Smoke tests (Windows$(if ($Renderer) { ", $Renderer" }))"
 
 $failed = $false
 foreach ($mode in $Modes) {
     $out = Join-Path $OutDir $mode
     if (Test-Path $out) { Remove-Item -Recurse -Force $out }
     New-Item -ItemType Directory -Force -Path $out | Out-Null
+    $modeUserDirs = $userDirs
+    if (-not $ownUserDir) {
+        $env:UPLINK_USER_DIR = Join-Path $out "profile"
+        New-Item -ItemType Directory -Force -Path $env:UPLINK_USER_DIR | Out-Null
+        $modeUserDirs = @($env:UPLINK_USER_DIR) + $userDirs
+    }
     # Fresh profile for every run (CI runners are clean; locally this clears test leftovers only).
     foreach ($d in $userDirs) {
         foreach ($f in @("debug.log", "SmokeTestAgent.usr", "SmokeTestAgent.tmp")) {
@@ -49,10 +65,14 @@ foreach ($mode in $Modes) {
     if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) { $p.Kill(); $rc = 124 } else { $rc = $p.ExitCode }
     $secs = [int]$sw.Elapsed.TotalSeconds
 
-    $log = $userDirs | ForEach-Object { Join-Path $_ "debug.log" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $log = $modeUserDirs | ForEach-Object { Join-Path $_ "debug.log" } | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($log) {
         Copy-Item $log (Join-Path $out "debug.log")
-        Select-String -Path $log -Pattern '\[smoketest\]' | ForEach-Object { $_.Line }
+        Select-String -Path $log -Pattern '\[smoketest\]|Graphics:' | ForEach-Object { $_.Line }
+        if ($Renderer -eq "d3d11" -and $rc -eq 0 -and -not (Select-String -Path $log -Pattern 'Direct3D 11 renderer on' -Quiet)) {
+            Write-Host "::error title=Smoke test $mode::the game did not start the Direct3D 11 renderer"
+            $rc = 3
+        }
         if ($rc -ne 0) { Write-Host "--- last lines of debug.log ---"; Get-Content $log -Tail 60 }
     } else { Write-Host "(no debug.log found in $($userDirs -join ', '))" }
     Write-Host "::endgroup::"
@@ -64,4 +84,5 @@ foreach ($mode in $Modes) {
         $failed = $true
     }
 }
+if (-not $ownUserDir) { Remove-Item Env:UPLINK_USER_DIR -ErrorAction SilentlyContinue }
 if ($failed) { exit 1 }

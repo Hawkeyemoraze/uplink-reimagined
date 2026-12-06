@@ -76,6 +76,7 @@ int  RiDefenseCounterTrace ( float version, double work );
 // Gateway_Scan: returns the number of problems found (corrupted programs,
 // planted files, which it removes).
 int  RiDefenseGatewayScan ();
+bool RiDefenseFrameStanding ();                 // a frame record is planted and not yet cleared
 
 // --- text ---------------------------------------------------------------------------------------
 

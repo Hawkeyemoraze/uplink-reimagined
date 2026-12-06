@@ -39,3 +39,18 @@ Single-file steal/destroy contracts get their file size from `RiMissionFileSize`
 always 1 GQ; size grows slowly (1 at d2, 2 at d5, 3 at d8, +0/1 from d3). Only a "large" story (steal: research
 files; destroy: crucial mainframe data) from difficulty 4 up doubles it plus 2, so a harder job is not
 automatically a bigger file. Bulk jobs (steal/destroy all) are unchanged.
+
+## Software balance (new versions)
+
+Five single-version tools got upgrades, chosen after an audit against pursuit, heat tiers, frames and
+case-file scrubbing. Data: `data/software/swbalance.json`; rules: `softwarerules.*`.
+
+| Tool | New | Price | Effect |
+|---|---|---|---|
+| Password_Breaker | V2 / V3 / V4 | 3,000 / 6,500 / 12,000 | 1.6x / 2.5x / 4x faster (quiet, no log) |
+| Trace_Tracker | V5 | 6,000 | V4 readout plus `C<n>` (compromised hops) and `R!` once the target responded |
+| Gateway_Scan | V2 | 4,000 | scans twice as fast, warns of a standing frame record |
+| Log_Modifier | V3 | 10,000 | edits twice as fast; while owned, a framed fall guy finds out 40% less often |
+| Log_UnDeleter | V2 | 9,000 | recovers logs twice as fast |
+
+Smoke mode `swbalance`; Windows scenario `tools\bot\scenarios\swbalance.ps1` (uses the bot `buy` command).

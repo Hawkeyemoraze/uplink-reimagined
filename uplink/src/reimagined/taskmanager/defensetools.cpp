@@ -32,6 +32,7 @@
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/defense/defense_game.h"
+#include "reimagined/taskmanager/softwarerules.h"		// ReImagined: V2 scan speed
 
 #include "mmgr.h"
 
@@ -166,7 +167,7 @@ public:
     void Tick ( int n )
     {
         if ( done || !game || !game->IsRunning () ) return;
-        progress += n / 300.0;
+        progress += n * RiGatewayScanSpeed ( version ) / 300.0;		// ReImagined: V2 scans twice as fast
         if ( progress < 1.0 ) {
             char text [160];
             UtFormat ( text, sizeof ( text ), UT ( "reimagined.c1.tool_gatewayscan_progress", "Gateway Scan: scanning... {1}%" ), UtArg ( (int) ( progress * 100.0 ) ) );
@@ -175,6 +176,10 @@ public:
         }
         done = true;
         int found = RiDefenseGatewayScan ();
+        if ( version >= 1.99f && RiDefenseFrameStanding () ) {		// ReImagined: V2 also warns about a standing frame
+            SetStatus ( UT ( "reimagined.c1.tool_gatewayscan_frame", "Gateway Scan: a planted record stands in your name at the GCD. Remove it." ) );
+            return;
+        }
         if ( found == 0 )
             SetStatus ( UT ( "reimagined.c1.tool_gatewayscan_clean", "Gateway Scan: clean" ) );
         else {

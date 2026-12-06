@@ -128,7 +128,7 @@ void opengl_initialise (int argc, char **argv)
 						 app->GetOptions ()->GetOption ( "graphics_borderless" ) &&
 						 app->GetOptions ()->IsOptionEqualTo ( "graphics_borderless", 1 );
 
-	// ReImagined (render overhaul): Direct3D 11 presenter (Windows), not in safe mode
+	// ReImagined (render overhaul): native Direct3D 11 renderer (Windows), not in safe mode
 	bool runD3D11 = app->GetOptions ()->GetOption ( "graphics_d3d11" ) &&
 					app->GetOptions ()->IsOptionEqualTo ( "graphics_d3d11", 1 ) &&
 					!app->GetOptions ()->IsOptionEqualTo ( "graphics_safemode", 1 );

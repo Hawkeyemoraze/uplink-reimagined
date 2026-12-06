@@ -137,7 +137,9 @@ uplink_static_lib(mmgr        ${LIBDIR}/mmgr/mmgr.cpp)
 uplink_static_lib(bungle      ${LIBDIR}/bungle/bungle.cpp ${LIBDIR}/bungle/bungle_zip.cpp)   # ReImagined: D2-a mod archives
 uplink_static_lib(eclipse     ${LIBDIR}/eclipse/animation.cpp ${LIBDIR}/eclipse/button.cpp ${LIBDIR}/eclipse/eclipse.cpp)
 uplink_static_lib(gucci       ${LIBDIR}/gucci/gucci.cpp ${LIBDIR}/gucci/image.cpp ${LIBDIR}/gucci/gucci_sdl.cpp
-                             ${LIBDIR}/gucci/gucci_utf8.cpp ${LIBDIR}/gucci/gucci_d3d11.cpp)   # ReImagined: D1-core UTF-8 text path; D3D11 presenter (Windows)
+                             ${LIBDIR}/gucci/gucci_utf8.cpp ${LIBDIR}/gucci/gucci_d3d11.cpp   # ReImagined: D1-core UTF-8 text path; D3D11 presenter (Windows)
+                             ${LIBDIR}/gucci/ri_render.cpp ${LIBDIR}/gucci/ri_text.cpp      # ReImagined: batching renderer (render overhaul step 2)
+                             ${LIBDIR}/gucci/ri_backend_gl.cpp ${LIBDIR}/gucci/ri_backend_d3d11.cpp)
 uplink_static_lib(redshirt    ${LIBDIR}/redshirt/redshirt.cpp ${LIBDIR}/redshirt/hash.cpp)
 uplink_static_lib(soundgarden ${LIBDIR}/soundgarden/soundgarden.cpp ${LIBDIR}/soundgarden/soundgarden_sdlmixer.cpp ${LIBDIR}/soundgarden/sgplaylist.cpp)
 uplink_static_lib(vanbakel    ${LIBDIR}/vanbakel/task.cpp ${LIBDIR}/vanbakel/taskwrapper.cpp ${LIBDIR}/vanbakel/interface.cpp ${LIBDIR}/vanbakel/vanbakel.cpp ${LIBDIR}/vanbakel/cpumodel.cpp)
@@ -204,11 +206,15 @@ target_include_directories(uplink PRIVATE ${SRCDIR})
 target_compile_definitions(uplink PRIVATE ${UPLINK_EDITION} $<$<BOOL:${UPLINK_CHEATS}>:CHEATMODES_ENABLED>)
 # ReImagined (GW-5): route glScissor / glLineWidth through gucci so they follow the
 # sharp-scaling render scale (see lib/gucci/gucci_pixel.h). Game sources only.
-if(MSVC)
-    target_compile_options(uplink PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/FI${LIBDIR}/gucci/gucci_pixel.h>")
-else()
-    target_compile_options(uplink PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${LIBDIR}/gucci/gucci_pixel.h>")
-endif()
+# The render overhaul's ri_* shim lives there too, so every target that draws needs it (vanbakel
+# draws the CPU usage panel).
+foreach(target uplink vanbakel)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/FI${LIBDIR}/gucci/gucci_pixel.h>")
+    else()
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${LIBDIR}/gucci/gucci_pixel.h>")
+    endif()
+endforeach()
 target_link_libraries(uplink PRIVATE
     uplink_build_settings tosser
     soundgarden gucci eclipse vanbakel redshirt bungle mmgr

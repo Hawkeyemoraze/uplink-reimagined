@@ -18,6 +18,7 @@
 
 #include "image.h"
 #include "gucci.h"								// ReImagined (GW-9): GciGetRenderScale
+#include "gucci_pixel.h"						// ReImagined (render overhaul): GL calls go through the ri_* shim
 
 #include "mmgr.h"
 
@@ -309,8 +310,12 @@ void Image::Scale ( int newwidth, int newheight )
 			}
 		}
 */
-		int result = gluScaleImage ( GL_RGBA, width, height, GL_UNSIGNED_BYTE, pixels, newwidth, newheight, GL_UNSIGNED_BYTE, newpixels );
-		char *resultc = (char *) gluErrorString ( (GLenum) result );
+		// ReImagined (render overhaul): GLU needs a GL context, which the Direct3D 11 renderer does not have
+		if ( GciHasGLContext () ) {
+			int result = gluScaleImage ( GL_RGBA, width, height, GL_UNSIGNED_BYTE, pixels, newwidth, newheight, GL_UNSIGNED_BYTE, newpixels );
+			char *resultc = (char *) gluErrorString ( (GLenum) result );
+		}
+		else RiScaleImageRGBA ( pixels, width, height, newpixels, newwidth, newheight );
 
 		if ( rgb_pixels ) {
 			delete [] rgb_pixels;

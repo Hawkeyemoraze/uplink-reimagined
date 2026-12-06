@@ -37,6 +37,7 @@
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
+#include "reimagined/taskmanager/softwarerules.h"	// ReImagined: newer versions are faster
 #include "mmgr.h"
 
 
@@ -220,6 +221,7 @@ void PasswordBreaker::SetTarget ( UplinkObject *uo, char *uos, int uoi )
     if ( difficulty == -1 )     numticksrequired = -1;
     else                	    numticksrequired = NumberGenerator::ApplyVariance ( difficulty, (int) ( HACKDIFFICULTY_VARIANCE * 100 ) );
     if ( numticksrequired > 0 ) numticksrequired = RiDiffI ( "crack_time", numticksrequired );        // ReImagined (C6)
+    if ( numticksrequired > 0 ) { numticksrequired = (int) ( numticksrequired / RiPasswordBreakerSpeed ( version ) ); if ( numticksrequired < 1 ) numticksrequired = 1; }        // ReImagined: version speed
 
 	progress = 0;
 
@@ -278,6 +280,7 @@ void PasswordBreaker::Tick ( int n )
 
 						numticksrequired = NumberGenerator::ApplyVariance ( difficulty, (int) ( HACKDIFFICULTY_VARIANCE * 100 ) );
 						if ( numticksrequired > 0 ) numticksrequired = RiDiffI ( "crack_time", numticksrequired );        // ReImagined (C6)
+						if ( numticksrequired > 0 ) { numticksrequired = (int) ( numticksrequired / RiPasswordBreakerSpeed ( version ) ); if ( numticksrequired < 1 ) numticksrequired = 1; }        // ReImagined: version speed
 						progress = 0;
 
 					}

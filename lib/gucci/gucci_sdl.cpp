@@ -22,6 +22,8 @@
 #include <SDL_syswm.h>   // ReImagined: HWND for the D3D11 presenter
 #include "gucci_d3d11.h"
 #endif
+#include "ri_render.h"        // ReImagined (render overhaul): batching renderer
+#include "ri_backend_gl.h"
 
 using namespace std;
 
@@ -34,6 +36,13 @@ using namespace std;
 // still renders with GL, on a hidden GL window, into the scene target; each finished frame is
 // read back and shown through a flip-model swap chain on the visible (non-GL) window.
 static bool d3dPresent = false;
+// ReImagined (render overhaul, step 2): nativeD3D = the game draws through the batching recorder
+// straight into Direct3D 11, with no GL context at all (Windows default). batchGL = the same
+// recorder over OpenGL (UPLINK_RENDERER=batch), so Linux CI can check the recorder.
+static bool nativeD3D = false;
+static bool batchGL = false;
+static RiBackend *nativeBackend = NULL;
+static int  nativeSharpMultiple = 0;
 static SDL_Window *glWindow = NULL;
 static unsigned char *d3dPixels = NULL;
 static size_t d3dPixelsSize = 0;
@@ -195,7 +204,7 @@ static void _GciUpdatePresentation ()
 {
   if ( !window ) return;
 
-  if ( d3dPresent ) SDL_GetWindowSize ( window, &drawableW, &drawableH );   // ReImagined: no GL drawable
+  if ( d3dPresent || nativeD3D ) SDL_GetWindowSize ( window, &drawableW, &drawableH );   // ReImagined: no GL drawable
   else SDL_GL_GetDrawableSize ( window, &drawableW, &drawableH );
   if ( drawableW <= 0 || drawableH <= 0 ) { drawableW = screenW; drawableH = screenH; }
 
@@ -227,6 +236,7 @@ static void _GciUpdatePresentation ()
   bool whole = ( presentW % screenW == 0 ) && ( presentH % screenH == 0 ) &&
                ( presentW / screenW == presentH / screenH );
   if ( !whole && scale > 1.0 && renderScale == 1 ) multiple = (int) scale + 1;
+  if ( nativeD3D ) { nativeSharpMultiple = multiple; return; }   // ReImagined: the D3D11 backend pre-scales when presenting
 
   if ( sharpTarget.fbo && ( multiple == 0 || sharpTarget.w != screenW * multiple || sharpTarget.h != screenH * multiple ) )
     _GciDestroyTarget ( &sharpTarget );
@@ -305,7 +315,7 @@ static void _GciBlurShutdown ();                           // ReImagined (GW-8)
 
 static void _GciShutdownScaling ()
 {
-  if ( scalingActive ) {
+  if ( scalingActive && !nativeD3D ) {   // ReImagined: no GL objects with the native renderer
     _GciBlurShutdown ();                                     // ReImagined (GW-8)
     gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, 0 );
     _GciDestroyTarget ( &sharpTarget );
@@ -437,11 +447,13 @@ int GciGetRenderScale ()
 
 void GciScissor ( GLint x, GLint y, GLsizei width, GLsizei height )
 {
+  if ( ri_recording ) { riScissor ( x * renderScale, y * renderScale, width * renderScale, height * renderScale ); return; }   // ReImagined
   glScissor ( x * renderScale, y * renderScale, width * renderScale, height * renderScale );
 }
 
 void GciLineWidth ( GLfloat width )
 {
+  if ( ri_recording ) { riLineWidth ( width * renderScale ); return; }   // ReImagined
   glLineWidth ( width * renderScale );
 }
 
@@ -522,6 +534,7 @@ static void _GciBlurTaps ( int x, int y, int w, int h, float u, float v, float o
 
 bool GciBlurRegion ( int x, int y, int w, int h )
 {
+  if ( ri_recording ) return RiRenderBlurRegion ( x, y, w, h );    // ReImagined (render overhaul)
   if ( !scalingActive || blurFailed || !sceneTarget.fbo ) return false;
 
   // Region in scene pixels, GL origin bottom left, clipped to the scene.
@@ -604,6 +617,53 @@ bool GciBlurRegion ( int x, int y, int w, int h )
 
   if ( !ok ) blurFailed = true;                      // do not keep trying on a driver that cannot
   return ok;
+}
+
+#ifdef _WIN32
+// ReImagined (render overhaul, step 2): set up the native Direct3D 11 renderer on the (non-GL)
+// window: device and swap chain, the render scale (same rule as _GciInitScaling), the scene
+// render target, and the recorder. False leaves nothing behind, and the caller falls back to GL.
+static bool _GciStartNative ( bool windowed )
+{
+  SDL_SysWMinfo wm;
+  SDL_VERSION ( &wm.version );
+  if ( !SDL_GetWindowWMInfo ( window, &wm ) ) return false;
+  scalingActive = true;
+  renderScale = 1;
+  _GciUpdatePresentation ();
+  int k = 1;
+  if ( sharpScaling ) {
+    double enlarge = (double) presentW / (double) screenW;
+    k = (int) enlarge;
+    if ( enlarge - k > 0.02 ) ++k;
+    if ( k > 4 ) k = 4;
+    if ( k < 1 ) k = 1;
+  }
+  RiBackend *b = NULL;
+  for ( ; k >= 1; --k ) {       // a smaller render scale if the GPU cannot hold the larger scene
+    b = RiCreateBackendD3D11 ( wm.info.win.window, drawableW, drawableH, screenW * k, screenH * k );
+    if ( b ) break;
+  }
+  if ( !b ) { scalingActive = false; return false; }
+  renderScale = k;
+  sceneTarget.w = screenW * k;
+  sceneTarget.h = screenH * k;
+  nativeBackend = b;
+  RiRenderStart ( b, sceneTarget.w, sceneTarget.h, renderScale );
+  riPixelZoom ( (GLfloat) renderScale, (GLfloat) renderScale );
+  if ( windowed ) {
+    SDL_SetWindowResizable ( window, SDL_TRUE );
+    SDL_SetWindowMinimumSize ( window, 320, 240 );
+  }
+  _GciUpdatePresentation ();
+  return true;
+}
+#endif
+
+// ReImagined (render overhaul): true when a GL context exists (not the native Direct3D 11 renderer).
+bool GciHasGLContext ()
+{
+  return glcontext != NULL;
 }
 
 bool GciIsScalingActive ()
@@ -766,13 +826,26 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
 
   Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
+  const char *rendererEnv = getenv ( "UPLINK_RENDERER" );   // ReImagined (render overhaul)
+  batchGL = rendererEnv && strcmp ( rendererEnv, "batch" ) == 0;   // the recorder over OpenGL (any platform)
 #ifdef _WIN32
-  // ReImagined: opt-in Direct3D 11 presenter. The visible window is not a GL window.
+  // ReImagined (render overhaul): GCI_D3D11 = draw natively with Direct3D 11 (no GL context). The
+  // older presenter (GL drawing copied into D3D11 each frame) stays reachable for comparisons with
+  // UPLINK_RENDERER=present. UPLINK_RENDERER=gl|d3d11|present|batch and UPLINK_D3D11=0/1 override.
   const char *d3dEnv = getenv ( "UPLINK_D3D11" );
-  bool wantD3D = ( graphics_flags & GCI_D3D11 ) != 0;
-  if ( d3dEnv && d3dEnv [0] == '0' ) wantD3D = false;
-  if ( d3dEnv && d3dEnv [0] == '1' ) wantD3D = true;
-  if ( wantD3D && scalingEnabled ) {
+  bool wantNative = ( graphics_flags & GCI_D3D11 ) != 0;
+  bool wantD3D = false;
+  if ( d3dEnv && d3dEnv [0] == '0' ) wantNative = false;
+  if ( d3dEnv && d3dEnv [0] == '1' ) wantNative = true;
+  if ( rendererEnv && strcmp ( rendererEnv, "gl" ) == 0 )      wantNative = false;
+  if ( batchGL )                                                wantNative = false;
+  if ( rendererEnv && strcmp ( rendererEnv, "d3d11" ) == 0 )   wantNative = true;
+  if ( rendererEnv && strcmp ( rendererEnv, "present" ) == 0 ) { wantNative = false; wantD3D = true; }
+  if ( wantNative && scalingEnabled ) {
+    nativeD3D = true;
+    winFlags &= ~SDL_WINDOW_OPENGL;
+  }
+  else if ( wantD3D && scalingEnabled ) {
     d3dPresent = true;
     winFlags &= ~SDL_WINDOW_OPENGL;
   }
@@ -789,7 +862,20 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
                               windowWidth, windowHeight, winFlags );
   if (window != NULL) {
 #ifdef _WIN32
-    if ( d3dPresent ) {
+    if ( nativeD3D ) {
+      // ReImagined (render overhaul): no GL context; the backend owns the device and swap chain.
+      screenW = screenWidth;
+      screenH = screenHeight;
+      if ( !_GciStartNative ( !runFullScreen ) ) {
+        printf ( "Graphics: Direct3D 11 could not start, using OpenGL\n" ); fflush ( stdout );
+        SDL_DestroyWindow ( window );
+        nativeD3D = false;
+        window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                    windowWidth, windowHeight, winFlags | SDL_WINDOW_OPENGL );
+        if ( window ) glcontext = SDL_GL_CreateContext ( window );
+      }
+    }
+    else if ( d3dPresent ) {
       // hidden GL window just hosts the context
       printf ( "Graphics: starting the Direct3D 11 presenter\n" ); fflush ( stdout );
       glWindow = SDL_CreateWindow ( "gl", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 64, 64,
@@ -814,7 +900,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
     else
 #endif
     glcontext = SDL_GL_CreateContext ( window );
-    if (glcontext == NULL) {
+    if (glcontext == NULL && !nativeD3D) {
       if ( window ) SDL_DestroyWindow ( window );
       window = NULL;
     }
@@ -831,8 +917,10 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   }
   screenW = screenWidth;
   screenH = screenHeight;
-  SDL_GL_SetSwapInterval ( 1 );
-  _GciInitScaling ( !runFullScreen );       // ReImagined (A1)
+  if ( !nativeD3D ) {                       // ReImagined: the native renderer set itself up above
+    SDL_GL_SetSwapInterval ( 1 );
+    _GciInitScaling ( !runFullScreen );       // ReImagined (A1)
+  }
 #ifdef _WIN32
   if ( d3dPresent && !scalingActive ) {
     // ReImagined: this GL driver has no off-screen buffers (e.g. Windows' GDI OpenGL 1.1), so the
@@ -859,7 +947,17 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
     _GciInitScaling ( !runFullScreen );
   }
   if ( d3dPresent ) printf ( "Graphics: Direct3D 11 presenter on\n" ); fflush ( stdout );
+  if ( nativeD3D ) { printf ( "Graphics: Direct3D 11 renderer on (render scale %d)\n", renderScale ); fflush ( stdout ); }
 #endif
+  // ReImagined (render overhaul): the batching recorder over OpenGL, for checking it on any platform
+  if ( batchGL && !nativeD3D && scalingActive && glcontext ) {
+    RiBackend *b = RiCreateBackendGL ( SDL_GL_GetProcAddress, sceneTarget.fbo, sceneTarget.w, sceneTarget.h );
+    if ( b ) {
+      RiRenderStart ( b, sceneTarget.w, sceneTarget.h, renderScale );
+      riPixelZoom ( (GLfloat) renderScale, (GLfloat) renderScale );
+    }
+    else { printf ( "Graphics: batching renderer could not start on OpenGL\n" ); fflush ( stdout ); }
+  }
   if ( debugging ) printf ( "done\n ");
 
   if ( debugging ) printf ( "SDL is now changing the window caption and diverse settings ...");
@@ -934,8 +1032,43 @@ bool GciLayerDamaged()
   return displayDamaged;
 }
 
+static double lastSwapMs = 0.0;   // ReImagined (render overhaul): for the perf mode
+
+float GciGetLastSwapMs ()
+{
+  return (float) lastSwapMs;
+}
+
+const char *GciRendererName ()
+{
+  if ( nativeD3D && nativeBackend ) return nativeBackend->Name ();
+  if ( d3dPresent ) return "OpenGL shown through the Direct3D 11 presenter";
+  if ( ri_recording ) return "batching recorder on OpenGL";
+  return "OpenGL";
+}
+
+static void _GciSwapBuffers ();
+
 void GciSwapBuffers()
 {
+  Uint64 t0 = SDL_GetPerformanceCounter ();
+  _GciSwapBuffers ();
+  lastSwapMs = (double) ( SDL_GetPerformanceCounter () - t0 ) * 1000.0 / (double) SDL_GetPerformanceFrequency ();
+}
+
+static void _GciSwapBuffers ()
+{
+  if ( ri_recording ) RiRenderEndFrame ();   // ReImagined (render overhaul): submit the frame's batches
+#ifdef _WIN32
+  if ( nativeD3D && nativeBackend ) {
+    int sw = screenW * renderScale, sh = screenH * renderScale;
+    bool whole = presentW % sw == 0 && presentH % sh == 0 && presentW / sw == presentH / sh;
+    RiD3D11Present ( nativeBackend, drawableW, drawableH, presentX, presentY, presentW, presentH,
+                     whole, whole ? 0 : nativeSharpMultiple );
+    displayDamaged = false;
+    return;
+  }
+#endif
   // ReImagined (A1): scale the logical-size scene into the window
   if ( scalingActive ) _GciPresentScene ();
   else SDL_GL_SwapWindow ( window );
@@ -1173,8 +1306,10 @@ void GciRestoreScreenSize()
     // A try to remove some exit crashes
     int value = 0;
     if ( SDL_GL_GetAttribute(SDL_GL_DOUBLEBUFFER,&value) == 0 )
-		if ( value != 0 && window && !d3dPresent )
+		if ( value != 0 && window && !d3dPresent && !nativeD3D )
 			SDL_GL_SwapWindow ( window );
+    if ( ri_recording ) RiRenderStop ();      // ReImagined (render overhaul): deletes the backend too
+    nativeBackend = NULL;
 
     if ( glcontext ) _GciShutdownScaling ();   // ReImagined (A1)
     if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
@@ -1426,7 +1561,8 @@ void GciSaveScreenshot( const char * file ) {
 		return;
 	}
 
-	glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, pixels);
+	if ( ri_recording ) { riPixelStorei ( GL_PACK_ALIGNMENT, 1 ); riReadPixels ( 0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, pixels ); }   // ReImagined
+	else { glPixelStorei ( GL_PACK_ALIGNMENT, 1 ); glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, pixels); }
 
 	for (i=0; i<h; i++)
 		memcpy(((char *) temp->pixels) + temp->pitch * i, pixels + 3*w * (h-i-1), w*3);

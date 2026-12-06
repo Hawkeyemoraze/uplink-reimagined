@@ -14,6 +14,8 @@
 #include "gucci.h"
 #include "gucci_internal.h"
 #include "gucci_utf8.h"                  // ReImagined: D1-core UTF-8 text path
+#include "ri_render.h"                  // ReImagined (render overhaul): text for the batching renderer
+#include <string>
 #include "tosser.h"
 
 #ifdef USE_FTGL
@@ -61,6 +63,27 @@ using namespace std;
 #include "mmgr.h"
 
 static BTree<FTFace *> faces;
+
+// ReImagined (render overhaul): the batching renderer draws text itself (ri_text.cpp) with the
+// same face and size as the FTGL font in the slot; FTGL still measures (GciTextWidth).
+struct GciRiFontSlot { std::string file; int pointSize; bool smooth; void *font; };
+static std::map<int, GciRiFontSlot> riFonts;
+
+static void *_GciRiFont ( int index )
+{
+	std::map<int, GciRiFontSlot>::iterator i = riFonts.find ( index );
+	if ( i == riFonts.end () ) return NULL;
+	if ( !i->second.font ) i->second.font = RiTextCreateFont ( i->second.file.c_str (), i->second.pointSize, i->second.smooth );
+	return i->second.font;
+}
+
+static void _GciRiForget ( int index )
+{
+	std::map<int, GciRiFontSlot>::iterator i = riFonts.find ( index );
+	if ( i == riFonts.end () ) return;
+	if ( i->second.font ) RiTextDeleteFont ( i->second.font );
+	riFonts.erase ( i );
+}
 
 int  gci_defaultfont = HELVETICA_12;
 bool gci_truetypeenabled = false;
@@ -200,6 +223,12 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
         font->output( x, y, text );
 #endif // USE_GLTT
 #ifdef USE_FTGL
+		if ( ri_recording ) {                           // ReImagined (render overhaul): no glBitmap/glDrawPixels there
+			static std::string utf8r;
+			void *rf = _GciRiFont ( STYLE );
+			if ( rf ) RiTextDraw ( rf, x, y, GciNormaliseText ( text, utf8r ), gci_textshadow );
+			return;
+		}
 		FTFont *font = fonts[STYLE];                    // ReImagined (GW-1): bitmap or pixmap
         glRasterPos2i(x, y);
 		// ReImagined (GW-5): glyphs are already rasterised at the render scale, so they
@@ -295,6 +324,8 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
             
         GciDeleteTrueTypeFont(index);
         fonts[index] = font;
+        GciRiFontSlot slot = { filename, pointSize, gci_smoothtext, RiTextCreateFont ( filename, pointSize, gci_smoothtext ) };   // ReImagined (render overhaul): now, the archive reuses temp files
+        riFonts[index] = slot;
 
         return true;
     }
@@ -306,6 +337,7 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
 
 void GciDeleteTrueTypeFont ( int index )
 {
+    _GciRiForget ( index );                      // ReImagined (render overhaul)
 #ifdef USE_FTGL
     if (fonts[index]) 
         delete fonts[index];

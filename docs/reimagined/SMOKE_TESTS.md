@@ -124,6 +124,7 @@ RI_DEMO=trade,portfolio tools/ci/smoke-linux.sh build/linux/bin build/smoke demo
 | `layout` | `ui/layout_demo.cpp` | `layout-status`, `layout-hardware`, `layout-memory`, `layout-finance` (each panel widened by its corner grip), `layout-status-small` (shrunk to its smallest size), `layout-edit` (the layout edit bar with the status panel selected) |
 | `layout-remote` | `ui/layout_demo.cpp` | `layout-remote-links`, then `-links-grow`, `-bbs-grow`, `-files-grow`, `-logs-grow`: remote screens made taller by their corner grip show more rows |
 | `layout-tools` | `ui/layout_demo.cpp` | `layout-tools-tools`: File Copier widened by its corner grip next to an unchanged File Deleter |
+| `swbalance` | Software balance: the shop lists Password_Breaker V2-V4, Trace_Tracker V5, Gateway_Scan V2, Log_Modifier V3 and Log_UnDeleter V2 at the agreed prices, the version speeds match `SOFTWARE.md`, and an owned Log_Modifier V3 lowers frame discovery. | A version or price is missing or a speed is wrong. |
 
 `RI_TRADE_DEMO` (market monitor self-test) still works but is superseded by `trade` / `portfolio` here.
 

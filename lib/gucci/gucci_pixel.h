@@ -25,7 +25,12 @@
 #define WINGDIAPI __declspec(dllimport)
 #define GUCCI_PIXEL_DEFINED_WINGDIAPI
 #endif
+#if defined(_WIN32) && !defined(CALLBACK)          // ReImagined (render overhaul): <GL/glu.h> needs it too
+#define CALLBACK __stdcall
+#define GUCCI_PIXEL_DEFINED_CALLBACK
+#endif
 #include <GL/gl.h>
+#include <GL/glu.h>     // ReImagined (render overhaul): declared before ri_gl.h renames gluBuild2DMipmaps
 #ifdef GUCCI_PIXEL_DEFINED_APIENTRY
 #undef APIENTRY
 #undef GUCCI_PIXEL_DEFINED_APIENTRY
@@ -33,6 +38,10 @@
 #ifdef GUCCI_PIXEL_DEFINED_WINGDIAPI
 #undef WINGDIAPI
 #undef GUCCI_PIXEL_DEFINED_WINGDIAPI
+#endif
+#ifdef GUCCI_PIXEL_DEFINED_CALLBACK
+#undef CALLBACK
+#undef GUCCI_PIXEL_DEFINED_CALLBACK
 #endif
 
 void GciScissor ( GLint x, GLint y, GLsizei width, GLsizei height );

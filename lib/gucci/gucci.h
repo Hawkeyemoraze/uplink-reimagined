@@ -109,6 +109,9 @@ int   GciGetRenderScale ();
 // (GciIsScalingActive); returns false and leaves the picture alone when it is not
 // available, so callers can fall back to a more opaque panel.
 bool  GciBlurRegion ( int x, int y, int w, int h );
+float GciGetLastSwapMs ();                              // ReImagined (render overhaul): time the last GciSwapBuffers took (submit + present)
+const char *GciRendererName ();                         // ReImagined: "OpenGL", "Direct3D 11", ...
+bool  GciHasGLContext ();                               // ReImagined (render overhaul): false with the native Direct3D 11 renderer
 float GciGetDisplayScale ();                            // OS display scale of the game's display (1.0 = 96 dpi)
 bool  GciGetUsableDesktopSize ( int *width, int *height ); // desktop minus taskbar/docks
 

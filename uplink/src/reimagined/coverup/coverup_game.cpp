@@ -54,6 +54,7 @@
 #include "reimagined/coverup/coverrules.h"
 #include "reimagined/coverup/coverup_game.h"
 #include "reimagined/coverup/coverup_ids.h"
+#include "reimagined/taskmanager/softwarerules.h"		// ReImagined: Log_Modifier V3
 
 #include "mmgr.h"
 
@@ -556,7 +557,7 @@ static void FallGuyTick ()
     int guard = 0;
     while ( st.lastRollDay < day && guard++ < 400 ) {
         ++st.lastRollDay;
-        double chance = RiCoverDiscoveryChance ( cfg, RiDiff ( "frame_discovery" ), c.skill );
+        double chance = RiCoverDiscoveryChance ( cfg, RiDiff ( "frame_discovery" ), c.skill ) * RiFrameDiscoveryScale ( RiOwnedToolVersion ( "Log_Modifier" ) );		// ReImagined: Log_Modifier V3
         if ( NumberGenerator::RandomNumber ( 10000 ) < (int) ( chance * 10000 ) ) { EndFallGuy ( RI_FALLGUY_END_DISCOVERED ); return; }
     }
     if ( now >= st.watchUntil ) EndFallGuy ( RI_FALLGUY_END_STUCK );
