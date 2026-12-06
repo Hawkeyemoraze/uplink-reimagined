@@ -618,16 +618,6 @@ void RiRenderStop ()
     ri_recording = false;
 }
 
-RiBackend *RiRenderBackend () { return be; }
-
-void RiRenderSetSceneSize ( int w, int h, int renderScale )
-{
-    RiRenderFlush ();
-    sceneW = w; sceneH = h; rscale = renderScale < 1 ? 1 : renderScale;
-    targetH = sceneH;
-    st.viewport[0] = st.viewport[1] = 0; st.viewport[2] = w; st.viewport[3] = h;
-}
-
 void RiRenderFlush ()
 {
     if ( !be || verts.empty () ) { verts.clear (); calls.clear (); return; }

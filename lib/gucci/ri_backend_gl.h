@@ -15,7 +15,6 @@ RiBackend *RiCreateBackendD3D11 ( void *hwnd, int windowW, int windowH, int scen
 // Shows the scene in the window: (x, y, w, h) is where it goes (pixels, origin top left);
 // sharpMultiple > 1 pre-scales by that whole multiple with nearest filtering first.
 void RiD3D11Present ( RiBackend *b, int windowW, int windowH, int x, int y, int w, int h, bool nearest, int sharpMultiple );
-int  RiD3D11MaxTextureSize ( RiBackend *b );
 #endif
 
 #endif

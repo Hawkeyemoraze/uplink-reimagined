@@ -224,8 +224,15 @@ void Frames ( const char *label )
     for ( size_t i = 0; i < upd.size (); ++i ) { su += upd [i]; sd += draw [i]; ss += swap [i]; }
     // ReImagined (render overhaul): "present" is GciSwapBuffers (submitting batches, scaling, the swap,
     // which may wait for the display); display minus present is the game drawing its buttons.
-    Out ( "frames (%s, %d, %s): update mean %.3f ms p95 %.3f ms; display mean %.2f ms p95 %.2f ms max %.2f ms; present mean %.2f ms",
-          label, n, GciRendererName (), su / n, upd [n * 95 / 100], sd / n, draw [n * 95 / 100], draw [n - 1], ss / n );
+    // With the batching renderer, also how many draw calls and vertices the last frame took.
+    char batches [96] = "";
+    if ( ri_recording ) {
+        int calls = 0, verts = 0;
+        RiRenderStats ( &calls, &verts );
+        snprintf ( batches, sizeof ( batches ), "; %d draw calls, %d vertices", calls, verts );
+    }
+    Out ( "frames (%s, %d, %s): update mean %.3f ms p95 %.3f ms; display mean %.2f ms p95 %.2f ms max %.2f ms; present mean %.2f ms%s",
+          label, n, GciRendererName (), su / n, upd [n * 95 / 100], sd / n, draw [n * 95 / 100], draw [n - 1], ss / n, batches );
 }
 
 void ClickButton ( const char *name )

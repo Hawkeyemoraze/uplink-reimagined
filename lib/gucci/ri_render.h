@@ -88,8 +88,6 @@ public:
 
 void RiRenderStart ( RiBackend *backend, int sceneW, int sceneH, int renderScale );
 void RiRenderStop ();                           // deletes the backend
-RiBackend *RiRenderBackend ();
-void RiRenderSetSceneSize ( int sceneW, int sceneH, int renderScale );
 void RiRenderFlush ();                          // submit everything recorded so far
 void RiRenderEndFrame ();                       // flush, recover from a lost device
 bool RiRenderBlurRegion ( int x, int y, int w, int h );     // logical pixels, see GciBlurRegion

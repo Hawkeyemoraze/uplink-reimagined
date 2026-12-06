@@ -623,9 +623,4 @@ void RiD3D11Present ( RiBackend *b, int windowW, int windowH, int x, int y, int 
     if ( b ) static_cast<RiBackendD3D11 *> ( b )->Present ( windowW, windowH, x, y, w, h, nearest, sharpMultiple );
 }
 
-int RiD3D11MaxTextureSize ( RiBackend *b )
-{
-    return b ? b->MaxTextureSize () : 0;
-}
-
 #endif // _WIN32

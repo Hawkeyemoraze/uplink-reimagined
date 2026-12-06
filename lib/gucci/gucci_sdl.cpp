@@ -640,7 +640,7 @@ static bool _GciStartNative ( bool windowed )
     if ( k < 1 ) k = 1;
   }
   RiBackend *b = NULL;
-  for ( ; k >= 1 && !b; --k ) {
+  for ( ; k >= 1; --k ) {       // a smaller render scale if the GPU cannot hold the larger scene
     b = RiCreateBackendD3D11 ( wm.info.win.window, drawableW, drawableH, screenW * k, screenH * k );
     if ( b ) break;
   }
@@ -826,18 +826,19 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
 
   Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
+  const char *rendererEnv = getenv ( "UPLINK_RENDERER" );   // ReImagined (render overhaul)
+  batchGL = rendererEnv && strcmp ( rendererEnv, "batch" ) == 0;   // the recorder over OpenGL (any platform)
 #ifdef _WIN32
   // ReImagined (render overhaul): GCI_D3D11 = draw natively with Direct3D 11 (no GL context). The
   // older presenter (GL drawing copied into D3D11 each frame) stays reachable for comparisons with
   // UPLINK_RENDERER=present. UPLINK_RENDERER=gl|d3d11|present|batch and UPLINK_D3D11=0/1 override.
   const char *d3dEnv = getenv ( "UPLINK_D3D11" );
-  const char *rendererEnv = getenv ( "UPLINK_RENDERER" );
   bool wantNative = ( graphics_flags & GCI_D3D11 ) != 0;
   bool wantD3D = false;
   if ( d3dEnv && d3dEnv [0] == '0' ) wantNative = false;
   if ( d3dEnv && d3dEnv [0] == '1' ) wantNative = true;
   if ( rendererEnv && strcmp ( rendererEnv, "gl" ) == 0 )      wantNative = false;
-  if ( rendererEnv && strcmp ( rendererEnv, "batch" ) == 0 )   wantNative = false;
+  if ( batchGL )                                                wantNative = false;
   if ( rendererEnv && strcmp ( rendererEnv, "d3d11" ) == 0 )   wantNative = true;
   if ( rendererEnv && strcmp ( rendererEnv, "present" ) == 0 ) { wantNative = false; wantD3D = true; }
   if ( wantNative && scalingEnabled ) {
@@ -849,10 +850,6 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
     winFlags &= ~SDL_WINDOW_OPENGL;
   }
 #endif
-  {
-    const char *r = getenv ( "UPLINK_RENDERER" );
-    batchGL = r && strcmp ( r, "batch" ) == 0;   // ReImagined: recorder over OpenGL (any platform)
-  }
   // ReImagined: borderless "desktop fullscreen" keeps the desktop mode (fast alt-tab, no
   // monitor resync on Windows 11); the caller passes the desktop size as the screen size.
   if (runFullScreen) winFlags |= ( graphics_flags & GCI_BORDERLESS ) ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_FULLSCREEN;
