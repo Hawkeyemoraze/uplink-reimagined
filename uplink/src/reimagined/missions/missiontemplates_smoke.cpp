@@ -26,6 +26,8 @@
 #include "reimagined/missions/missionreact.h"
 #include "reimagined/missions/missionregistry.h"
 #include "reimagined/missions/missiontwists.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/worldecon/worldecon.h"
 
@@ -137,8 +139,82 @@ static int Stage ( int stage, std::string &, std::string &error )
         std::string bad = RiMissionBot ( "gen nosuchmission" );
         FAILIF ( bad.find ( "error" ) == std::string::npos, "unknown id accepted: %s", bad.c_str () );
         FAILIF ( RiMissionBot ( "tracked" ).find ( "tracked=" ) == std::string::npos, "tracked" );
+        return 200;
+    }
+
+    case 4: {
+        // Contracts on the board follow their employer: cash crunch cuts the fee, no cash withdraws, a breach raises it
+        // and adds urgency; a contract the player accepted keeps its terms.
+        CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+        for ( int i = 0; i < m.NumCompanies (); ++i ) { RiMktCompany *x = m.GetCompany ( i ); if ( x->IsTrading () ) { x->life = RI_LIFE_STABLE; x->runway = 12; x->breachTimer = 0; x->takeoverTimer = 0; } }
+        RiMissionsReactBoard ( true );                           // settle everything else on the board first
+        RiMktCompany *c = NULL;
+        Company *employer = NULL;
+        Mission *probe = NULL;
+        for ( int i = 0; i < m.NumCompanies () && !probe; ++i ) {
+            RiMktCompany *x = m.GetCompany ( i );
+            if ( !x->IsTrading () || x->isProtected || x->isBank ) continue;
+            Company *co = game->GetWorld ()->GetCompany ( (char *) x->name.c_str () );
+            if ( !co ) continue;
+            probe = RiMissionGenerateEntry ( "stealfile", co );
+            if ( probe ) { c = x; employer = co; }
+        }
+        FAILIF ( !probe || !c, "no employer can post a stealfile contract" );
+
+        auto find = [&]( Mission *mm ) { for ( int i = 0; i < cu->missions.Size (); ++i ) if ( cu->missions.GetData ( i ) == mm ) return i; return -1; };
+        FAILIF ( find ( probe ) < 0, "probe contract not on the board" );
+        int pay0 = probe->payment;
+        auto dbg = [&]( Mission *mm ) { return std::string ( mm->employer ) + " view=" + RiMissionViewText ( RiMissionViewOfName ( mm->employer ) ) + " tracked=" + std::to_string ( RiMissionIsTracked ( mm ) ) + " onboard=" + std::to_string ( find ( mm ) ) + " desc=" + mm->description + " " + RiMissionBot ( "tracked" ); };
+
+        // 1. cash crunch: the fee is cut once.
+        c->runway = 2.0;
+        RiMissionsReactBoard ( true );
+        FAILIF ( find ( probe ) < 0 || probe->payment >= pay0 || strstr ( probe->description, "REVISED:" ) == NULL, "crunch did not cut the fee (%d -> %d) [%s] employer=%s view=%s onboard=%d tracked=%d %s", pay0, probe->payment, find ( probe ) < 0 ? "?" : probe->description, probe->employer, RiMissionViewText ( RiMissionViewOfName ( probe->employer ) ).c_str (), find ( probe ), RiMissionIsTracked ( probe ) ? 1 : 0, RiMissionBot ( "tracked" ).c_str () );
+        int cut = probe->payment;
+        RiMissionsReactBoard ( true );
+        FAILIF ( probe->payment != cut, "a revised contract was revised again" );
+        std::string board = RiMissionBot ( "board" );
+        FAILIF ( board.find ( "revised=1" ) == std::string::npos || board.find ( "|fee cut|" ) == std::string::npos || board.find ( "cash crunch" ) == std::string::npos, "board output: %s", board.c_str () );
+
+        // 2. a contract the player accepted keeps its terms even when the employer runs dry.
+        Mission *mine = RiMissionGenerateEntry ( "stealfile", employer );
+        FAILIF ( !mine, "second contract not generated" );
+        int idx = find ( mine );
+        FAILIF ( idx < 0, "second contract not on the board" );
+        cu->missions.RemoveData ( idx );
+        player->GiveMission ( mine );
+        int minepay = mine->payment;
+        c->runway = 0.4;
+        RiMissionsReactBoard ( true );
+        bool kept = false;
+        for ( int i = 0; i < player->missions.Size (); ++i ) if ( player->missions.GetData ( i ) == mine ) kept = true;
+        FAILIF ( !kept || mine->payment != minepay, "an accepted contract changed" );
+
+        // 3. no cash left: unrevised board contracts of that employer are withdrawn.
+        c->runway = 12;
+        Mission *late = RiMissionGenerateEntry ( "stealfile", employer );
+        FAILIF ( !late, "third contract not generated" );
+        int before = cu->missions.Size ();
+        std::string dlate = dbg ( late );
+        c->runway = 0.4;
+        RiMissionsReactBoard ( true );
+        FAILIF ( cu->missions.Size () >= before, "no contract withdrawn when the employer ran dry: %s", dlate.c_str () );
+        FAILIF ( RiMissionBot ( "board" ).find ( "|withdrawn|" ) == std::string::npos, "withdrawal missing from the board log" );
+
+        // 4. breach: fee up and a time limit.
+        c->runway = 12;
+        Mission *hot = RiMissionGenerateEntry ( "stealfile", employer );
+        FAILIF ( !hot, "fourth contract not generated" );
+        int hotpay = hot->payment;
+        c->breachTimer = 10;
+        RiMissionsReactBoard ( true );
+        FAILIF ( hot->payment <= hotpay || strstr ( hot->description, "RAISED:" ) == NULL || strstr ( hot->description, "URGENT:" ) == NULL, "breach did not raise the fee (%d -> %d) %s", hotpay, hot->payment, dbg ( hot ).c_str () );
+        c->breachTimer = 0;
+        FAILIF ( RiMissionBot ( "react" ).find ( "changed=" ) == std::string::npos, "mission react" );
+        RiSmokeLog ( "missiontemplates: board reacts: crunch %d->%d, accepted contract untouched, dry employer withdrawn, breach %d->%d", pay0, cut, hotpay, hot->payment );
         return 0;
     }
+
     }
     return 0;
 }

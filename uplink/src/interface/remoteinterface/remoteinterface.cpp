@@ -231,7 +231,7 @@ void RemoteInterface::Remove ()
 void RemoteInterface::SetSecurity ( char *newname, int newvalue )
 {
 	
-	UplinkAssert ( strlen (newname) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 
 	UplinkStrncpy ( security_name, newname, sizeof ( security_name ) );
 	security_level = newvalue;

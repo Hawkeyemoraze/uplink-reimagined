@@ -71,7 +71,7 @@ Agent::~Agent()
 void Agent::SetHandle ( char *newhandle )
 {
 
-	UplinkAssert ( strlen(newhandle) < SIZE_AGENT_HANDLE );
+	UplinkTextFits ( newhandle, SIZE_AGENT_HANDLE );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( handle, newhandle, sizeof ( handle ) );
 
 }
@@ -194,7 +194,7 @@ void Agent::GiveLink ( char *newip )
 
 	if ( !HasLink ( newip ) ) {
 
-		UplinkAssert ( strlen (newip) < SIZE_VLOCATION_IP );
+		UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 		size_t theipsize = SIZE_VLOCATION_IP;
 		char *theip = new char [theipsize];
 		UplinkStrncpy ( theip, newip, theipsize );

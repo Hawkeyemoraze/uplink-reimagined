@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "reimagined/rivals/rivalgoals.h"
+#include "reimagined/rivals/rivalintel.h"
 #include "reimagined/data/rijson.h"
 
 static int failures = 0;
@@ -127,6 +128,69 @@ int main ()
         for ( size_t i = 0; i < back.traces.size (); ++i ) CHECK ( back.traces [i].rival == b2.traces [i].rival && back.traces [i].strength == b2.traces [i].strength );
         fclose ( f );
     }
+    // What the Rivals screen shows: knowledge follows the evidence, nothing extra is saved.
+    {
+        RiRivalWorld iw; RiGoalBook ib;
+        CHECK ( LoadRoster ( iw ) );
+        ib.Resize ( iw.defs.size () );
+        CHECK ( ib.Force ( iw, 0, RI_GOAL_HIT, "Acme" ) );
+        CHECK ( ib.Force ( iw, 1, RI_GOAL_EARN, "" ) );
+        iw.states [1].contracts = 0;
+        RiRivalIntel in = RiRivalIntelFor ( iw, ib, 0, 100 );
+        CHECK ( in.level == RI_INTEL_NONE && in.kind == RI_GOAL_NONE && in.target.empty () );
+        CHECK ( RiRivalIntelFor ( iw, ib, 1, 100 ).level == RI_INTEL_NONE );
+        iw.states [1].contracts = 2;                            // their claims are on the board
+        in = RiRivalIntelFor ( iw, ib, 1, 100 );
+        CHECK ( in.level == RI_INTEL_KIND && in.kind == RI_GOAL_EARN );
+        CHECK ( RiRivalIntelFor ( iw, ib, 99, 100 ).level == RI_INTEL_NONE );
+
+        RiTraceLead cold; cold.rival = 0; cold.company = "Borealis"; cold.day = 95; cold.strength = 25;
+        ib.traces.push_back ( cold );
+        CHECK ( RiRivalIntelFor ( iw, ib, 0, 100 ).level == RI_INTEL_NONE );     // a cold trail tells nothing
+        CHECK ( !RiTrailNamesRival ( ib.traces [0], iw ) && !RiTrailFollowable ( ib.traces [0], iw ) );
+        CHECK ( RiTrailGradeOf ( 25 ) == RI_TRAIL_COLD && RiTrailGradeOf ( 40 ) == RI_TRAIL_LEAD && RiTrailGradeOf ( 60 ) == RI_TRAIL_CLEAR );
+
+        RiTraceLead lead = cold; lead.strength = 45; lead.day = 96;
+        ib.traces.push_back ( lead );
+        in = RiRivalIntelFor ( iw, ib, 0, 100 );
+        CHECK ( in.level == RI_INTEL_KIND && in.kind == RI_GOAL_HIT && in.target.empty () && in.trails == 2 );
+        CHECK ( RiTrailFollowable ( ib.traces [1], iw ) );
+
+        RiTraceLead clear = cold; clear.strength = 70; clear.day = 20;      // clear but old: still only the kind
+        ib.traces.push_back ( clear );
+        CHECK ( RiRivalIntelFor ( iw, ib, 0, 100 ).level == RI_INTEL_KIND );
+        ib.traces [2].day = 90;                                              // recent: the target too
+        in = RiRivalIntelFor ( iw, ib, 0, 100 );
+        CHECK ( in.level == RI_INTEL_TARGET && in.target == "Acme" && in.needed == 0 );
+
+        ib.traces [2].day = 20; ib.traces [0].followed = true;              // a followed trail counts at any age and strength
+        CHECK ( RiRivalIntelFor ( iw, ib, 0, 100 ).level == RI_INTEL_TARGET );
+        CHECK ( RiTrailNamesRival ( ib.traces [0], iw ) && !RiTrailFollowable ( ib.traces [0], iw ) );
+
+        iw.states [0].exposed = true;                                        // exposed: everything, and nothing left to follow
+        in = RiRivalIntelFor ( iw, ib, 0, 100 );
+        CHECK ( in.level == RI_INTEL_FULL && in.needed == ib.goals [0].needed && in.dueDay == ib.goals [0].dueDay );
+        CHECK ( !RiTrailFollowable ( ib.traces [1], iw ) );
+        iw.states [0].exposed = false;
+
+        // A frame by someone the player cannot name stays anonymous; once the trail is a lead it names the framer.
+        RiTraceLead frame; frame.rival = 2; frame.company = "Cygnus"; frame.day = 97; frame.strength = 30; frame.framed = true;
+        ib.traces.push_back ( frame );
+        CHECK ( !RiRivalIntelFor ( iw, ib, 2, 100 ).framedYou );
+        ib.traces [3].strength = 50;
+        CHECK ( RiRivalIntelFor ( iw, ib, 2, 100 ).framedYou );
+        RiTraceLead scrubbed = frame; scrubbed.day = 99; scrubbed.scrubbed = true;
+        ib.traces.push_back ( scrubbed );
+
+        // Order: followable trails first (newest first), then followed, then the rest; frames: live before scrubbed.
+        std::vector<int> order;
+        RiTrailOrder ( iw, ib, order );
+        CHECK ( order.size () == ib.traces.size () );
+        CHECK ( order.size () == 5 && order [0] == 3 && order [1] == 1 && order [2] == 2 && order [3] == 0 && order [4] == 4 );   // the scrubbed copy is cold
+        RiFrameOrder ( ib, order );
+        CHECK ( order.size () == 2 && order [0] == 3 && order [1] == 4 );
+    }
+
     printf ( "rival goals: %d started, %d done, %d abandoned, %d traces, shadows %d frames %d, %d failures\n", started, done, abandoned, traces, shadows, frames, failures );
     return failures ? 1 : 0;
 }

@@ -44,6 +44,22 @@ Every twist rolls on its own. Twists in the same `group` (default: the kind) exc
 an `URGENT:` contract can also be `BONUS:`. Kinds: `timed` (time limit from acceptance, `hours`, `payment_scale`)
 and `premium` (`payment_scale`, no clock). `when` limits a twist to employers in a state, e.g. `timed_crisis`.
 
+## Contracts on the board follow their employer
+
+Once per game hour (and on `mission react`) every contract still on the Uplink BBS is checked against its employer.
+A contract is revised **once**; the description then starts with `REVISED:` or `RAISED:` and a notice line is added.
+
+| Employer's state | What happens to a waiting contract |
+|---|---|
+| cash crunch | fee cut by 15%, `REVISED:` ("short of cash") |
+| crunch with under 0.75 months of cash | the contract is withdrawn |
+| breach or takeover fight | fee up 20%, `RAISED:`, and a 24 hour limit from acceptance if it had none |
+| flush company in a booming sector | fee up 10%, `RAISED:` |
+
+Contracts the player has accepted keep their terms, as do chain stages (the series bonus depends on them). Only contracts the
+registry posted are tracked, so story and vanilla one-offs are left alone. `mission board` marks changed contracts with
+`revised=1` and ends with `log|employer|id|what|old->new|why` lines (the last 40 changes, not saved).
+
 ## Bot control and playtests
 
 `mission templates | twists | view <company> | gen <id|chain:id> [company] | roll <n> | board | accept <n> | done <n> [text] | tracked`

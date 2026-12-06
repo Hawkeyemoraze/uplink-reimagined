@@ -52,7 +52,7 @@ Message::~Message()
 void Message::SetTo	( char *newto )
 {
 
-	UplinkAssert ( strlen (newto) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newto, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( to, newto, sizeof ( to ) );
 
 }
@@ -60,7 +60,7 @@ void Message::SetTo	( char *newto )
 void Message::SetFrom ( char *newfrom )
 {
 
-	UplinkAssert ( strlen (newfrom) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newfrom, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( from, newfrom, sizeof ( from ) );
 
 }
@@ -95,7 +95,7 @@ void Message::GiveLink ( char *ip )
 
 	size_t theipsize = SIZE_VLOCATION_IP;
 	char *theip = new char [theipsize];
-	UplinkAssert (strlen(ip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( ip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( theip, ip, theipsize );
 	links.PutData (theip);
 

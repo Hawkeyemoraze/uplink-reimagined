@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "eclipse.h"
+#include "gucci.h"
 #include "vanbakel.h"
 #include "taskwrapper.h"
 
@@ -711,13 +712,24 @@ void RiHwOnNewGame ()
     ResyncShop ();
 }
 
-std::string RiHwCpuLine ()
+std::string RiHwCpuLine ( int maxWidth )
 {
     RiHwRig rig = RiHwPlayerRig ();
-    char buf[128];
-    UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.cpu_line", "CPU rating: {1} ({2}C / {3}T)" ),
-               UtArg ( (int) ( rig.cputotal + 0.5 ) ), UtArg ( rig.cores ), UtArg ( rig.threads ) );
-    return buf;
+    int rating = (int) ( rig.cputotal + 0.5 );
+    std::string line;
+    // Longest form first; fall back to shorter ones so the label is never clipped by its button.
+    for ( int form = 0; form < 3; ++form ) {
+        if ( form == 0 )
+            line = UtFormatStr ( UT ( "reimagined.hw.cpu_line", "CPU rating: {1} ({2}C / {3}T)" ),
+                                 UtArg ( rating ), UtArg ( rig.cores ), UtArg ( rig.threads ) );
+        else if ( form == 1 )
+            line = UtFormatStr ( UT ( "reimagined.hw.cpu_line_short", "CPU: {1} ({2}C/{3}T)" ),
+                                 UtArg ( rating ), UtArg ( rig.cores ), UtArg ( rig.threads ) );
+        else
+            line = UtFormatStr ( UT ( "reimagined.hw.cpu_line_min", "CPU: {1}" ), UtArg ( rating ) );
+        if ( maxWidth <= 0 || GciTextWidth ( (char *) line.c_str () ) <= maxWidth ) break;
+    }
+    return line;
 }
 
 // "2 x Name" lines for a sorted-and-counted list of part names

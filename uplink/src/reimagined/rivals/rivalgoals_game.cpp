@@ -28,6 +28,8 @@
 #include "reimagined/missions/missionhooks.h"
 #include "reimagined/rivals/rivalgoals.h"
 #include "reimagined/rivals/rivalgoals_game.h"
+#include "reimagined/rivals/rivalintel.h"
+#include "reimagined/rivals/rivals_interface.h"
 #include "reimagined/rivals/rivals_game.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/worldecon/worldecon.h"
@@ -124,6 +126,43 @@ static std::string Follow ( int trace )
     const RiRivalDef &d = w.defs [t.rival];
     std::string ip = RiDefenseRivalGateway ( d.name.c_str (), d.handle.c_str () );     // creates the gateway and adds it to the player's links
     if ( !ip.empty () ) t.followed = true;
+    return ip;
+}
+
+std::string RiRivalGoalsFollow ( int trace, std::string *why )
+{
+    std::string dummy;
+    if ( !why ) why = &dummy;
+    RiGoalBook &b = RiGoals ();
+    if ( !Ready () || trace < 0 || trace >= (int) b.traces.size () ) { *why = UT ( "rivals.trail.none", "That trail is no longer on record." ); return ""; }
+    const RiTraceLead &t = b.traces [trace];
+    if ( t.followed ) { *why = UT ( "rivals.trail.already", "You already followed that trail: the gateway is in your links." ); return ""; }
+    if ( !RiTrailFollowable ( t, RiRivals () ) ) { *why = UT ( "rivals.trail.cold", "The trail is too cold to follow." ); return ""; }
+    std::string ip = Follow ( trace );
+    if ( ip.empty () ) *why = UT ( "rivals.trail.dead", "The trail leads nowhere now." );
+    else RiStatAdd ( "b3rivals.trails_followed" );
+    return ip;
+}
+
+std::string RiRivalGoalsFrameServer ( int trace, bool *linked )
+{
+    if ( linked ) *linked = false;
+    RiGoalBook &b = RiGoals ();
+    if ( !Ready () || trace < 0 || trace >= (int) b.traces.size () || !b.traces [trace].framed ) return "";
+    Computer *c = CompanyServer ( b.traces [trace].company );
+    if ( !c ) return "";
+    if ( linked ) *linked = game->GetWorld ()->GetPlayer ()->HasLink ( c->ip );
+    return c->ip;
+}
+
+std::string RiRivalGoalsLocateFrame ( int trace, std::string *why )
+{
+    std::string dummy;
+    if ( !why ) why = &dummy;
+    bool linked = false;
+    std::string ip = RiRivalGoalsFrameServer ( trace, &linked );
+    if ( ip.empty () ) { *why = UT ( "rivals.frame.noserver", "That server is gone." ); return ""; }
+    if ( !linked ) game->GetWorld ()->GetPlayer ()->GiveLink ( (char *) ip.c_str () );
     return ip;
 }
 
@@ -359,13 +398,31 @@ std::string RiRivalGoalsBot ( const std::string &args )
         CheckScrubs ();
         return F ( "scrubbed=%d corp_heat=%d\n", b.traces [n].scrubbed ? 1 : 0, RiHeatGet ( RiHeatKey ( RI_HEAT_KIND_CORP, b.traces [n].company.c_str () ).c_str () ) );
     }
+    if ( sub == "trail" && a.size () >= 2 ) {                   // rivals trail <trace>: follow it like the Rivals screen does (leads only)
+        std::string why, ip = RiRivalGoalsFollow ( atoi ( a [1].c_str () ), &why );
+        return ip.empty () ? "error: " + why : F ( "gateway=%s followed=1\n", ip.c_str () );
+    }
+    if ( sub == "strength" && a.size () >= 3 ) {                // rivals strength <trace> <0..100>: test hook, make a trail cold, a lead or clear
+        int n = atoi ( a [1].c_str () ), v = atoi ( a [2].c_str () );
+        if ( n < 0 || n >= (int) b.traces.size () || v < 0 || v > 100 ) return "error: rivals strength <trace> <0..100>";
+        b.traces [n].strength = v;
+        return F ( "trace=%d strength=%d\n", n, v );
+    }
+    if ( sub == "locate" && a.size () >= 2 ) {                  // rivals locate <trace>: the frame's server into the links
+        std::string why, ip = RiRivalGoalsLocateFrame ( atoi ( a [1].c_str () ), &why );
+        return ip.empty () ? "error: " + why : F ( "server=%s linked=1\n", ip.c_str () );
+    }
+    if ( sub == "screen" ) {                                    // rivals screen [open|close]: what the Rivals screen shows
+        if ( a.size () >= 2 && ( a [1] == "open" || a [1] == "close" ) ) RiRivalsScreenShow ( a [1] == "open" );
+        return RiRivalsScreenText ();
+    }
     if ( sub == "grudge" && a.size () >= 3 ) {
         int r = w.Find ( a [1].c_str () );
         if ( r < 0 ) return "error: unknown rival";
         w.AddGrudge ( r, atoi ( a [2].c_str () ) );
         return F ( "grudge=%d\n", w.states [r].grudge );
     }
-    return "rivals list|traces|hunts|hit <company>|goal <handle> <earn|hit|shadow|frame> [company]|step <days>|follow <trace>|scrub <trace>|grudge <handle> <n>";
+    return "rivals list|traces|hunts|hit <company>|goal <handle> <earn|hit|shadow|frame> [company]|step <days>|follow <trace>|trail <trace>|locate <trace>|strength <trace> <n>|scrub <trace>|screen [open|close]|grudge <handle> <n>";
 }
 
 struct RivalGoalsBotRegistrar { RivalGoalsBotRegistrar () { RiBotRegisterCommand ( "rivals", RiRivalGoalsBot ); } };

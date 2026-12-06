@@ -6,6 +6,7 @@
 //
 // Keep this file 7-bit ASCII: MSVC compiles the tree with /source-charset:windows-1252.
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -214,17 +215,26 @@ bool UtHasTranslation ( const char *key )
 
 // ---- formatting --------------------------------------------------------------
 
-UtArg::UtArg ( int value )            { snprintf ( text, sizeof ( text ), "%d", value ); }
-UtArg::UtArg ( unsigned int value )   { snprintf ( text, sizeof ( text ), "%u", value ); }
-UtArg::UtArg ( long value )           { snprintf ( text, sizeof ( text ), "%ld", value ); }
-UtArg::UtArg ( double value, int d )  { snprintf ( text, sizeof ( text ), "%.*f", d, value ); }
-UtArg::UtArg ( const char *value )    { GciUtf8Copy ( text, value ? value : "", sizeof ( text ) ); }
-
-char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
-                 const char *a1, const char *a2, const char *a3,
-                 const char *a4, const char *a5, const char *a6 )
+static std::string UtPrintf ( const char *fmt, ... )
 {
-	if ( !dst || dstsize == 0 ) return dst;
+	char tmp [64];
+	va_list ap;
+	va_start ( ap, fmt );
+	vsnprintf ( tmp, sizeof ( tmp ), fmt, ap );      // numbers are always short
+	va_end ( ap );
+	return tmp;
+}
+
+UtArg::UtArg ( int value )            : text ( UtPrintf ( "%d", value ) ) {}
+UtArg::UtArg ( unsigned int value )   : text ( UtPrintf ( "%u", value ) ) {}
+UtArg::UtArg ( long value )           : text ( UtPrintf ( "%ld", value ) ) {}
+UtArg::UtArg ( double value, int d )  : text ( UtPrintf ( "%.*f", d, value ) ) {}
+UtArg::UtArg ( const char *value )    : text ( value ? value : "" ) {}
+
+std::string UtFormatStr ( const char *tmpl,
+                          const char *a1, const char *a2, const char *a3,
+                          const char *a4, const char *a5, const char *a6 )
+{
 	const char *args [10] = { NULL, a1, a2, a3, a4, a5, a6, NULL, NULL, NULL };
 
 	std::string out;
@@ -239,7 +249,15 @@ char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
 		}
 		out += *p;
 	}
+	return out;
+}
 
+char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
+                 const char *a1, const char *a2, const char *a3,
+                 const char *a4, const char *a5, const char *a6 )
+{
+	if ( !dst || dstsize == 0 ) return dst;
+	std::string out = UtFormatStr ( tmpl, a1, a2, a3, a4, a5, a6 );
 	GciUtf8Copy ( dst, out.c_str (), dstsize );
 	return dst;
 }

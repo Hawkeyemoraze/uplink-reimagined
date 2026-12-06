@@ -18,8 +18,11 @@
 #include "world/computer/securitysystem.h"
 #include "app/opengl_interface.h"
 #include "eclipse.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
 
 #include "reimagined/bot/bot.h"
+#include "reimagined/core/saveext.h"
 #include "reimagined/bounce/bounce_game.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/localization/localization.h"
@@ -34,6 +37,8 @@ bool       s_responded = false;
 int        s_lastResponse = RI_PURSUIT_RESP_NONE;
 long long  s_lockoutAt = 0;                 // absolute game second, 0 = none
 double     s_lastFactor = 1.0;
+bool       s_penaltyPending = false;        // a loaded save was over halfway through a trace
+int        s_savedProgress = 0, s_savedHops = 0;   // what the save said (bot report)
 
 Player *ThePlayer () { return game->GetWorld ()->GetPlayer (); }
 
@@ -73,6 +78,7 @@ float RiPursuitHopFactor ( const char *tracerIP, const char *routerIP )
     return (float) s_lastFactor;
 }
 
+void RiPursuitExpireLockout () { if ( s_lockoutAt ) s_lockoutAt = RiBounceSecondNow () - 1; }
 bool RiPursuitIsCompromised ( const char *ip ) { return ip && s_compromised.count ( ip ) > 0; }
 void RiPursuitCompromise ( const char *ip ) { if ( ip ) s_compromised.insert ( ip ); }
 int  RiPursuitLastResponse () { return s_lastResponse; }
@@ -83,6 +89,69 @@ void RiPursuitOnConnect ()
     s_responded = false;
     s_lastResponse = RI_PURSUIT_RESP_NONE;
     s_lockoutAt = 0;
+}
+
+// ---- save block "PURSUIT.state" v1 -------------------------------------------------------------------
+// int inProgress, progress, hops, responded, lastResponse, lockoutSecondsLeft, n; n x { int len, bytes }
+static void PutI ( FILE *f, int v ) { int32_t x = v; fwrite ( &x, 4, 1, f ); }
+static bool GetI ( FILE *f, int &v ) { int32_t x; if ( fread ( &x, 4, 1, f ) != 1 ) return false; v = x; return true; }
+
+static void Pursuit_Save ( FILE *file )
+{
+    Player *player = game->GetWorld () ? game->GetWorld ()->GetPlayer () : NULL;
+    Connection *c = player && player->IsConnected () ? player->GetConnection () : NULL;
+    PutI ( file, c && c->TraceInProgress () ? 1 : 0 );
+    PutI ( file, c ? c->traceprogress : 0 );
+    PutI ( file, c ? c->GetSize () : 0 );
+    PutI ( file, s_responded ? 1 : 0 );
+    PutI ( file, s_lastResponse );
+    PutI ( file, s_lockoutAt ? (int) ( s_lockoutAt - RiBounceSecondNow () ) : 0 );
+    PutI ( file, (int) s_compromised.size () );
+    for ( std::set<std::string>::const_iterator i = s_compromised.begin (); i != s_compromised.end (); ++i ) {
+        PutI ( file, (int) i->size () );
+        fwrite ( i->data (), 1, i->size (), file );
+    }
+}
+
+static bool Pursuit_Load ( FILE *file, int version )
+{
+    if ( version != 1 ) return false;
+    int inProgress, progress, hops, responded, last, lockout, n;
+    if ( !GetI ( file, inProgress ) || !GetI ( file, progress ) || !GetI ( file, hops ) || !GetI ( file, responded ) ||
+         !GetI ( file, last ) || !GetI ( file, lockout ) || !GetI ( file, n ) || n < 0 || n > 64 ) return false;
+    std::set<std::string> set;
+    for ( int i = 0; i < n; ++i ) {
+        int len;
+        if ( !GetI ( file, len ) || len < 0 || len > 64 ) return false;
+        std::string ip ( (size_t) len, '\0' );
+        if ( len && fread ( &ip [0], 1, (size_t) len, file ) != (size_t) len ) return false;
+        set.insert ( ip );
+    }
+    s_compromised = set;
+    s_responded = responded != 0;
+    s_lastResponse = last;
+    s_lockoutAt = 0;                                    // login drops the connection; the countdown cannot continue
+    s_savedProgress = progress;
+    s_savedHops = hops;
+    s_penaltyPending = inProgress != 0 && hops > 1 && progress * 2 >= hops - 1;
+    return true;
+}
+
+static void Pursuit_Reset ()
+{
+    RiPursuitOnConnect ();
+    s_penaltyPending = false;
+    s_savedProgress = s_savedHops = 0;
+}
+
+RI_REGISTER_SAVE_EXTENSION ( "PURSUIT.state", 1, Pursuit_Save, Pursuit_Load, Pursuit_Reset );
+
+bool RiPursuitPenaltyPending () { return s_penaltyPending; }
+std::string RiPursuitSavedInfo ()
+{
+    char buf [96];
+    snprintf ( buf, sizeof buf, "saved_progress=%d\nsaved_hops=%d\npenalty_pending=%d\n", s_savedProgress, s_savedHops, s_penaltyPending ? 1 : 0 );
+    return buf;
 }
 
 bool RiPursuitForceResponse ( int response, std::string &err )
@@ -135,6 +204,12 @@ void RiPursuitOnHop ( Connection *connection, const char *hopIp )
 
 void RiPursuitUpdate ()
 {
+    if ( s_penaltyPending ) {
+        // the save was taken with the trace over halfway: cutting the line cost you
+        s_penaltyPending = false;
+        RiHeatAdd ( "feds", 5 + RiHeatTier ( "feds" ), "trace interrupted by a save" );
+        Note ( UT ( "reimagined.pursuit.interrupted", "You dropped out mid-trace. The authorities noticed." ) );
+    }
     if ( !s_lockoutAt ) return;
     Player *player = ThePlayer ();
     if ( !player->IsConnected () ) { s_lockoutAt = 0; return; }
@@ -142,13 +217,15 @@ void RiPursuitUpdate ()
         s_lockoutAt = 0;
         player->GetConnection ()->Disconnect ();
         player->GetConnection ()->Reset ();
+        game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();     // the screen must follow the dropped line, as in the bounce drop
+        game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 1 );
     }
 }
 
 std::string RiPursuitReport ()
 {
     Player *player = ThePlayer ();
-    if ( !player->IsConnected () ) return "connected=0\n";
+    if ( !player->IsConnected () ) return "connected=0\n" + RiPursuitSavedInfo ();
     Connection *c = player->GetConnection ();
     char buf [256];
     snprintf ( buf, sizeof buf, "hops=%d\ntrace=%d\nprogress=%d\nfeds_tier=%d\ncpu=%d\nfactor=%.3f\nresponse=%s\nlockout_in=%lld\n",

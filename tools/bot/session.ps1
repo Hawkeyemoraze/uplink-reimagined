@@ -15,7 +15,7 @@ $botDir = Join-Path $OutDir "bot"; $profile = Join-Path $OutDir "profile"
 New-Item -ItemType Directory -Force -Path $botDir, $profile | Out-Null
 $bot = Join-Path $PSScriptRoot "bot.ps1"
 $steps = New-Object System.Collections.ArrayList
-$stats = [ordered]@{ balance = $null; peakHeat = $null; hacked = $null; realPlay = $null; shortcut = $null; ledger = $null }
+$stats = [ordered]@{ startBalance = $null; spent = 0; earned = 0; balance = $null; peakHeat = $null; hacked = $null; realPlay = $null; shortcut = $null; ledger = $null }
 function Step($n, $s, $d) { [void]$steps.Add([pscustomobject]@{ name = $n; status = $s; detail = $d }) }
 function Save { [pscustomobject]@{ steps = $steps; stats = $stats } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $OutDir "bot-results.json") }
 
@@ -83,6 +83,7 @@ try {
     }
     $stats.balance = Num $lg "end"; $stats.peakHeat = $peak; $stats.hacked = $hackedSet.Count
     $stats.ledger = [ordered]@{ start = Num $lg "start"; spent = Num $lg "spent"; earned = Num $lg "earned"; end = Num $lg "end" }
+    $stats.startBalance = $stats.ledger.start; $stats.spent = $stats.ledger.spent; $stats.earned = $stats.ledger.earned   # exact, from the bot ledger
     & $bot -Dir $botDir -Raw "shot" | Out-Null
     Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min real play + $ShortcutMinutes min shortcut; credits $($stats.ledger.start) start, $($stats.ledger.spent) spent, $($stats.ledger.earned) earned, $($stats.ledger.end) end; companies hacked $($stats.hacked); peak heat $peak; $errs bot errors"
 }

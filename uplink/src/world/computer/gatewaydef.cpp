@@ -186,7 +186,7 @@ void GatewayDef::LoadGatewayDefinition ( istream &thefile )
 void GatewayDef::SetName ( char *newname )
 {
 
-	UplinkAssert ( strlen (newname) < SIZE_GATEWAY_NAME );
+	UplinkTextFits ( newname, SIZE_GATEWAY_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 		
 }
@@ -194,7 +194,7 @@ void GatewayDef::SetName ( char *newname )
 void GatewayDef::SetDescription ( char *newdescription )
 {
 
-	UplinkAssert ( strlen (newdescription) < SIZE_GATEWAY_DESCRIPTION );
+	UplinkTextFits ( newdescription, SIZE_GATEWAY_DESCRIPTION );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( description, newdescription, sizeof ( description ) );
 
 }
@@ -202,7 +202,7 @@ void GatewayDef::SetDescription ( char *newdescription )
 void GatewayDef::SetFilename ( char *newfilename )
 {
 
-    UplinkAssert ( strlen ( newfilename) < SIZE_GATEWAY_FILENAME );
+    UplinkTextFits ( newfilename, SIZE_GATEWAY_FILENAME );		// ReImagined: warn instead of assert
     UplinkStrncpy ( filename, newfilename, sizeof ( filename ) );
 
 }
@@ -210,7 +210,7 @@ void GatewayDef::SetFilename ( char *newfilename )
 void GatewayDef::SetThumbnail ( char *newthumbnail )
 {
 
-    UplinkAssert ( strlen ( newthumbnail) < SIZE_GATEWAY_FILENAME );
+    UplinkTextFits ( newthumbnail, SIZE_GATEWAY_FILENAME );		// ReImagined: warn instead of assert
     UplinkStrncpy ( thumbnail, newthumbnail, sizeof ( thumbnail ) );
 
 }

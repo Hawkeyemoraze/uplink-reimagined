@@ -30,6 +30,7 @@
 #ifndef _included_reimagined_localization_h
 #define _included_reimagined_localization_h
 
+#include <string>
 #include <stddef.h>
 
 #define UT_ENGLISH  "en"     // built in: the defaults in the code
@@ -51,13 +52,13 @@ bool UtHasTranslation ( const char *key );
 // Small helper to pass numbers to UtFormat:  UtFormat(buf, n, tmpl, UtArg(credits))
 struct UtArg
 {
-	char text [32];
+	std::string text;                       // no length limit
 	UtArg ( int value );
 	UtArg ( unsigned int value );
 	UtArg ( long value );
 	UtArg ( double value, int decimals = 2 );
-	UtArg ( const char *value );            // copies (truncates at 31 bytes); prefer passing char* directly
-	operator const char * () const { return text; }
+	UtArg ( const char *value );            // copies the whole string
+	operator const char * () const { return text.c_str (); }
 };
 
 // Copies tmpl into dst replacing {1}..{9} with the matching argument ({{ and }}
@@ -66,6 +67,12 @@ struct UtArg
 char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
                  const char *a1 = NULL, const char *a2 = NULL, const char *a3 = NULL,
                  const char *a4 = NULL, const char *a5 = NULL, const char *a6 = NULL );
+
+// Same as UtFormat but returns a std::string, so nothing is ever cut off. Prefer this
+// over UtFormat into a fixed char buffer.
+std::string UtFormatStr ( const char *tmpl,
+                          const char *a1 = NULL, const char *a2 = NULL, const char *a3 = NULL,
+                          const char *a4 = NULL, const char *a5 = NULL, const char *a6 = NULL );
 
 // ---- locales -----------------------------------------------------------------
 

@@ -31,7 +31,6 @@
   if it repeats, report the owning area; never skip or disable a test to get green.
 - **New feature** must ship: bot commands, a smoke mode (registered in smoke scripts, playtest suites, `triage-areas.txt`),
   a `tools\bot\scenarios\*.ps1`, save compatibility + fixtures, and key-screen baselines. Checklist and pitfalls in DEVTOOLS.md.
-  Pitfall: option/menu tooltips must be under **128 chars** (`tools/dev/check-tooltips.sh`; a long one hangs Windows).
 - **UI changes**: run `tools/ci/screenshot-diff.sh` after smoke; accept intended changes with `--update` and commit baselines.
 - **No CI after a push?** If checks have not started within ~5 minutes, check `mergeable_state` of the PR
   (`gh api repos/<repo>/pulls/<n> --jq .mergeable_state`): `dirty` = conflict with main, so merge main into the branch.

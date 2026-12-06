@@ -1,15 +1,16 @@
-// ReImagined: smoke mode "zephyr" (ZephyrOS shell, phases 1 and 1b).
+// ReImagined: smoke mode "zephyr" (ZephyrOS shell, phases 1 to 1c).
 //
 //   uplink --smoketest=zephyr
 //
 // The shell is on (it is the default; other smoke modes keep the classic HUD). Through the
-// real mouse handlers: checks the classic toolbar and mini map are hidden and the dock sits at
-// the bottom, hovers a dock tile (it must magnify and report the hover; screenshot with the
-// name label), clicks the Monitor tile (the hardware screen must open), opens the ZephyrOS
-// and Utilities menus from the menu bar and the Mail dock menu (screenshots), picks
-// "New message..." from it, picks About from the ZephyrOS menu and closes it, pauses and
-// resumes the game from the menu bar's speed control, and turns the shell off again (every
-// shell button must go and the classic HUD come back).
+// real mouse handlers: checks the classic toolbar and mini map are hidden, the dock sits at
+// the bottom and windows keep clear of the menu bar (reserved top strip), hovers a dock tile
+// (it must magnify and report the hover; screenshot with the name label), clicks the Monitor
+// tile (the hardware screen must open), opens the ZephyrOS and Utilities menus from the menu
+// bar and the Mail dock menu (screenshots), picks "New message..." from it, picks About from
+// the ZephyrOS menu and closes it, pauses and resumes the game from the menu bar's speed
+// control, and turns the shell off again (every shell button must go, the classic HUD come
+// back and the top strip be released).
 
 #include <stdio.h>
 #include <string.h>
@@ -29,6 +30,7 @@
 
 #include "reimagined/core/registrar.h"
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/ui/windowdrag.h"
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zlayout.h"
 #include "reimagined/zephyr/zshell.h"
@@ -116,6 +118,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             if ( !Hidden ( "hud_date" ) || !Hidden ( "worldmap_smallmap" ) ) { error = "the classic date bar or mini map is still showing"; return -1; }
             Button *dock = Get ( ZOS_BUTTON_DOCK );
             if ( dock->y + dock->height + ZOS_DOCK_MARGIN != ScreenH () ) { error = "the dock is not at the bottom of the screen"; return -1; }
+            if ( WindowLayoutReservedTop () != ZOS_MENUBAR_H ) { error = "windows do not keep clear of the menu bar (reserved top strip not set)"; return -1; }
             g_monitor = IndexOf ( "monitor" );
             if ( g_monitor < 0 ) { error = "no Monitor app on the dock"; return -1; }
             ZRect t = RestTile ( g_monitor );
@@ -220,6 +223,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
                 error = "the classic HUD did not come back after turning the shell off";
                 return -1;
             }
+            if ( WindowLayoutReservedTop () != 0 ) { error = "the reserved top strip stayed after turning the shell off"; return -1; }
             shot = "zephyr-classic.bmp";
             return 300;
 

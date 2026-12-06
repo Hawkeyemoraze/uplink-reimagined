@@ -29,9 +29,9 @@ $ErrorActionPreference = "Stop"
 
 $suites = @{
     quick    = @("menu", "saveload", "tutorial", "opening")
-    standard = @("menu", "saveload", "tutorial", "opening", "missions", "missiontemplates", "features", "economy", "worldecon", "rivalgoals", "ransom", "hardware", "pursuit", "coverup", "botplay", "demo", "ui")
+    standard = @("menu", "saveload", "tutorial", "opening", "missions", "missiontemplates", "features", "economy", "worldecon", "rivalgoals", "rivalsui", "ransom", "hardware", "pursuit", "coverup", "botplay", "demo", "ui")
     full     = @("menu", "saveload", "security", "features", "missions", "pacing", "story", "b3", "ngplus", "puzzles", "difficulty",
-                 "manual", "ui", "underground", "c7", "ransom", "tutorial", "opening", "hardware", "bounce", "pursuit", "economy", "worldecon", "rivalgoals", "missiontemplates", "pentest",
+                 "manual", "ui", "underground", "c7", "ransom", "tutorial", "opening", "hardware", "bounce", "pursuit", "economy", "worldecon", "rivalgoals", "rivalsui", "missiontemplates", "pentest",
                  "savefixtures", "demo", "endgame", "endgame_nameless", "coverup", "botplay")
 }
 if ($Modes.Count -eq 0) { $Modes = $suites[$Suite] }
@@ -60,7 +60,9 @@ $fixtures = Join-Path $PSScriptRoot "..\..\tests\reimagined\fixtures\saveblocks"
 if (Test-Path $fixtures) { $env:RI_SAVE_FIXTURES = (Resolve-Path $fixtures).Path }
 elseif ($Modes -contains "savefixtures") { Write-Host "No fixtures folder next to this script; skipping savefixtures." -ForegroundColor Yellow; $Modes = @($Modes | Where-Object { $_ -ne "savefixtures" }) }
 if ($Demo) { $env:RI_DEMO = $Demo }
-if ($Seed) { $env:UPLINK_SEED = $Seed }
+if (-not $Seed) { $Seed = [string](Get-Random -Minimum 1 -Maximum 1000000) }   # random world, but recorded so a failure can be replayed with -Seed
+$env:UPLINK_SEED = $Seed
+Write-Host "World seed: $Seed (replay with -Seed $Seed)"
 $env:UPLINK_NO_DIALOGS = "1"   # a failed assert exits instead of waiting for a click
 
 # --- 2. play ---------------------------------------------------------------------------------------------

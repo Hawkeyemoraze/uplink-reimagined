@@ -14,6 +14,9 @@ param(
     [switch] $SkipBot
 )
 $ErrorActionPreference = "Stop"
+# A random world each run, but recorded in the report; replay a failure with -Seed <n>.
+if (-not $Seed) { $Seed = [string](Get-Random -Minimum 1 -Maximum 1000000) }
+$env:UPLINK_SEED = $Seed
 $repo = Resolve-Path (Join-Path $PSScriptRoot "..")
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $root = Join-Path $PlayDir "playtest-results"
@@ -72,10 +75,9 @@ else {
         $b = Get-Content $bj -Raw | ConvertFrom-Json
         foreach ($s in $b.steps) { Row ("bot " + $s.name) $s.status $s.detail }
         if ($b.stats) {
-            if ($b.stats.balance -ne $null) { $stats.money = "$($b.stats.balance) (bot session end)" }
+            if ($b.stats.balance -ne $null) { $stats.money = [pscustomobject]@{ start = $b.stats.startBalance; spent = $b.stats.spent; earned = $b.stats.earned; end = $b.stats.balance } }
             if ($b.stats.peakHeat -ne $null) { $stats.peakHeat = $b.stats.peakHeat }
             if ($b.stats.hacked -ne $null) { $stats.companiesHacked = $b.stats.hacked }
-            if ($b.stats.ledger) { $stats.money = "start $($b.stats.ledger.start), spent $($b.stats.ledger.spent), earned $($b.stats.ledger.earned), end $($b.stats.ledger.end) (exact, from the bot ledger)" }
             if ($b.stats.realPlay) { $stats.realPlay = "$($b.stats.realPlay.attempts) attempts: $($b.stats.realPlay.paid) paid ($($b.stats.realPlay.earned) credits), $($b.stats.realPlay.traced) traced, $($b.stats.realPlay.bailed) bailed, $($b.stats.realPlay.failed) failed" }
             if ($b.stats.shortcut) { $stats.shortcut = "$($b.stats.shortcut.jobs) jobs, $($b.stats.shortcut.earned) credits (no cracking, no trace)" }
         }
@@ -89,10 +91,17 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine("# Playtest report $stamp")
 [void]$md.AppendLine("")
+if ($Seed) { [void]$md.AppendLine("World seed: $Seed (reproduce with -Seed $Seed)"); [void]$md.AppendLine("") }
 [void]$md.AppendLine("Verdict: **$(if ($fail) { 'FAIL' } else { 'PASS' })** ($fail failing or warning steps)")
 [void]$md.AppendLine("")
 [void]$md.AppendLine("- Bugs (modes not PASS): $($stats.bugs)")
-[void]$md.AppendLine("- Money: $($stats.money)")
+if ($stats.money -is [string]) { [void]$md.AppendLine("- Credits: $($stats.money)") }
+else {
+    [void]$md.AppendLine("- Credits at start: $($stats.money.start)")
+    [void]$md.AppendLine("- Spent (tools, hardware, fees; exact, from the bot ledger): $($stats.money.spent)")
+    [void]$md.AppendLine("- Earned (jobs and other income; exact, from the bot ledger): $($stats.money.earned)")
+    [void]$md.AppendLine("- Credits at end: $($stats.money.end)")
+}
 [void]$md.AppendLine("- Companies hacked: $($stats.companiesHacked)")
 [void]$md.AppendLine("- Peak heat: $($stats.peakHeat)")
 [void]$md.AppendLine("- Real play (real screens, tools and trace): $($stats.realPlay)")
