@@ -14,7 +14,7 @@ $botDir = Join-Path $OutDir "bot"; $profile = Join-Path $OutDir "profile"
 New-Item -ItemType Directory -Force -Path $botDir, $profile | Out-Null
 $bot = Join-Path $PSScriptRoot "bot.ps1"
 $steps = New-Object System.Collections.ArrayList
-$stats = [ordered]@{ balance = $null; peakHeat = $null; hacked = $null }
+$stats = [ordered]@{ startBalance = $null; spent = 0; earned = 0; balance = $null; peakHeat = $null; hacked = $null }
 function Step($n, $s, $d) { [void]$steps.Add([pscustomobject]@{ name = $n; status = $s; detail = $d }) }
 function Save { [pscustomobject]@{ steps = $steps; stats = $stats } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $OutDir "bot-results.json") }
 
@@ -48,12 +48,16 @@ try {
     }
     # timed session: run at speed 3 and sample state/heat/missions every 15 s
     & $bot -Dir $botDir -Raw "click hud_speed 3" | Out-Null
-    $end = (Get-Date).AddMinutes($Minutes); $peak = 0; $bal0 = Field $st "balance"; $samples = 0; $errs = 0
+    $end = (Get-Date).AddMinutes($Minutes); $peak = 0; $bal0 = Field $st "balance"; $stats.startBalance = $bal0; $prevBal = $bal0; $samples = 0; $errs = 0
     while ((Get-Date) -lt $end) {
         Start-Sleep 15
         try {
             $s = (& $bot -Dir $botDir -Raw "state") -join "`n"; $h = (& $bot -Dir $botDir -Raw "heat") -join "`n"
-            $b = Field $s "balance"; if ($b -ne $null) { $stats.balance = $b }
+            $b = Field $s "balance"
+            if ($b -ne $null) {   # a drop between two samples counts as spending (tools, hardware, fees), a rise as earnings
+                if ($prevBal -ne $null) { if ($b -lt $prevBal) { $stats.spent += ($prevBal - $b) } else { $stats.earned += ($b - $prevBal) } }
+                $prevBal = $b; $stats.balance = $b
+            }
             foreach ($m in [regex]::Matches($h, '\|(\d+(?:\.\d+)?)')) { $v = [double]$m.Groups[1].Value; if ($v -gt $peak) { $peak = $v } }
             $samples++
         } catch { $errs++ }
@@ -61,7 +65,7 @@ try {
     }
     $stats.peakHeat = $peak
     & $bot -Dir $botDir -Raw "shot" | Out-Null
-    Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min, $samples samples, balance $bal0 -> $($stats.balance), peak heat $peak, $errs bot errors"
+    Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min, $samples samples, credits: start $bal0, spent $($stats.spent), earned $($stats.earned), end $($stats.balance); peak heat $peak, $errs bot errors"
 }
 finally {
     if (-not $p.HasExited) { try { $p.Kill() } catch { } }
