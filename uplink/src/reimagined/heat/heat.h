@@ -87,6 +87,11 @@ double      RiHeatFloorDaysLeft ( const char *key );
 void        RiHeatRaiseToTier ( const char *key, int tier, const char *reason = NULL );   // a big crime: jump to the tier
 void        RiHeatTierDaily  ( double coolingScale, double floorScale );    // cool every tiered key; others are left alone
 void        RiHeatForget     ( const char *key );                           // heat and tier gone (liquidated company)
+// Cover-ups (docs/reimagined/COVERUP.md). FloorScale: the floor's remaining days times factor (0 .. 1).
+// MoveOff: takes heat away through the floor (the blame went elsewhere); the tier drops to the one the
+// new heat falls in and keeps the shorter of the two floor clocks. Returns the heat actually removed.
+void        RiHeatFloorScale ( const char *key, double factor );
+double      RiHeatMoveOff    ( const char *key, double amount );
 
 void        RiHeatTierSave   ( FILE *file );
 bool        RiHeatTierLoad   ( FILE *file );

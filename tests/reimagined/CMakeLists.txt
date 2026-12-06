@@ -518,3 +518,19 @@ else()
     target_compile_options(ri_rivals_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_rivals_tests COMMAND ri_rivals_tests)
+
+# Cover-ups: case file scrubbing and fall guys (rules, shipped data, heat floor helpers, save round trip)
+add_executable(ri_coverup_tests
+    test_coverup.cpp
+    ${RI_SRC}/reimagined/coverup/coverrules.cpp
+    ${RI_SRC}/reimagined/heat/heat.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_coverup_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_coverup_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_coverup_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_coverup_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_coverup_tests COMMAND ri_coverup_tests)

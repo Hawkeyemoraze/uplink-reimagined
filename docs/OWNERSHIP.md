@@ -43,6 +43,7 @@ one-line registration over editing a hot file.
 | Legibility (digest, receipts, radar) | `reimagined/legibility/`, `data/manual/legibility.json` | new files only; one new observer hook in `market.h`/`market.cpp`; see `reimagined/LEGIBILITY.md` |
 | Economy pacing (Batch 4) | `reimagined/economy/`, `data/economy/`, `data/contacts/econ.json` | sinks, fixer, fronts, employer chains; see `reimagined/ECONOMY.md` |
 | Persistent rival agents | `reimagined/rivals/*`, `data/rivals/*`; pacing report, one trace-timing line, one C1 report guard | see `reimagined/RIVALS.md`; no other feature owns these files |
+| Cover-ups (case file, fall guy) | `reimagined/coverup/`, `data/coverup/`, `data/manual/coverup.json`; two helpers in `heat.cpp`, one call in `heat_game.cpp`, one export in `defense_game.cpp`, one marked line in `criminalscreen_interface.cpp` | see `reimagined/COVERUP.md` |
 | FCC investigation database | `reimagined/market/fcc_game.cpp`, `data/servers/fcc.json`, Trading 2 tuning | see `reimagined/TRADING2.md` |
 
 Keep this table current; stale rows are worse than none.

@@ -7,6 +7,7 @@
 
 #include "stdafx.h"
 #include "app/globals.h"
+#include "app/serialise.h"
 #include "game/game.h"
 
 #include "world/world.h"
@@ -28,6 +29,7 @@
 #include "reimagined/difficulty/difficulty.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/heat/heat_game.h"
+#include "reimagined/coverup/coverup_game.h"
 #include "reimagined/world/worldstate.h"
 
 #include "mmgr.h"
@@ -153,6 +155,7 @@ void RiHeatOnCaughtHacking ( Person *person, Computer *comp )
     SyncTiers ();
     RiHeatAdd ( RiHeatKey ( RI_HEAT_KIND_CORP, comp->companyname ).c_str (), 15, "traced" );
     RiHeatAdd ( "feds", 5, "traced" );
+    RiCoverOnCaughtHacking ( comp );            // COVERUP: traced at the case file, or while forging evidence
 }
 
 void RiHeatOnMissionCompleted ( Mission *mission, Person *person )
@@ -199,7 +202,8 @@ void RiHeatDaily ( double decayPerDay )
         }
         else if ( RiHeatKind ( key ) == RI_HEAT_KIND_AGENT ) {
             Person *p = game->GetWorld ()->GetPerson ( (char *) name.c_str () );
-            if ( !p || p->GetStatus () != PERSON_STATUS_NONE ) RiHeatSet ( key, 0 );
+            // COVERUP made the roster rivals citizens (not Agent objects); their heat is still dropped here, as before.
+            if ( !p || p->GetOBJECTID () != OID_AGENT || p->GetStatus () != PERSON_STATUS_NONE ) RiHeatSet ( key, 0 );
         }
     }
 }

@@ -117,7 +117,7 @@ float Scale ( const char *knob )
     return v;
 }
 
-struct ScaleInstaller { ScaleInstaller () { RiDiffSetScaleProvider ( Scale ); } };
+struct ScaleInstaller { ScaleInstaller () { RiDiffAddScaleProvider ( Scale ); } };
 ScaleInstaller g_installScale;
 
 // { "grant_shares": { "count": 2, "shares": 20 } }: free shares in tradeable, unprotected, non-bank companies.

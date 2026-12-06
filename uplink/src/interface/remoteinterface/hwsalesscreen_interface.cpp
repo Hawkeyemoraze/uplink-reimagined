@@ -40,6 +40,7 @@
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/opening/opening.h"              // ReImagined: C6 opening-day purchase counter
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
+#include "reimagined/location/locbonus.h"				// ReImagined: starting location
 #include "mmgr.h"
 
 
@@ -166,7 +167,7 @@ void HWSalesScreenInterface::DrawHWButton ( Button *button, bool highlighted, bo
 
 		}
 
-		bool hasmoney = ( game->GetWorld ()->GetPlayer ()->GetBalance () >= sv->cost );
+		bool hasmoney = ( game->GetWorld ()->GetPlayer ()->GetBalance () >= RiLocScaleI ( "shop_hardware", sv->cost ) );
 
 		if ( hasmoney && RiHwCanBuy ( sale, NULL ) ) 	SetColour ( "DefaultText" );		// ReImagined (HW): dimmed if it does not fit
 		else                SetColour ( "DimmedText" );
@@ -174,7 +175,7 @@ void HWSalesScreenInterface::DrawHWButton ( Button *button, bool highlighted, bo
 		char name [SIZE_SALE_TITLE];		
 		char cost [32];
 		UplinkStrncpy ( name, sale->title, sizeof ( name ) );
-		UplinkSnprintf ( cost, sizeof ( cost ), "%dc", sv->cost );
+		UplinkSnprintf ( cost, sizeof ( cost ), "%dc", RiLocScaleI ( "shop_hardware", sv->cost ) );
 		GciDrawText ( button->x + 5, button->y + 10, name );		
 		GciDrawText ( button->x + 330, button->y + 10, cost );
 
@@ -279,7 +280,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 		// Check the player has the money
 		//
 
-		if ( game->GetWorld ()->GetPlayer ()->GetBalance () < sv->cost ) {
+		if ( game->GetWorld ()->GetPlayer ()->GetBalance () < RiLocScaleI ( "shop_hardware", sv->cost ) ) {
 
 			EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.you_do_not_have_enough", "You do not have enough credits to purchase this device.") );		// ReImagined (D1-bulk)
 			return;
@@ -375,7 +376,7 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 
 		// Item purchased
 
-		game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost * -1, "Uplink hardware sales" );
+		game->GetWorld ()->GetPlayer ()->ChangeBalance ( RiLocScaleI ( "shop_hardware", sv->cost ) * -1, "Uplink hardware sales" );
 		RiOpeningOnHardwarePurchase ();					// ReImagined: C6 opening-day purchase counter
 
 		// Schedule an Install Hardware Event

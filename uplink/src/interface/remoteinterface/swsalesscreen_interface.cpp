@@ -38,6 +38,7 @@
 #include "reimagined/localization/localization.h"	// ReImagined (C6)
 #include "reimagined/opening/opening.h"              // ReImagined: C6 opening-day purchase counter
 #include "reimagined/tutorial/manual_interface.h"	// ReImagined (C6)
+#include "reimagined/location/locbonus.h"				// ReImagined: starting location
 #include "mmgr.h"
 
 // === Initialise static variables ============================================
@@ -122,7 +123,7 @@ void SWSalesScreenInterface::DrawSWButton ( Button *button, bool highlighted, bo
 
 		}
 
-		bool hasmoney = ( game->GetWorld ()->GetPlayer ()->GetBalance () >= sv->cost );
+		bool hasmoney = ( game->GetWorld ()->GetPlayer ()->GetBalance () >= RiLocScaleI ( "shop_software", sv->cost ) );
 
 		if ( hasmoney ) 	SetColour ( "DefaultText" );
 		else				SetColour ( "DimmedText" );
@@ -133,7 +134,7 @@ void SWSalesScreenInterface::DrawSWButton ( Button *button, bool highlighted, bo
 		char size [32];
 		UplinkStrncpy ( name, sale->title, sizeof ( name ) );
 		UplinkSnprintf ( version, sizeof ( version ), "v%d.0", sv->data );
-		UplinkSnprintf ( cost, sizeof ( cost ), "%dc", sv->cost );
+		UplinkSnprintf ( cost, sizeof ( cost ), "%dc", RiLocScaleI ( "shop_software", sv->cost ) );
 		if ( sale->swhwTYPE != SOFTWARETYPE_HUDUPGRADE ) {
 			UplinkSnprintf ( size, sizeof ( size ), "%dGq", sv->size );
 		}
@@ -239,7 +240,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 
 		// Check the player has space and money
 		int memoryindex = game->GetWorld ()->GetPlayer ()->gateway.databank.FindValidPlacement ( newsw );
-		bool hasmoney = ( game->GetWorld ()->GetPlayer ()->GetBalance () >= sv->cost );
+		bool hasmoney = ( game->GetWorld ()->GetPlayer ()->GetBalance () >= RiLocScaleI ( "shop_software", sv->cost ) );
 
 		if ( ( memoryindex != -1 || sale->swhwTYPE == SOFTWARETYPE_HUDUPGRADE ) && hasmoney ) {
 
@@ -321,7 +322,7 @@ void SWSalesScreenInterface::AcceptClick ( Button *button )
 			// Go ahead and buy it
 			//
 
-			game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost * -1, "Uplink Corporation Software sales" );
+			game->GetWorld ()->GetPlayer ()->ChangeBalance ( RiLocScaleI ( "shop_software", sv->cost ) * -1, "Uplink Corporation Software sales" );
 			RiOpeningOnSoftwarePurchase ();				// ReImagined: C6 opening-day purchase counter
 
 			EclRegisterCaptionChange ( "swsales_details", UT("remote.swsalesscreen.item_purchased", "Item purchased") );		// ReImagined (D1-bulk)

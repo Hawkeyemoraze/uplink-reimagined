@@ -27,6 +27,7 @@
 #include "interface/remoteinterface/nearestgatewayscreen_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/location/locbonus.h"				// ReImagined: starting location
 #include "mmgr.h"
 
 
@@ -188,8 +189,10 @@ void NearestGatewayScreenInterface::Create ( ComputerScreen *newcs )
 			char bname [64];
 			UplinkSnprintf ( bname, sizeof ( bname ), "nearestgateway_location %d", i );
 
-			char tooltip [128];
+			char tooltip [384];
 			UtFormat ( tooltip, sizeof ( tooltip ), UT("remote.nearestgatewayscreen.select_as_your_local_gateway", "Select {1} as your local Gateway"), pgl->city );
+			{ std::string bonus = RiLocBonusText ( pgl->city ); if ( !bonus.empty () ) { char full [384]; UplinkSnprintf ( full, sizeof ( full ), "%s - %s", tooltip, bonus.c_str () ); UplinkStrncpy ( tooltip, full, sizeof ( tooltip ) ); } }		// ReImagined: starting-location bonus
+
 
 			//EclRegisterButton ( x1 + SX(pgl->x), y1 + SY(pgl->y), 7, 7, pgl->city, tooltip, bname );
 			EclRegisterButton ( x1 + (int) ( ( (float) pgl->x / (float) VIRTUAL_WIDTH ) * fullsizeX ), y1 + (int) ( ( (float) pgl->y / (float) VIRTUAL_HEIGHT ) * fullsizeY ), 7, 7, pgl->city, tooltip, bname );

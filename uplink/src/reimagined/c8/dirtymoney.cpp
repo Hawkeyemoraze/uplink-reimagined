@@ -10,6 +10,7 @@
 #include "world/company/mission.h"
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/location/locbonus.h"
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/c8_ids.h"
 #include "reimagined/c8/dirtymoney.h"
@@ -49,7 +50,7 @@ static long long AutoTumble ( long long credits )
     long long today = RiC8DayNow ();
     long long amount = RiTumblerAllowance ( t, g_ledger, version, credits, today );
     if ( amount <= 0 ) return 0;
-    long long fee = RiTumblerFee ( t, version, amount );
+    long long fee = RiTumblerFee ( t, version, amount ); fee = (long long) ( fee * RiLocMult ( "launder_fee" ) + 0.5 );   // ReImagined: starting location
     if ( fee > RiC8PlayerBalance () ) return 0;
 
     g_ledger.dirty += amount;           // through the ledger, so the cap and batch bookkeeping are shared
