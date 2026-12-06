@@ -47,6 +47,7 @@ protected:
 	
 	static void TypeHereDraw ( Button *button, bool highlighted, bool clicked );
 	static void PostClick ( Button *button );
+	static void CloseClick ( Button *button );		// ReImagined
 
 	static void BorderDraw ( Button *button, bool highlighted, bool clicked );
 	static void MessageDraw ( Button *button, bool highlighted, bool clicked );

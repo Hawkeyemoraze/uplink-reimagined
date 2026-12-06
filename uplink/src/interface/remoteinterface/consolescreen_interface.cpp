@@ -104,6 +104,16 @@ void ConsoleScreenInterface::PostClick ( Button *button )
 
 }
 
+// ReImagined: Close button handler
+void ConsoleScreenInterface::CloseClick ( Button *button )
+{
+
+	ConsoleScreenInterface *thisint = (ConsoleScreenInterface *) GetInterfaceScreen ( SCREEN_CONSOLESCREEN );
+	UplinkAssert (thisint);
+	thisint->RunCommand_EXIT ();
+
+}
+
 void ConsoleScreenInterface::TypeHereDraw ( Button *button, bool highlighted, bool clicked )
 {
 
@@ -796,7 +806,11 @@ void ConsoleScreenInterface::Create ( ComputerScreen *newcs )
 
 	if ( !IsVisible () ) {
 
-		EclRegisterButton ( 20, 30, 405, 15, UT("remote.consolescreen.console", "Console"), "", "console_title" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 20, 30, 355, 15, UT("remote.consolescreen.console", "Console"), "", "console_title" );		// ReImagined (D1-bulk)
+
+		// ReImagined: visible Close button (same as typing "exit")
+		EclRegisterButton ( 375, 30, 50, 15, UT("remote.consolescreen.close", "Close"), UT("remote.consolescreen.close_tip", "Leave the console (same as typing exit)"), "console_close" );
+		EclRegisterButtonCallback ( "console_close", CloseClick );
 
 		EclRegisterButton ( 20, 45, 405, NUMLINES * 15 + 10, "", "", "console_border" );
 		EclRegisterButtonCallbacks ( "console_border", BorderDraw, NULL, NULL, NULL );
@@ -857,6 +871,7 @@ void ConsoleScreenInterface::Remove ()
 	if ( IsVisible () ) {
 
 		EclRemoveButton ( "console_title" );
+		EclRemoveButton ( "console_close" );		// ReImagined
 		EclRemoveButton ( "console_border" );
 
 		for ( int ti = 0; ti < NUMLINES; ++ti ) {
