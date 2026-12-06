@@ -26,6 +26,7 @@ using namespace std;
 #define GciAbs(num) (((num)>0)?(num):-(num))
 
 
+static bool _gciHasFocus = true;        // ReImagined: window focus state
 static SDL_Window   *window   = NULL;   // ReImagined: SDL2 window + GL context
 static SDL_GLContext glcontext = NULL;
 static int screenW = 0, screenH = 0;
@@ -1028,9 +1029,16 @@ void GciMainLoop()
 	// ReImagined (A1): the window was resized or moved to another display
 	if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
 	  _GciUpdatePresentation ();
+	// ReImagined: focus tracking, so an unfocused game idles instead of spinning (overlay/alt-tab glitches)
+	if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)  _gciHasFocus = false;
+	if (event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) { _gciHasFocus = true; displayDamaged = true; }
+	if (getenv ( "UPLINK_GFXLOG" ))   // ReImagined: set UPLINK_GFXLOG=1 to log window events to gfxlog.txt
+	  { FILE *lf = fopen ( "gfxlog.txt", "a" ); if (lf) { fprintf ( lf, "%u window event %d (%d,%d)\n", (unsigned) SDL_GetTicks(), (int) event.window.event, event.window.data1, event.window.data2 ); fclose ( lf ); } }
 	if (event.window.event == SDL_WINDOWEVENT_EXPOSED ||
 	    event.window.event == SDL_WINDOWEVENT_RESIZED ||
-	    event.window.event == SDL_WINDOWEVENT_RESTORED)
+	    event.window.event == SDL_WINDOWEVENT_RESTORED ||
+	    event.window.event == SDL_WINDOWEVENT_SHOWN ||
+	    event.window.event == SDL_WINDOWEVENT_MAXIMIZED)
 	  displayDamaged = true;
 	break;
       default: /* Report an unhandled event */
@@ -1040,7 +1048,8 @@ void GciMainLoop()
 
 	if ( !finished ) {
 		/* Let other processes run */
-		// SDL_Delay(1);
+		// ReImagined: yield the CPU while unfocused (~20 fps) so overlays/alt-tab stay smooth
+		if ( !_gciHasFocus ) SDL_Delay(50);
 
 		GciProcessTimerEvents();
 
