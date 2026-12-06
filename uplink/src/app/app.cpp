@@ -113,11 +113,11 @@ void App :: Initialise ()
 void App :: Set ( char *newpath, char *newversion, char *newtype, char *newdate, char *newtitle )
 {
                 
-	UplinkAssert ( strlen ( newpath ) < SIZE_APP_PATH );
-	UplinkAssert ( strlen ( newversion ) < SIZE_APP_VERSION );
-	UplinkAssert ( strlen ( newtype ) < SIZE_APP_TYPE );
-	UplinkAssert ( strlen ( newdate ) < SIZE_APP_DATE );
-	UplinkAssert ( strlen ( newtitle ) < SIZE_APP_TITLE );
+	UplinkTextFits ( newpath, SIZE_APP_PATH );		// ReImagined: warn instead of assert
+	UplinkTextFits ( newversion, SIZE_APP_VERSION );		// ReImagined: warn instead of assert
+	UplinkTextFits ( newtype, SIZE_APP_TYPE );		// ReImagined: warn instead of assert
+	UplinkTextFits ( newdate, SIZE_APP_DATE );		// ReImagined: warn instead of assert
+	UplinkTextFits ( newtitle, SIZE_APP_TITLE );		// ReImagined: warn instead of assert
 
     UplinkStrncpy ( path, newpath, sizeof ( path ) );
     UplinkStrncpy ( version, newversion, sizeof ( version ) );

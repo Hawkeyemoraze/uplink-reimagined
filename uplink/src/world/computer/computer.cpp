@@ -73,7 +73,7 @@ void Computer::SetTYPE ( int newTYPE )
 void Computer::SetName ( char *newname )
 {
 
-	UplinkAssert ( strlen ( newname ) < SIZE_COMPUTER_NAME );
+	UplinkTextFits ( newname, SIZE_COMPUTER_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 }
@@ -83,7 +83,7 @@ void Computer::SetCompanyName ( char *newname )
 
 	if ( newname ) {
 
-		UplinkAssert ( strlen ( newname ) < SIZE_COMPANY_NAME );
+		UplinkTextFits ( newname, SIZE_COMPANY_NAME );		// ReImagined: warn instead of assert
 		UplinkAssert ( game->GetWorld ()->GetCompany ( newname ) );
 		UplinkStrncpy ( companyname, newname, sizeof ( companyname ) );
 
@@ -94,7 +94,7 @@ void Computer::SetCompanyName ( char *newname )
 void Computer::SetIP ( char *newip )
 {
 
-	UplinkAssert ( strlen (newip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( newip ) );
 	UplinkStrncpy ( ip, newip, sizeof ( ip ) );
 

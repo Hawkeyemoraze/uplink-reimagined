@@ -165,7 +165,7 @@ MenuScreenOption::~MenuScreenOption ()
 void MenuScreenOption::SetCaption ( char *newcaption )
 {
 
-	UplinkAssert ( strlen(newcaption) < SIZE_MENUSCREENOPTION_CAPTION );
+	UplinkTextFits ( newcaption, SIZE_MENUSCREENOPTION_CAPTION );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( caption, newcaption, sizeof ( caption ) );
 
 }
@@ -173,7 +173,7 @@ void MenuScreenOption::SetCaption ( char *newcaption )
 void MenuScreenOption::SetTooltip ( char *newtooltip )
 {
 
-	UplinkAssert ( strlen(newtooltip) < SIZE_MENUSCREENOPTION_TOOLTIP );
+	UplinkTextFits ( newtooltip, SIZE_MENUSCREENOPTION_TOOLTIP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( tooltip, newtooltip, sizeof ( tooltip ) );
 
 }

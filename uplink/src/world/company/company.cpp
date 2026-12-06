@@ -45,7 +45,7 @@ Company::~Company()
 void Company::SetName ( char *newname )
 {
 
-	UplinkAssert ( strlen (newname) < SIZE_COMPANY_NAME );
+	UplinkTextFits ( newname, SIZE_COMPANY_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 }
@@ -53,7 +53,7 @@ void Company::SetName ( char *newname )
 void Company::SetBoss ( char *bossname )
 {
 
-	UplinkAssert ( strlen (bossname) < SIZE_PERSON_NAME );
+	UplinkTextFits ( bossname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( boss, bossname, sizeof ( boss ) );
 
 }
@@ -61,7 +61,7 @@ void Company::SetBoss ( char *bossname )
 void Company::SetAdmin ( char *adminname )
 {
 
-	UplinkAssert ( strlen(adminname) < SIZE_PERSON_NAME );
+	UplinkTextFits ( adminname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( administrator, adminname, sizeof ( administrator ) );
 
 }

@@ -448,7 +448,7 @@ void AccessLog::SetTYPE ( int newTYPE )
 void AccessLog::SetFromIP ( char *newfromip )
 {
 
-	UplinkAssert (strlen(newfromip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( newfromip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( fromip, newfromip, sizeof ( fromip ) );
 
 }

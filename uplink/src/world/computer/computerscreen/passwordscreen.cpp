@@ -42,7 +42,7 @@ void PasswordScreen::SetNextPage ( int newnextpage )
 void PasswordScreen::SetPassword ( char *newpassword )
 {
 
-	UplinkAssert ( strlen (newpassword) < SIZE_PASSWORDSCREEN_PASSWORD );
+	UplinkTextFits ( newpassword, SIZE_PASSWORDSCREEN_PASSWORD );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( password, newpassword, sizeof ( password ) );
 
 }

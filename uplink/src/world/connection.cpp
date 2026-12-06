@@ -52,7 +52,7 @@ Connection::~Connection()
 void Connection::SetOwner ( char *newowner )
 {
 
-	UplinkAssert ( strlen (newowner) < 64 );
+	UplinkTextFits ( newowner, 64 );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( owner, newowner, sizeof ( owner ) );
 
 }
@@ -66,7 +66,7 @@ void Connection::AddVLocation ( char *ip )
 
 	size_t newipsize = SIZE_VLOCATION_IP;
 	char *newip = new char [newipsize];
-	UplinkAssert ( strlen (ip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( ip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( newip, ip, newipsize );
 
 	vlocations.PutDataAtEnd ( newip );

@@ -79,27 +79,27 @@ void Mission::SetCompletion ( char *newA, char *newB, char *newC, char *newD, ch
 	// No need to set them if NULL is passed in - they will not be examined after all
 
 	if ( newA ) {
-		UplinkAssert ( strlen(newA) < SIZE_MISSION_COMPLETION );
+		UplinkTextFits ( newA, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
 		UplinkStrncpy ( completionA, newA, sizeof ( completionA ) );
 	}
 
 	if ( newB ) {
-		UplinkAssert ( strlen(newB) < SIZE_MISSION_COMPLETION );
+		UplinkTextFits ( newB, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
 		UplinkStrncpy ( completionB, newB, sizeof ( completionB ) );
 	}
 
 	if ( newC ) {
-		UplinkAssert ( strlen(newC) < SIZE_MISSION_COMPLETION );
+		UplinkTextFits ( newC, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
 		UplinkStrncpy ( completionC, newC, sizeof ( completionC ) );
 	}
 
 	if ( newD ) {
-		UplinkAssert ( strlen(newD) < SIZE_MISSION_COMPLETION );
+		UplinkTextFits ( newD, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
 		UplinkStrncpy ( completionD, newD, sizeof ( completionD ) );
 	}
 
 	if ( newE ) {
-		UplinkAssert ( strlen(newE) < SIZE_MISSION_COMPLETION );
+		UplinkTextFits ( newE, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
 		UplinkStrncpy ( completionE, newE, sizeof ( completionE ) );
 	}
 
@@ -123,7 +123,7 @@ void Mission::SetNpcPriority ( bool newpriority )
 void Mission::SetDescription ( char *newdescription )
 {
 
-	UplinkAssert ( strlen ( newdescription ) < SIZE_MISSION_DESCRIPTION );
+	UplinkTextFits ( newdescription, SIZE_MISSION_DESCRIPTION );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( description, newdescription, sizeof ( description ) );
 
 }
@@ -196,7 +196,7 @@ void Mission::SetWhoIsTheTarget ( char *answer )
 void Mission::SetEmployer ( char *newemployer )
 {
 
-	UplinkAssert ( strlen (newemployer) < 64 );
+	UplinkTextFits ( newemployer, 64 );		// ReImagined: warn instead of assert
 	UplinkAssert ( game->GetWorld ()->GetCompany (newemployer) );
 
 	UplinkStrncpy ( employer, newemployer, sizeof ( employer ) );
@@ -206,7 +206,7 @@ void Mission::SetEmployer ( char *newemployer )
 void Mission::SetContact ( char *newcontact )
 {
 
-	UplinkAssert ( strlen (newcontact) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newcontact, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkAssert ( game->GetWorld ()->GetPerson ( newcontact ) );
 
 	UplinkStrncpy ( contact, newcontact, sizeof ( contact ) );
@@ -250,7 +250,7 @@ void Mission::SetAcceptRating ( int newrating )
 void Mission::GiveLink ( char *ip )
 {
 
-	UplinkAssert ( strlen (ip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( ip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	size_t theipsize = SIZE_VLOCATION_IP;
 	char *theip = new char [theipsize];
 	UplinkStrncpy ( theip, ip, theipsize );
@@ -261,7 +261,7 @@ void Mission::GiveLink ( char *ip )
 void Mission::GiveCode ( char *ip, char *code )
 {
 
-	UplinkAssert ( strlen (ip) < SIZE_VLOCATION_IP );
+	UplinkTextFits ( ip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	char theip [SIZE_VLOCATION_IP];
 	UplinkStrncpy ( theip, ip, sizeof ( theip ) );
 

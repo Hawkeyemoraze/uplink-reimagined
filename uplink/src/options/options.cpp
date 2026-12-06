@@ -640,7 +640,7 @@ Option::~Option()
 void Option::SetName ( char *newname )
 {
 
-	UplinkAssert ( strlen(newname) < SIZE_OPTION_NAME );
+	UplinkTextFits ( newname, SIZE_OPTION_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 }
@@ -648,7 +648,7 @@ void Option::SetName ( char *newname )
 void Option::SetTooltip ( char *newtooltip )
 {
 
-	UplinkAssert ( strlen(newtooltip) < SIZE_OPTION_TOOLTIP );
+	UplinkTextFits ( newtooltip, SIZE_OPTION_TOOLTIP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( tooltip, newtooltip, sizeof ( tooltip ) );
 
 }

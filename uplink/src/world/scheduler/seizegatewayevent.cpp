@@ -46,7 +46,7 @@ SeizeGatewayEvent::~SeizeGatewayEvent ()
 void SeizeGatewayEvent::SetName ( char *newname )
 {
 
-	UplinkAssert ( strlen(newname) < SIZE_PERSON_NAME );
+	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 }

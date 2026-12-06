@@ -175,7 +175,7 @@ void ClientStatusInterface::MainMenuClick ( Button *button )
 void ClientStatusInterface::SetHardware	( char *newhw )
 {
 
-	UplinkAssert ( strlen(newhw) < sizeof(hardware) );
+	UplinkTextFits ( newhw, sizeof(hardware) );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( hardware, newhw, sizeof ( hardware ) );
 
 	EclDirtyButton ( "status_gatewaybg" );
@@ -185,7 +185,7 @@ void ClientStatusInterface::SetHardware	( char *newhw )
 void ClientStatusInterface::SetHUDUpgrades ( char *newhud )
 {
 	
-	UplinkAssert ( strlen(newhud) < sizeof(hudupgrades) );
+	UplinkTextFits ( newhud, sizeof(hudupgrades) );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( hudupgrades, newhud, sizeof ( hudupgrades ) );
 
 	EclDirtyButton ( "status_gatewaybg" );
@@ -195,7 +195,7 @@ void ClientStatusInterface::SetHUDUpgrades ( char *newhud )
 void ClientStatusInterface::SetConnection	( char *newconnection )
 {
 
-	UplinkAssert ( strlen(newconnection) < sizeof(connection) );
+	UplinkTextFits ( newconnection, sizeof(connection) );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( connection, newconnection, sizeof ( connection ) );
 
 	EclDirtyButton ( "status_gatewaybg" );
@@ -205,7 +205,7 @@ void ClientStatusInterface::SetConnection	( char *newconnection )
 void ClientStatusInterface::SetRating ( char *newrating )
 {
 	
-	UplinkAssert ( strlen(newrating) < sizeof(ratings) );
+	UplinkTextFits ( newrating, sizeof(ratings) );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( ratings, newrating, sizeof ( ratings ) );
 
 	EclDirtyButton ( "status_personalbg" );
@@ -215,7 +215,7 @@ void ClientStatusInterface::SetRating ( char *newrating )
 void ClientStatusInterface::SetFinancial ( char *newfinancial )
 {
 
-	UplinkAssert (strlen(newfinancial) < sizeof(financial) );
+	UplinkTextFits ( newfinancial, sizeof(financial) );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( financial, newfinancial, sizeof ( financial ) );
 
 	EclDirtyButton ( "status_personalbg" );
@@ -225,7 +225,7 @@ void ClientStatusInterface::SetFinancial ( char *newfinancial )
 void ClientStatusInterface::SetCriminal  ( char *newcriminal )
 {
 
-	UplinkAssert (strlen(newcriminal) < sizeof(criminal) );
+	UplinkTextFits ( newcriminal, sizeof(criminal) );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( criminal, newcriminal, sizeof ( criminal ) );
 
 	EclDirtyButton ( "status_personalbg" );

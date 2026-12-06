@@ -206,7 +206,7 @@ void SharesViewScreenInterface::UpdateStatus ()
 void SharesViewScreenInterface::SetCompanyName ( char *newcompanyname )
 {
 
-	UplinkAssert ( strlen(newcompanyname) < SIZE_COMPANY_NAME );
+	UplinkTextFits ( newcompanyname, SIZE_COMPANY_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( companyname, newcompanyname, sizeof ( companyname ) );
 
 	//
