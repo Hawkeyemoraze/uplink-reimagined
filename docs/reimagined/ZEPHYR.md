@@ -29,8 +29,7 @@ button prefix `ri_zos_`.
 
 The shell is **on by default** and replaces the classic HUD. "Use the classic HUD" in the
 ZephyrOS menu turns it off (hidden option `zephyr_shell` 0); the classic toolbar's Ops menu
-→ **ZephyrOS** turns it back on. Smoke modes other than `zephyr` keep the classic HUD so
-their screenshots stay comparable.
+→ **ZephyrOS** turns it back on. Smoke modes run with the shell on too; only a mode that turns it off captures the classic HUD.
 
 - **Classic HUD hidden**: the bottom toolbar (and its mail / mission icons and feature
   buttons), the top-left date / location / speed bar and the mini map are *hidden, not

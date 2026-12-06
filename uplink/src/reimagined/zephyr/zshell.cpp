@@ -876,9 +876,8 @@ bool ZosEnabled ()
     if ( !app || !app->GetOptions () ) return false;
     Option *o = app->GetOptions ()->GetOption ( (char *) ZOS_OPTION );
     if ( o ) return o->value != 0;
-    // On by default. Smoke modes other than the shell's own capture the classic HUD they test.
-    const char *mode = RiSmokeModeName ();
-    if ( mode && *mode && strcmp ( mode, "zephyr" ) != 0 ) return false;
+    // On by default, in smoke modes too (ReImagined: tests run the HUD players see).
+    // A mode that needs the classic HUD calls ZosSetEnabled ( false ) itself.
     return true;
 }
 
