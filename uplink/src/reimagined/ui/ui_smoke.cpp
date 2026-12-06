@@ -235,6 +235,49 @@ bool TestTool ( const char *tool, std::string &error )
 }
 
 // The sidebar panel can be dragged as a whole, and remembers where it was put.
+// Resize the status panel by its bottom-left grip: the background follows the corner, every
+// button stays inside the new box, and a rebuild brings back the same size.
+bool TestResize ( LocalInterface *li, std::string &error )
+{
+    Button *grip = EclGetButton ( (char *) "riwin_grip_l" );
+    Button *bg = EclGetButton ( (char *) "localint_background" );
+    if ( !grip || !bg ) return Fail ( error, "the status panel has no resize grip" );
+    int l = bg->x, t = bg->y, w = bg->width, h = bg->height;
+    int gx = grip->x + grip->width / 2, gy = grip->y + grip->height / 2;
+    char *top = EclGetButtonAtCoord ( gx, gy );
+    if ( !top || strcmp ( top, "riwin_grip_l" ) != 0 ) return Fail ( error, "the resize grip is covered by %s", top ? top : "nothing" );
+
+    Drag ( gx, gy, gx - 60, gy + 20 );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg ) return Fail ( error, "the background went away during a resize" );
+    char got [128];
+    snprintf ( got, sizeof ( got ), "%d,%d %dx%d -> %d,%d %dx%d", l, t, w, h, bg->x, bg->y, bg->width, bg->height );
+    if ( bg->x != l - 60 || bg->y != t || bg->width != w + 60 || bg->height != h + 20 )
+        return Fail ( error, "resizing from the bottom-left grip gave %s", got );
+    int nl = bg->x, nt = bg->y, nw = bg->width, nh = bg->height;
+    for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+        Button *m = EclGetButtonAtIndex ( i );
+        if ( !m || !m->name || strncmp ( m->name, "status", 6 ) != 0 ) continue;
+        if ( m->x < nl - 2 || m->y < nt - 2 || m->x + m->width > nl + nw + 2 || m->y + m->height > nt + nh + 2 )
+            return Fail ( error, "%s is outside the resized panel (%s)", m->name, got );
+    }
+
+    li->RunScreen ( SCREEN_STATUS, -1 );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->x != nl || bg->y != nt || bg->width != nw || bg->height != nh )
+        return Fail ( error, "the resized panel came back at another size (%s)", got );
+    grip = EclGetButton ( (char *) "riwin_grip_r" );
+    if ( !grip || grip->x + grip->width != nl + nw || grip->y + grip->height != nt + nh )
+        return Fail ( error, "the right grip is not at the corner of the rebuilt panel" );
+
+    // too small: stops at the smallest size
+    gx = grip->x + grip->width / 2; gy = grip->y + grip->height / 2;
+    Drag ( gx, gy, gx - 400, gy - 400 );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->width < w / 2 || bg->height < h / 2 ) return Fail ( error, "a panel could be shrunk below its smallest size" );
+    return true;
+}
+
 bool TestPanel ( std::string &error )
 {
     LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
@@ -261,10 +304,10 @@ bool TestPanel ( std::string &error )
     }
     if ( inside.size () < 3 ) return Fail ( error, "the status panel has fewer than 3 buttons" );
 
-    // a point where the background itself is on top
+    // a point where the background itself is on top, away from the edges (those resize it)
     int px = -1, py = -1;
-    for ( int y = bg->y + 4; y < bg->y + bg->height && px < 0; y += 6 )
-        for ( int x = bg->x + 4; x < bg->x + bg->width; x += 6 ) {
+    for ( int y = bg->y + 12; y < bg->y + bg->height - 12 && px < 0; y += 6 )
+        for ( int x = bg->x + 12; x < bg->x + bg->width - 12; x += 6 ) {
             char *top = EclGetButtonAtCoord ( x, y );
             if ( top && strcmp ( top, "localint_background" ) == 0 ) { px = x; py = y; break; }
         }
@@ -288,6 +331,7 @@ bool TestPanel ( std::string &error )
         Button *m = EclGetButton ( (char *) inside [i].name.c_str () );
         if ( m && ( m->x != inside [i].x - 40 || m->y != inside [i].y + 30 ) ) return Fail ( error, "%s came back at the wrong place after a rebuild", inside [i].name.c_str () );
     }
+    if ( !TestResize ( li, error ) ) return false;
     WindowLayoutReset ();
     // close it again: the save/load round trip that follows starts from a plain screen
     li->RunScreen ( SCREEN_NONE, -1 );

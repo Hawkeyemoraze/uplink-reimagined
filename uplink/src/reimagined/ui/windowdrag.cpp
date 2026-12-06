@@ -22,6 +22,12 @@
 
 #include "reimagined/ui/windowdrag.h"
 #include "reimagined/platform/atomicfile.h"
+#include "reimagined/localization/localization.h"
+
+#ifdef WIN32
+#include <windows.h>
+#endif
+#include <GL/gl.h>
 
 #include <map>
 #include <set>
@@ -53,6 +59,19 @@ static std::vector<Rect> obstacles;				// Other windows' boxes, gathered when a 
 #define WINDOWDRAG_SNAP     10					// Pixels from a screen edge at which the window snaps to it
 #define WINDOWDRAG_KEEPSEEN 60					// At least this much of the window stays on screen
 
+// Resizing a main panel: a press on a corner grip, or within a few pixels of the panel's
+// edge, drags that edge instead of the whole panel.
+enum { EDGE_L = 1, EDGE_R = 2, EDGE_T = 4, EDGE_B = 8 };
+#define WINDOWDRAG_EDGE     6					// Pixels inside the panel's border that grab the edge
+#define WINDOWDRAG_ZONE     48					// Border band whose buttons keep their size and follow the edge
+#define WINDOWDRAG_MINPCT   55					// A panel can shrink to this percentage of its built size
+#define WINDOWDRAG_GRIP     12					// Size of the corner grips
+static const char *gripnames [2] = { "riwin_grip_l", "riwin_grip_r" };	// bottom-left, bottom-right
+static int resizeedges = 0;						// EDGE_* being dragged, 0 = moving the window
+static Rect resizerect = { 0, 0, 0, 0 };		// Panel box during the resize
+struct Geom { std::string name; int x, y, w, h; };
+static std::vector<Geom> dragstart;				// Members' boxes when the resize began
+
 
 // Tools that have no MoveTo of their own, so the window can't tell us its
 // buttons. They are found by name instead: "<prefix> <pid>" and "<prefix>_xxx <pid>".
@@ -66,7 +85,8 @@ static const char *nameprefixes [] = { "passwordbreaker", "dictionaryhacker", "i
 
 #define WINDOWLAYOUT_LIMIT 900						// Ignore absurd offsets from a hand-edited file
 
-static std::map<std::string, std::pair<int,int> > layout;
+struct LayoutEntry { int dx, dy, dw, dh; };	// moved by dx,dy; panels also grown by dw,dh
+static std::map<std::string, LayoutEntry> layout;
 static bool layoutloaded = false;
 
 static std::string LayoutPath ()
@@ -85,9 +105,11 @@ static void LayoutLoad ()
 		if ( line.compare ( 0, 6, "#snap " ) == 0 ) { snapOn = atoi ( line.c_str () + 6 ) != 0; continue; }
 		std::istringstream ls ( line );
 		std::string name;
-		int dx, dy;
-		if ( ls >> name >> dx >> dy && abs ( dx ) <= WINDOWLAYOUT_LIMIT && abs ( dy ) <= WINDOWLAYOUT_LIMIT )
-			layout [name] = std::make_pair ( dx, dy );
+		int dx, dy, dw = 0, dh = 0;
+		if ( !( ls >> name >> dx >> dy ) || abs ( dx ) > WINDOWLAYOUT_LIMIT || abs ( dy ) > WINDOWLAYOUT_LIMIT ) continue;
+		if ( !( ls >> dw >> dh ) || abs ( dw ) > WINDOWLAYOUT_LIMIT || abs ( dh ) > WINDOWLAYOUT_LIMIT ) dw = dh = 0;	// older files: position only
+		LayoutEntry e = { dx, dy, dw, dh };
+		layout [name] = e;
 	}
 }
 
@@ -95,8 +117,11 @@ static void LayoutSave ()
 {
 	std::ostringstream out;
 	out << "#snap " << ( snapOn ? 1 : 0 ) << "\n";
-	for ( std::map<std::string, std::pair<int,int> >::iterator i = layout.begin (); i != layout.end (); ++i )
-		out << i->first << " " << i->second.first << " " << i->second.second << "\n";
+	for ( std::map<std::string, LayoutEntry>::iterator i = layout.begin (); i != layout.end (); ++i ) {
+		out << i->first << " " << i->second.dx << " " << i->second.dy;
+		if ( i->second.dw != 0 || i->second.dh != 0 ) out << " " << i->second.dw << " " << i->second.dh;
+		out << "\n";
+	}
 	RiAtomicWriteText ( LayoutPath (), out.str () );
 }
 
@@ -223,6 +248,103 @@ static std::set<std::string> panelmembers;		// Buttons the screen built
 static std::set<std::string> panelprefixes;		// Their name prefixes, up to the first '_'
 static int panelscreen = -1;					// Screen code of the panel, -1 = none
 static Rect panelrect = { 0, 0, 0, 0 };
+static Rect panelbuilt = { 0, 0, 0, 0 };		// The panel's box as the screen built it
+static std::vector<Geom> panelorig;				// Its buttons' boxes as built: a resize always maps from these
+
+static bool IsGrip ( const char *name )
+{
+	return name && ( strcmp ( name, gripnames [0] ) == 0 || strcmp ( name, gripnames [1] ) == 0 );
+}
+
+static void SetButtonRect ( const char *name, int x, int y, int w, int h )
+{
+	Button *b = EclGetButton ( (char *) name );
+	if ( !b ) return;
+	if ( w < 1 ) w = 1;
+	if ( h < 1 ) h = 1;
+	if ( b->x == x && b->y == y && b->width == w && b->height == h ) return;
+	EclDirtyRectangle ( b->x, b->y, b->width, b->height );
+	b->x = x; b->y = y; b->width = w; b->height = h;
+	EclDirtyButton ( (char *) name );
+}
+
+// Where coordinate v of the old span a0..a1 lands in the new span b0..b1. A band at each end
+// keeps its size and follows that edge (title bars, close buttons, bottom rows); the middle
+// stretches. The map only ever increases, so buttons never cross over each other.
+static int MapSpan ( int v, int a0, int a1, int b0, int b1 )
+{
+	int z = ( a1 - a0 ) / 4;
+	if ( z > WINDOWDRAG_ZONE ) z = WINDOWDRAG_ZONE;
+	if ( v <= a0 + z ) return b0 + ( v - a0 );
+	if ( v >= a1 - z ) return b1 - ( a1 - v );
+	int from = ( a1 - a0 ) - 2 * z, to = ( b1 - b0 ) - 2 * z;
+	if ( from <= 0 ) return b0 + ( v - a0 );
+	return b0 + z + (int) ( (long long) ( v - a0 - z ) * to / from );
+}
+
+// Screens that draw their own fixed-height rows (row numbers beside the memory blocks): their
+// rows keep their height and stay put when the panel gets taller; only what reaches the bottom
+// band (scroll bars, the background) follows the bottom edge. Phase 3 lets them show more rows.
+static bool RowsKeepHeight ()
+{
+	return panelscreen == SCREEN_MEMORY;
+}
+
+static int MapRows ( int v, int a0, int a1, int b0, int b1 )
+{
+	int z = ( a1 - a0 ) / 4;
+	if ( z > WINDOWDRAG_ZONE ) z = WINDOWDRAG_ZONE;
+	if ( v >= a1 - z ) return b1 - ( a1 - v );
+	int m = b0 + ( v - a0 );
+	return m > b1 - z ? b1 - z : m;
+}
+
+static void MapGeom ( const Geom &g, const Rect &from, const Rect &to )
+{
+	int l = MapSpan ( g.x, from.l, from.r, to.l, to.r ), r = MapSpan ( g.x + g.w, from.l, from.r, to.l, to.r );
+	int t = MapSpan ( g.y, from.t, from.b, to.t, to.b ), b = MapSpan ( g.y + g.h, from.t, from.b, to.t, to.b );
+	if ( RowsKeepHeight () ) {
+		t = MapRows ( g.y, from.t, from.b, to.t, to.b );
+		b = MapRows ( g.y + g.h, from.t, from.b, to.t, to.b );
+	}
+	SetButtonRect ( g.name.c_str (), l, t, r - l, b - t );
+}
+
+static void PlaceGrips ()
+{
+	SetButtonRect ( gripnames [0], panelrect.l, panelrect.b - WINDOWDRAG_GRIP, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
+	SetButtonRect ( gripnames [1], panelrect.r - WINDOWDRAG_GRIP, panelrect.b - WINDOWDRAG_GRIP, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
+}
+
+// Lays the panel out in the box r: buttons the screen built map from their built boxes,
+// buttons it added later map from where they were when the resize began.
+static void LayoutPanelInto ( const Rect &r, const std::vector<Geom> *later, const Rect &laterfrom )
+{
+	for ( size_t i = 0; i < panelorig.size (); ++i ) MapGeom ( panelorig [i], panelbuilt, r );
+	if ( later ) for ( size_t i = 0; i < later->size (); ++i ) MapGeom ( (*later) [i], laterfrom, r );
+	panelrect = r;
+	PlaceGrips ();
+}
+
+// The diagonal ridges of a corner grip
+static void GripDraw ( Button *button, bool highlighted, bool clicked )
+{
+	if ( panelscreen == -1 || !game || !game->IsRunning () ) return;
+	if ( game->GetInterface ()->GetLocalInterface ()->InScreen () != panelscreen ) return;
+	bool left = strcmp ( button->name, gripnames [0] ) == 0;
+	float a = highlighted || clicked ? 1.0f : 0.55f;
+	glColor4f ( 0.55f * a + 0.2f, 0.75f * a + 0.2f, 1.0f * a, 1.0f );
+	glBegin ( GL_LINES );
+	for ( int k = 3; k < button->width; k += 4 ) {
+		int x0 = left ? button->x + 1 : button->x + button->width - 1;
+		int y0 = button->y + button->height - 1 - k;
+		int x1 = left ? button->x + 1 + k : button->x + button->width - 1 - k;
+		int y1 = button->y + button->height - 1;
+		glVertex2i ( x0, y0 );
+		glVertex2i ( x1, y1 );
+	}
+	glEnd ();
+}
 
 static std::string NamePrefix ( const char *name )
 {
@@ -332,6 +454,17 @@ void WindowDragMouseDown ( char *buttonname, int x, int y )
 		armed = true;
 		pressX = lastX = x;
 		pressY = lastY = y;
+		resizeedges = 0;
+		if ( dragispanel ) {
+			if ( strcmp ( buttonname, gripnames [0] ) == 0 ) resizeedges = EDGE_L | EDGE_B;
+			else if ( strcmp ( buttonname, gripnames [1] ) == 0 ) resizeedges = EDGE_R | EDGE_B;
+			else {
+				if ( x < panelrect.l + WINDOWDRAG_EDGE ) resizeedges |= EDGE_L;
+				else if ( x >= panelrect.r - WINDOWDRAG_EDGE ) resizeedges |= EDGE_R;
+				if ( y < panelrect.t + WINDOWDRAG_EDGE ) resizeedges |= EDGE_T;
+				else if ( y >= panelrect.b - WINDOWDRAG_EDGE ) resizeedges |= EDGE_B;
+			}
+		}
 	}
 
 }
@@ -347,6 +480,19 @@ void WindowDragMouseMove ( int x, int y )
 			return;
 
 		dragging = true;
+		if ( resizeedges ) {
+			dragstart.clear ();
+			for ( int i = 0; i < nummembers; ++i ) {
+				Button *mb = EclGetButton ( members [i] );
+				if ( !mb || IsGrip ( mb->name ) ) continue;
+				bool built = false;
+				for ( size_t k = 0; k < panelorig.size () && !built; ++k ) built = panelorig [k].name == mb->name;
+				if ( built ) continue;
+				Geom g = { mb->name, mb->x, mb->y, mb->width, mb->height };
+				dragstart.push_back ( g );
+			}
+			resizerect = panelrect;
+		}
 
 		// Bounding box of the window, so it can snap to the screen edges and stay reachable
 		bool any = false;
@@ -394,13 +540,55 @@ void WindowDragMouseMove ( int x, int y )
 
 	}
 
+	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+
+	if ( resizeedges ) {
+
+		// The dragged edges follow the pointer, snap like a moving window, and stop at the
+		// screen and at the smallest size the panel can take.
+		int dx = x - pressX, dy = y - pressY;
+		Rect s = resizerect, n = s;
+		if ( resizeedges & EDGE_L ) n.l += dx;
+		if ( resizeedges & EDGE_R ) n.r += dx;
+		if ( resizeedges & EDGE_T ) n.t += dy;
+		if ( resizeedges & EDGE_B ) n.b += dy;
+
+		if ( snapOn ) {
+			std::vector<Rect> targets = obstacles;
+			Rect scr = { 0, 0, screenw, screenh };
+			targets.push_back ( scr );
+			int bestX = WINDOWDRAG_SNAP + 1, bestY = WINDOWDRAG_SNAP + 1, snapX = 0, snapY = 0;
+			int ex = ( resizeedges & EDGE_L ) ? n.l : n.r, ey = ( resizeedges & EDGE_T ) ? n.t : n.b;
+			for ( size_t k = 0; k < targets.size (); ++k ) {
+				int cx [2] = { targets [k].l, targets [k].r }, cy [2] = { targets [k].t, targets [k].b };
+				for ( int c = 0; c < 2; ++c ) {
+					if ( abs ( cx [c] - ex ) < bestX ) { bestX = abs ( cx [c] - ex ); snapX = cx [c]; }
+					if ( abs ( cy [c] - ey ) < bestY ) { bestY = abs ( cy [c] - ey ); snapY = cy [c]; }
+				}
+			}
+			if ( bestX <= WINDOWDRAG_SNAP && ( resizeedges & ( EDGE_L | EDGE_R ) ) ) { if ( resizeedges & EDGE_L ) n.l = snapX; else n.r = snapX; }
+			if ( bestY <= WINDOWDRAG_SNAP && ( resizeedges & ( EDGE_T | EDGE_B ) ) ) { if ( resizeedges & EDGE_T ) n.t = snapY; else n.b = snapY; }
+		}
+
+		int minw = ( panelbuilt.r - panelbuilt.l ) * WINDOWDRAG_MINPCT / 100;
+		int minh = ( panelbuilt.b - panelbuilt.t ) * WINDOWDRAG_MINPCT / 100;
+		if ( screenw > 0 ) { if ( n.l < 0 ) n.l = 0; if ( n.r > screenw ) n.r = screenw; }
+		if ( screenh > 0 ) { if ( n.t < 0 ) n.t = 0; if ( n.b > screenh ) n.b = screenh; }
+		if ( n.r - n.l < minw ) { if ( resizeedges & EDGE_L ) n.l = n.r - minw; else n.r = n.l + minw; }
+		if ( n.b - n.t < minh ) { if ( resizeedges & EDGE_T ) n.t = n.b - minh; else n.b = n.t + minh; }
+
+		if ( n.l == panelrect.l && n.r == panelrect.r && n.t == panelrect.t && n.b == panelrect.b ) return;
+		LayoutPanelInto ( n, &dragstart, resizerect );
+		appliedX = 1;										// something changed: the release must not click
+		return;
+
+	}
+
 	// Where the window should be: follow the pointer, snap to the screen edges, and keep
 	// part of the window on screen so it can always be grabbed again.
 	int wantX = x - pressX;
 	int wantY = y - pressY;
-
-	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
-	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
 
 	if ( screenw > 0 && screenh > 0 && startR > startL && startB > startT ) {
 
@@ -458,7 +646,7 @@ void WindowLayoutApply ( int pid )
 	if ( !game || !game->IsRunning () || !TaskToolName ( pid, tool ) ) return;
 
 	LayoutLoad ();
-	std::map<std::string, std::pair<int,int> >::iterator it = layout.find ( tool );
+	std::map<std::string, LayoutEntry>::iterator it = layout.find ( tool );
 	if ( it == layout.end () ) return;
 
 	// Any button of the window will do to find the rest: ask the window itself
@@ -488,12 +676,15 @@ void WindowLayoutApply ( int pid )
 	}
 
 	for ( size_t i = 0; i < names.size (); ++i )
-		EclMoveButtonBy ( (char *) names [i].c_str (), it->second.first, it->second.second );
+		EclMoveButtonBy ( (char *) names [i].c_str (), it->second.dx, it->second.dy );
 
 }
 
 void WindowLayoutPanelBegin ()
 {
+
+	for ( int g = 0; g < 2; ++g )
+		if ( EclGetButton ( (char *) gripnames [g] ) ) EclRemoveButton ( (char *) gripnames [g] );
 
 	beforepanel.clear ();
 	for ( int i = 0; i < EclGetNumButtons (); ++i ) {
@@ -530,16 +721,40 @@ void WindowLayoutApplyPanel ( int screencode )
 	}
 	if ( !any ) { panelscreen = -1; return; }
 
+	panelbuilt = panelrect;
+	panelorig.clear ();
+	for ( std::set<std::string>::iterator n = panelmembers.begin (); n != panelmembers.end (); ++n ) {
+		Button *m = EclGetButton ( (char *) n->c_str () );
+		if ( !m ) continue;
+		Geom g = { *n, m->x, m->y, m->width, m->height };
+		panelorig.push_back ( g );
+	}
+
 	if ( !game || !game->IsRunning () ) return;
+
+	// Corner grips to resize the panel by, in front of it
+	for ( int g = 0; g < 2; ++g ) {
+		EclRegisterButton ( 0, 0, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP, (char *) "",
+							UT ( "reimagined.ui.layout.resizegrip", "Drag to resize this panel" ), (char *) gripnames [g] );
+		EclRegisterButtonCallbacks ( (char *) gripnames [g], GripDraw, NULL, NULL, button_highlight );
+		panelmembers.insert ( gripnames [g] );
+	}
+	PlaceGrips ();
+
 	LayoutLoad ();
-	std::map<std::string, std::pair<int,int> >::iterator it = layout.find ( PanelKey ( screencode ) );
+	std::map<std::string, LayoutEntry>::iterator it = layout.find ( PanelKey ( screencode ) );
 	if ( it == layout.end () ) return;
 
-	int dx = it->second.first, dy = it->second.second;
-	for ( std::set<std::string>::iterator n = panelmembers.begin (); n != panelmembers.end (); ++n )
-		EclMoveButtonBy ( (char *) n->c_str (), dx, dy );
-	panelrect.l += dx; panelrect.r += dx;
-	panelrect.t += dy; panelrect.b += dy;
+	const LayoutEntry &e = it->second;
+	if ( e.dw == 0 && e.dh == 0 ) {
+		for ( std::set<std::string>::iterator n = panelmembers.begin (); n != panelmembers.end (); ++n )
+			EclMoveButtonBy ( (char *) n->c_str (), e.dx, e.dy );
+		panelrect.l += e.dx; panelrect.r += e.dx;
+		panelrect.t += e.dy; panelrect.b += e.dy;
+		return;
+	}
+	Rect r = { panelbuilt.l + e.dx, panelbuilt.t + e.dy, panelbuilt.r + e.dx + e.dw, panelbuilt.b + e.dy + e.dh };
+	LayoutPanelInto ( r, NULL, panelbuilt );
 
 }
 
@@ -570,16 +785,33 @@ bool WindowDragMouseUp ()
 
 	bool wasdragging = dragging;
 
-	if ( dragging && ( appliedX != 0 || appliedY != 0 ) && nummembers > 0 ) {
+	if ( dragging && resizeedges && dragispanel && !dragkey.empty () ) {
+
+		// The panel's whole box, relative to how the screen built it
+		LayoutLoad ();
+		LayoutEntry &o = layout [dragkey];
+		o.dx = panelrect.l - panelbuilt.l;
+		o.dy = panelrect.t - panelbuilt.t;
+		o.dw = ( panelrect.r - panelrect.l ) - ( panelbuilt.r - panelbuilt.l );
+		o.dh = ( panelrect.b - panelrect.t ) - ( panelbuilt.b - panelbuilt.t );
+		int *v [4] = { &o.dx, &o.dy, &o.dw, &o.dh };
+		for ( int k = 0; k < 4; ++k )
+			if ( abs ( *v [k] ) > WINDOWLAYOUT_LIMIT ) *v [k] = *v [k] < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
+		LayoutSave ();
+
+	}
+	else if ( dragging && ( appliedX != 0 || appliedY != 0 ) && nummembers > 0 ) {
 
 		// Remember the move for this kind of tool, on top of any earlier one
 		if ( !dragkey.empty () ) {
 			LayoutLoad ();
-			std::pair<int,int> &o = layout [dragkey];
-			o.first  += appliedX;
-			o.second += appliedY;
-			if ( abs ( o.first ) > WINDOWLAYOUT_LIMIT ) o.first = o.first < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
-			if ( abs ( o.second ) > WINDOWLAYOUT_LIMIT ) o.second = o.second < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
+			std::map<std::string, LayoutEntry>::iterator found = layout.find ( dragkey );
+			if ( found == layout.end () ) { LayoutEntry z = { 0, 0, 0, 0 }; found = layout.insert ( std::make_pair ( dragkey, z ) ).first; }
+			LayoutEntry &o = found->second;
+			o.dx += appliedX;
+			o.dy += appliedY;
+			if ( abs ( o.dx ) > WINDOWLAYOUT_LIMIT ) o.dx = o.dx < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
+			if ( abs ( o.dy ) > WINDOWLAYOUT_LIMIT ) o.dy = o.dy < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
 			LayoutSave ();
 		}
 
@@ -587,6 +819,8 @@ bool WindowDragMouseUp ()
 
 	armed = false;
 	dragging = false;
+	resizeedges = 0;
+	dragstart.clear ();
 
 	return wasdragging;
 
