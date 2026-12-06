@@ -206,6 +206,7 @@ std::string Do ( int index, int hops )
     int paid = p->GetBalance () - before;
     ++g_stats.done; g_stats.earned += paid;
     g_stats.companies.insert ( comp->companyname );
+    RiBotLedgerHacked ( comp->companyname ); RiBotLedgerJob ( employer.c_str (), comp->companyname, paid > 0 ? paid : pay, "job" ); RiBotLedgerSampleHeat ();
     return F ( "job=done employer=%s company=%s type=%s relays=%d paid=%d balance=%d cleared_logs=%d\n", employer.c_str (), comp->companyname,
                type == MISSION_STEALFILE ? "steal" : "destroy", (int) relays.size (), paid > 0 ? paid : pay, p->GetBalance (), cleared );
 }

@@ -29,6 +29,7 @@
 #include "reimagined/heat/heat.h"
 
 #include "reimagined/bot/bot.h"
+#include "interface/remoteinterface/fileserverscreen_interface.h"	// ReImagined: scroll offset for files
 #include "reimagined/pursuit/pursuit_game.h"
 
 // Input handlers defined in app/opengl.cpp
@@ -186,7 +187,7 @@ std::string CmdFiles ( const std::string & )
 	Computer *comp = RemoteComputer ();
 	if ( !comp ) return NOT_RUNNING;
 	DataBank *db = &comp->databank;
-	std::string out = Format ( "size=%d\n", db->GetSize () );
+	std::string out = Format ( "size=%d\noffset=%d\n", db->GetSize (), FileServerScreenInterface::ScrollOffset () );   // ReImagined: offset = rows scrolled off the top; button = row - offset
 	int memorySize = db->GetSize (), row = 0, lastEnd = -1;
 	Data *lastData = NULL;
 	for ( int m = 0; m < memorySize && db->GetDataSize () > 0; ++m ) {
@@ -358,6 +359,11 @@ void Poll ( int )
 void RiBotRegisterCommand ( const char *name, RiBotCommandFunc func )
 {
 	Commands () [name] = func;
+}
+
+std::string RiBotExecute ( const std::string &line )     // ReImagined: lets the player-bot (bot_play.cpp) reuse the commands
+{
+	return Run ( line );
 }
 
 void RiBot_Start ()
