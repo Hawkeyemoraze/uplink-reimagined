@@ -51,6 +51,7 @@
 #include "reimagined/core/hudbuttons.h"		// ReImagined: Ops menu closes on an outside click
 #include "reimagined/tutorial/tutorial_game.h"	// ReImagined (C6): tutorial highlight
 
+#include "reimagined/cheats/cheats.h"		// ReImagined: cheat menu
 #include "mmgr.h"
 
 //#define  DRAWMOUSE
@@ -653,6 +654,7 @@ void specialkeyboard (int key, int x, int y)
 	switch ( key ) {
 
 		case GCI_KEY_F1:							// Cheat menu
+			RiCheatsHotkey ();						// ReImagined: optional cheat / debug menu (off by default)
 
 #ifdef CHEATMODES_ENABLED
             game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_CHEATS );

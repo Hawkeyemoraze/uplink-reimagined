@@ -180,6 +180,7 @@ void Options::CreateDefaultOptions ()
 	if ( !GetOption ( "game_difficulty" ) )				SetOptionValue ( "game_difficulty", 1, "ReImagined: difficulty of new agents (position in the list on the login screen, 1 = Agent)", false, false );	// ReImagined: C6
 	if ( !GetOption ( "game_story_delay_days" ) )		SetOptionValue ( "game_story_delay_days", 0, "ReImagined: the main plot (Revelation) runs this many days later (0 to 365)", false, true );	// ReImagined: B3
 	if ( !GetOption ( "game_c5_classic_story" ) )		SetOptionValue ( "game_c5_classic_story", 1, "ReImagined: new agents get puzzle hacks in the ARC Infiltration and Darwin missions", true, true );	// ReImagined: C5
+	if ( !GetOption ( "game_cheat_menu" ) )				SetOptionValue ( "game_cheat_menu", 0, "ReImagined: enable the cheat / debug menu (F1). An agent that uses it is flagged and earns no achievements", true, true );	// ReImagined: cheats
 	if ( !GetOption ( "game_world_digest" ) )			SetOptionValue ( "game_world_digest", 1, "ReImagined: send a short daily mail about what changed in the world (new agents; each agent can switch it on the Threat Radar)", true, true );	// ReImagined: Batch 2 legibility
 
 #ifndef TESTGAME

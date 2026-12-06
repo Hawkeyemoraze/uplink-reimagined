@@ -18,6 +18,7 @@
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/achievements/achievements.h"
 #include "reimagined/achievements/achievements_game.h"
+#include "reimagined/cheats/cheats.h"
 
 #include "mmgr.h"
 
@@ -80,6 +81,7 @@ void RiAchievementsCheck ( bool force )
     time_t now = time ( NULL );
     if ( !force && now - last < 5 ) return;
     if ( !game || !game->GetWorld () || !game->GetWorld ()->GetPlayer () ) return;
+    if ( RiCheatsUsed () ) return;                              // ReImagined (cheats): flagged agents earn nothing
 
     RiAchievementsLoad ();
 
