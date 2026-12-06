@@ -17,7 +17,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `type <text>` | type into the field last clicked |
 | `key enter\|esc\|tab\|backspace` | press a key |
 | `shot` | save a screenshot in the user folder |
-| `where`, `files`, `logs` | the connected computer, its files and its logs |
+| `where`, `files`, `logs` | the connected computer, its files and its logs. `files` gives `row=` per line, the number of the `fileserverscreen_file <row>` button; free-space rows are listed as `free` |
 | `software`, `run <title>` | programs you own; start one, then `click` its target |
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
