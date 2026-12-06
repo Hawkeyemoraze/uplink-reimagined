@@ -17,5 +17,12 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `type <text>` | type into the field last clicked |
 | `key enter\|esc\|tab\|backspace` | press a key |
 | `shot` | save a screenshot in the user folder |
+| `where`, `files`, `logs` | the connected computer, its files and its logs |
+| `software`, `run <title>` | programs you own; start one, then `click` its target |
+| `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
+
+## Playing
+
+ Everything else is done with `list` and `click`: buy software and take jobs on their server screens, build a route on the world map (`click worldmap <ip>`, then `click worldmap_connect`), and set game speed with `click hud_speed 1`. Menus animate, so wait a second before listing a freshly opened one.

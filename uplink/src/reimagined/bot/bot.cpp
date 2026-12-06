@@ -6,6 +6,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdarg.h>
 #include <map>
 #include <vector>
 
@@ -17,6 +18,15 @@
 #include "game/game.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "world/message.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/computer/logbank.h"
+#include "world/company/mission.h"
+#include "interface/interface.h"
+#include "interface/taskmanager/taskmanager.h"
+#include "reimagined/heat/heat.h"
 
 #include "reimagined/bot/bot.h"
 
@@ -120,6 +130,147 @@ std::string CmdState ( const std::string & )
 	return buf;
 }
 
+// ---- reading the game, so a player-bot does not depend on what is drawn ----
+
+Player *ThePlayer ()
+{
+	return game && game->IsRunning () ? game->GetWorld ()->GetPlayer () : NULL;
+}
+
+const char *NOT_RUNNING = "error: no game running\n";
+
+std::string Format ( const char *fmt, ... )
+{
+	char buf [1024];
+	va_list args;
+	va_start ( args, fmt );
+	vsnprintf ( buf, sizeof ( buf ), fmt, args );
+	va_end ( args );
+	return buf;
+}
+
+std::string ListData ( DataBank *bank )
+{
+	std::string out = Format ( "size=%d\n", bank->GetSize () );
+	for ( int i = 0; i < bank->GetSize (); ++i ) {
+		Data *data = bank->GetDataFile ( i );
+		if ( data )
+			out += Format ( "%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", i, data->title,
+			                data->TYPE == DATATYPE_PROGRAM ? "program" : "data", data->version, data->size,
+			                data->encrypted, bank->GetMemoryIndex ( i ) );
+	}
+	return out;
+}
+
+Computer *RemoteComputer ()
+{
+	Player *player = ThePlayer ();
+	VLocation *host = player ? player->GetRemoteHost () : NULL;
+	return host ? host->GetComputer () : NULL;
+}
+
+std::string CmdWhere ( const std::string & )
+{
+	Computer *comp = RemoteComputer ();
+	if ( !comp ) return NOT_RUNNING;
+	return Format ( "ip=%s\ncomputer=%s\ncompany=%s\ntrace=%d\n", ThePlayer ()->remotehost, comp->name,
+	                comp->companyname, ThePlayer ()->GetConnection ()->TraceInProgress () ? 1 : 0 );
+}
+
+std::string CmdFiles ( const std::string & )
+{
+	Computer *comp = RemoteComputer ();
+	return comp ? ListData ( &comp->databank ) : NOT_RUNNING;
+}
+
+std::string CmdSoftware ( const std::string & )
+{
+	Player *player = ThePlayer ();
+	return player ? ListData ( &player->gateway.databank ) : NOT_RUNNING;
+}
+
+std::string CmdLogs ( const std::string & )
+{
+	Computer *comp = RemoteComputer ();
+	if ( !comp ) return NOT_RUNNING;
+	std::string out;
+	for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) {
+		if ( !comp->logbank.logs.ValidIndex ( i ) ) continue;
+		AccessLog *log = comp->logbank.logs.GetData ( i );
+		char *text = log->GetDescription ();
+		out += Format ( "%d|type=%d|from=%s|", i, log->TYPE, log->fromip ) + OneLine ( text ) + "\n";
+		delete [] text;
+	}
+	return out;
+}
+
+std::string CmdMissions ( const std::string & )
+{
+	Player *player = ThePlayer ();
+	if ( !player ) return NOT_RUNNING;
+	std::string out;
+	for ( int i = 0; i < player->missions.Size (); ++i ) {
+		Mission *m = player->missions.GetData ( i );
+		if ( m ) out += Format ( "%d|%s|pay=%d|", i, m->employer, m->payment ) + OneLine ( m->description ) + "|" +
+		                OneLine ( m->GetFullDetails () ) + "\n";
+	}
+	return out;
+}
+
+std::string CmdMessages ( const std::string & )
+{
+	Player *player = ThePlayer ();
+	if ( !player ) return NOT_RUNNING;
+	std::string out;
+	for ( int i = 0; i < player->messages.Size (); ++i ) {
+		Message *m = player->messages.GetData ( i );
+		if ( m ) out += Format ( "%d|%s|", i, m->from ) + OneLine ( m->GetSubject () ) + "|" + OneLine ( m->GetBody () ) + "\n";
+	}
+	return out;
+}
+
+std::string CmdLinks ( const std::string &filter )
+{
+	Player *player = ThePlayer ();
+	if ( !player ) return NOT_RUNNING;
+	std::string out;
+	for ( int i = 0; i < player->links.Size (); ++i ) {
+		char *ip = player->links.GetData ( i );
+		VLocation *loc = ip ? game->GetWorld ()->GetVLocation ( ip ) : NULL;
+		if ( !loc ) continue;
+		std::string line = std::string ( ip ) + "|" + OneLine ( loc->computer ) + "\n";
+		if ( filter.empty () || line.find ( filter ) != std::string::npos ) out += line;
+	}
+	return out;
+}
+
+std::string CmdHeat ( const std::string & )
+{
+	if ( !ThePlayer () ) return NOT_RUNNING;
+	std::vector<RiHeatEntry> top;
+	RiHeatTop ( 20, top );
+	std::string out = Format ( "total=%d\n", RiHeatTotal () );
+	for ( size_t i = 0; i < top.size (); ++i ) out += Format ( "%s|%.1f\n", top [i].key.c_str (), top [i].heat );
+	return out;
+}
+
+// Starts a program from the gateway memory, as the software menu does. Click its target next.
+std::string CmdRun ( const std::string &title )
+{
+	Player *player = ThePlayer ();
+	if ( !player ) return NOT_RUNNING;
+	Data *best = NULL;
+	DataBank *bank = &player->gateway.databank;
+	for ( int i = 0; i < bank->GetSize (); ++i ) {
+		Data *data = bank->GetDataFile ( i );
+		if ( data && data->TYPE == DATATYPE_PROGRAM && title == data->title && ( !best || data->version > best->version ) )
+			best = data;
+	}
+	if ( !best ) return "error: you do not own '" + title + "' (see software)\n";
+	game->GetInterface ()->GetTaskManager ()->RunSoftware ( best->title, best->version );
+	return "ok\n";
+}
+
 std::string Run ( const std::string &line )
 {
 	size_t space = line.find ( ' ' );
@@ -199,6 +350,15 @@ void RiBot_Start ()
 	RiBotRegisterCommand ( "key", CmdKey );
 	RiBotRegisterCommand ( "shot", CmdShot );
 	RiBotRegisterCommand ( "state", CmdState );
+	RiBotRegisterCommand ( "where", CmdWhere );
+	RiBotRegisterCommand ( "files", CmdFiles );
+	RiBotRegisterCommand ( "software", CmdSoftware );
+	RiBotRegisterCommand ( "logs", CmdLogs );
+	RiBotRegisterCommand ( "missions", CmdMissions );
+	RiBotRegisterCommand ( "messages", CmdMessages );
+	RiBotRegisterCommand ( "links", CmdLinks );
+	RiBotRegisterCommand ( "heat", CmdHeat );
+	RiBotRegisterCommand ( "run", CmdRun );
 	printf ( "[bot] listening in %s\n", s_dir.c_str () );
 	GciTimerFunc ( 500, Poll, 0 );
 }
