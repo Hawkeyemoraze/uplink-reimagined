@@ -1085,7 +1085,11 @@ int  EclRegisterCaptionChange ( char *bname, char *targetC,
 							    void (*callback) () )
 {
 
-	int time = (int)(strlen(targetC) * 50);
+	// ReImagined: the original revealed text at 50 ms a letter, which made captions and option descriptions crawl.
+	// Now a short quick reveal (3 ms a letter, at most 120 ms); callbacks still fire when it ends.
+	int time = (int)(strlen(targetC) * 3);
+	if ( time > 120 ) time = 120;
+	if ( time < 1 ) time = 1;
 	return EclRegisterCaptionChange ( bname, targetC, time, callback );
 
 }

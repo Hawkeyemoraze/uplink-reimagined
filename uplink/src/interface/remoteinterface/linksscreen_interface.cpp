@@ -36,6 +36,7 @@
 #include "world/computer/computerscreen/linksscreen.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/linkswindow.h"	// ReImagined: glass link screens
 #include "reimagined/ui/windowdrag.h"	// ReImagined: list rows follow a resized screen
 
 #include "mmgr.h"
@@ -149,6 +150,7 @@ void LinksScreenInterface::LinkDraw ( Button *button, bool highlighted, bool cli
 
 	UplinkAssert ( button );
 
+	if ( !RiLinksGlass () )		// ReImagined: the glass panel behind must not be cleared
 	clear_draw ( button->x, button->y, button->width, button->height );
 
 	int linkindex;
@@ -170,7 +172,15 @@ void LinksScreenInterface::LinkDraw ( Button *button, bool highlighted, bool cli
 
     */
 
-	if ( link ) {
+	if ( link && RiLinksGlass () ) {		// ReImagined: glass rows
+
+		char caption [SIZE_COMPUTER_NAME];
+		if ( game->GetWorld ()->GetVLocation ( link ) ) { UplinkStrncpy ( caption, game->GetWorld ()->GetVLocation ( link )->computer, sizeof ( caption ) ); }
+		else { UplinkStrncpy ( caption, "This link has expired", sizeof ( caption ) ); }
+		RiLinksDrawRow ( button, linkindex, link, caption, highlighted );
+
+	}
+	else if ( link ) {
 
 		if ( linkindex % 2 == 0 ) {
 
@@ -271,10 +281,11 @@ void LinksScreenInterface::DeleteLinkDraw ( Button *button, bool highlighted, bo
 	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
     char *link = filteredlist->ValidIndex(linkindex) ? filteredlist->GetData (linkindex) : NULL;
 
-	if ( link ) 
-		imagebutton_draw ( button, highlighted, clicked );
-
-	else
+	if ( link ) {
+		if ( !RiLinksDrawDelete ( button, highlighted, clicked ) )		// ReImagined: glass delete button
+			imagebutton_draw ( button, highlighted, clicked );
+	}
+	else if ( !RiLinksGlass () )
 		clear_draw ( button->x, button->y, button->width, button->height );
 
 }
@@ -384,17 +395,20 @@ void LinksScreenInterface::ShowLinkDraw ( Button *button, bool highlighted, bool
 
 	    VLocation *vl = game->GetWorld ()->GetVLocation (link);
 
-		if ( vl->colored )
+		if ( RiLinksDrawShow ( button, vl->colored ? 2 : ( vl->displayed ? 1 : 0 ), highlighted ) )		// ReImagined: glass map button
+			;
+
+		else if ( vl->colored )
 			imagebutton_draw ( button, highlighted, clicked, iadd_tif, iadd_h_tif, iadd_c_tif );
 
 		else if ( vl->displayed )
 			imagebutton_draw ( button, highlighted, clicked, ilink_tif, ilink_h_tif, ilink_c_tif );
 
-		else
+		else if ( !RiLinksGlass () )
             clear_draw ( button->x, button->y, button->width, button->height );
 
     }
-	else
+	else if ( !RiLinksGlass () )
 		clear_draw ( button->x, button->y, button->width, button->height );
 
 }
@@ -755,6 +769,8 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 
 		}
 
+		RiLinksPanelCreate ();		// ReImagined: glass window behind the screen
+
 		if ( iclose_tif )
 			delete iclose_tif;
 		if ( iclose_h_tif )
@@ -865,6 +881,7 @@ void LinksScreenInterface::Remove ()
 
 	if ( IsVisible () ) {
 
+		RiLinksPanelRemove ();		// ReImagined
 		EclRemoveButton ( "linksscreen_maintitle" );
 		EclRemoveButton ( "linksscreen_subtitle" );
 

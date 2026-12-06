@@ -1651,7 +1651,8 @@ void tooltip_update ( char *newtooltip )
 			currentbuttonname[0] = '\0';
 		}		
 		else {
-			tooltipanimindex = EclRegisterCaptionChange ( "tooltip", newtooltip, tooltip_callback );			
+			// ReImagined: tooltips appear at once (the original typed them out at 50 ms a letter, restarting on every hover)
+			tooltip->SetCaption ( newtooltip );
 		}
 
 	}
