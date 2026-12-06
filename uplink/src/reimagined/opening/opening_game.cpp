@@ -26,6 +26,7 @@
 #include "reimagined/core/saveio.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/difficulty/difficulty.h"
+#include "reimagined/endgame/endgame.h"
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/story/actions.h"
@@ -196,9 +197,9 @@ void RiOpeningApplyBackground ()
     const RiOpeningBackgroundDef *bg = RiOpeningGetData ().Find ( g_state.background );
     if ( !bg ) { printf ( "DATA : saved opening background \"%s\" is not defined\n", g_state.background.c_str () ); return; }
     Player *player = game->GetWorld ()->GetPlayer ();
-    if ( bg->money > 0 ) player->ChangeBalance ( bg->money, (char *) UT ( "reimagined.c6.background_money", "Opening background" ) );
+    if ( bg->money > 0 && !RiEndgameSkipPerks () ) player->ChangeBalance ( bg->money, (char *) UT ( "reimagined.c6.background_money", "Opening background" ) );
     RiStorySetFlag ( ( "c6.bg." + bg->id ).c_str (), 1 );                   // ReImagined: the background's storyline reads these
-    if ( strcmp ( RiDiffPreset (), "story" ) == 0 ) {                      // perks: Story preset only
+    if ( strcmp ( RiDiffPreset (), "story" ) == 0 && !RiEndgameSkipPerks () ) {                      // perks: Story preset only
         RiStorySetFlag ( "c6.perks_on", 1 );
         for ( size_t p = 0; p < bg->perks.size (); ++p ) {
             const RiOpeningPerk &perk = bg->perks [p];

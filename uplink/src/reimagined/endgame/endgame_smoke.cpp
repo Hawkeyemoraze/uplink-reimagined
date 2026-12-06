@@ -125,7 +125,7 @@ int BurnedStage ( int stage, std::string &shot, std::string &error )
         NEEDI ( RiDiffAgentPreset () == "agent" && Near ( RiDiff ( "fine" ), 1.25f ) && Near ( RiDiff ( "b5_regulator" ), 1.3f ) && Near ( RiDiff ( "payment" ), 1.0f ),
                 "Burned is not layered over the Agent table" );
         NEEDI ( RiHeatGet ( "feds" ) >= 40 && RiStoryFlag ( "e5.burned" ), "Burned did not start with the feds watching" );
-        NEEDI ( RiEndgameLegacyUsed () == "credits" && p->GetBalance () == 3000 + 1500, "the Nest egg legacy was not paid" );
+        NEEDI ( RiEndgameLegacyUsed () == "credits" && p->GetBalance () == 3000 + 1500 + 1000, "the Nest egg legacy was not paid" );
         NEEDI ( !RiEndgameProfile ().legacyAvailable && RiStatGet ( "e5.legacy_used" ) == 1, "the legacy was not used up" );
     }
     if ( stage <= 4 ) {                                        // the opening-day chain, unchanged under Burned
