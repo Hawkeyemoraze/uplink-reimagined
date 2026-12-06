@@ -534,3 +534,16 @@ else()
     target_compile_options(ri_coverup_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_coverup_tests COMMAND ri_coverup_tests)
+
+# Data buy-back: selling a destroyed contract file back to its owner (rules, save round trip)
+add_executable(ri_buyback_tests
+    test_buyback.cpp
+    ${RI_SRC}/reimagined/buyback/buybackrules.cpp
+)
+target_include_directories(ri_buyback_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_buyback_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_buyback_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_buyback_tests COMMAND ri_buyback_tests)

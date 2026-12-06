@@ -15,6 +15,7 @@
 #include "world/computer/databank.h"
 
 #include "reimagined/corresp/corresp_game.h"		// ReImagined (CORRESP)
+#include "reimagined/buyback/buyback_game.h"					// ReImagined: data buy-back
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -148,6 +149,7 @@ void Message::Send ()
 	SetDate ( &(game->GetWorld ()->date) );
 
 	if ( RiCorrespOnSend ( this ) ) return;				// ReImagined (CORRESP): the player's mail to a story contact; the message is consumed
+	if ( RiBuybackOnSend ( this ) ) return;				// ReImagined: the player's mail to a victim's recovery desk (data buy-back)
 
 	Person *person = game->GetWorld ()->GetPerson ( to );
 

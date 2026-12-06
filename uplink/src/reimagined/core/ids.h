@@ -75,7 +75,8 @@
 #define RI_SLOT_ECON        34      // Batch 4: line plans, the fixer, front companies, employer chains
 #define RI_SLOT_RIVALS      35      // Batch 3: persistent named rival hackers
 #define RI_SLOT_CHEATS     36      // Cheat / debug / test menu (off by default)
-//                          37..63  free, append here
+#define RI_SLOT_BUYBACK    37      // Selling destroyed-contract data back to its owner (docs/reimagined/BUYBACK.md)
+//                          38..63  free, append here
 
 #define RI_SLOT_COUNT       64
 
