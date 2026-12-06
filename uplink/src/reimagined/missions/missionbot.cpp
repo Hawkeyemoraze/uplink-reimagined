@@ -163,16 +163,22 @@ static std::string View ( const std::string &name )
 static std::string Gen ( const std::vector<std::string> &w )
 {
     if ( w.size () < 2 ) return "error: mission gen <id|chain:id> [company]";
-    Company *employer = FindEmployer ( Join ( w, 2 ) );
-    if ( !employer ) return "error: unknown company";
+    std::string name = Join ( w, 2 );
+    if ( !name.empty () && !FindEmployer ( name ) ) return "error: unknown company";
     RiMissionDataLoad ();
     Mission *m = NULL;
-    if ( w [1].compare ( 0, 6, "chain:" ) == 0 ) {
-        const RiMissionChainDef *def = RiMissionGetTables ().FindChain ( w [1].substr ( 6 ) );
-        if ( !def ) return "error: unknown chain";
-        m = RiMissionStartChain ( *def, employer, 1.0 );
+    // Some contracts need a target an employer's world may lack (a public server, a mainframe): without a
+    // named company try many employers, so the result does not depend on the random world.
+    for ( int attempt = 0; attempt < ( name.empty () ? 60 : 1 ) && !m; ++attempt ) {
+        Company *employer = FindEmployer ( name );
+        if ( !employer ) continue;
+        if ( w [1].compare ( 0, 6, "chain:" ) == 0 ) {
+            const RiMissionChainDef *def = RiMissionGetTables ().FindChain ( w [1].substr ( 6 ) );
+            if ( !def ) return "error: unknown chain";
+            m = RiMissionStartChain ( *def, employer, 1.0 );
+        }
+        else m = RiMissionGenerateEntry ( w [1].c_str (), employer );
     }
-    else m = RiMissionGenerateEntry ( w [1].c_str (), employer );
     if ( !m ) return "error: nothing generated (no suitable target for this employer; try another)";
     CompanyUplink *cu = Bbs ();
     int index = -1;
