@@ -170,11 +170,22 @@ int Stage ( int stage, std::string &shot, std::string &error )
             if ( ZosMenuRowLabel ( 0 ) != "New message..." ) { error = "the Mail dock menu does not start with New message"; return -1; }
             ZRect m = ZosMenuRect ();
             if ( m.y + m.h > Get ( ZOS_BUTTON_DOCK )->y + Get ( ZOS_BUTTON_DOCK )->height ) { error = "the Mail dock menu is not above the dock"; return -1; }
+            // ReImagined: hover the first row; the lit row must be crisp light text (menu hover screenshot)
+            {
+                ZRect hm = ZosMenuRect ();
+                RiSmokePassiveMouse ( hm.x + 30, hm.y + ZOS_MENU_PAD + ZOS_MENU_ROW_H / 2 );
+            }
+            shot = "zephyr-menu-hover.bmp";
+            return 300;
+        }
+
+        case 7:
+        {
             ClickMenuRow ( 0 );
             return 400;
         }
 
-        case 7:
+        case 8:
             if ( ZosMenuIsOpen () ) { error = "the dock menu stayed open after picking a row"; return -1; }
             if ( li->InScreen () != SCREEN_SENDMAIL ) { error = "New message... did not open the send mail screen"; return -1; }
             li->RunScreen ( SCREEN_NONE );
@@ -184,7 +195,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             shot = "zephyr-about.bmp";
             return 400;
 
-        case 8:
+        case 9:
         {
             if ( ZosMenuIsOpen () ) { error = "the ZephyrOS menu stayed open after picking About"; return -1; }
             if ( !ZosAboutIsOpen () ) { error = "About ZephyrOS did not open"; return -1; }
@@ -195,7 +206,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             return 300;
         }
 
-        case 9:
+        case 10:
         {
             if ( ZosAboutIsOpen () ) { error = "the close control did not close About"; return -1; }
             ZRect sp = ZosSpeedControlRect ();
@@ -204,7 +215,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             return 300;
         }
 
-        case 10:
+        case 11:
         {
             if ( game->GameSpeed () != GAMESPEED_PAUSED ) { error = "the menu bar pause control did not pause"; return -1; }
             ZRect sp = ZosSpeedControlRect ();
@@ -212,12 +223,12 @@ int Stage ( int stage, std::string &shot, std::string &error )
             return 300;
         }
 
-        case 11:
+        case 12:
             if ( game->GameSpeed () != GAMESPEED_NORMAL ) { error = "the menu bar play control did not resume"; return -1; }
             ZosSetEnabled ( false );
             return 400;
 
-        case 12:
+        case 13:
             if ( Get ( ZOS_BUTTON_DOCK ) || Get ( ZOS_BUTTON_MENUBAR ) ) { error = "shell buttons left after turning the shell off"; return -1; }
             if ( ZosClassicHudHidden () || !Shown ( "hud_software" ) || !Shown ( "hud_date" ) || !Shown ( "worldmap_smallmap" ) ) {
                 error = "the classic HUD did not come back after turning the shell off";
@@ -227,7 +238,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             shot = "zephyr-classic.bmp";
             return 300;
 
-        case 13:
+        case 14:
             RiSmokeLog ( "zephyr: classic HUD hidden, dock, hover, open, menus, dock menu, About, speed and off all passed" );
             return 0;
     }
