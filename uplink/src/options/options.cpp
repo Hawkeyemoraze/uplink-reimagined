@@ -640,7 +640,7 @@ Option::~Option()
 void Option::SetName ( char *newname )
 {
 
-	UplinkAssert ( strlen(newname) < SIZE_OPTION_NAME );
+	UplinkTextFits ( newname, SIZE_OPTION_NAME );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( name, newname, sizeof ( name ) );
 
 }
