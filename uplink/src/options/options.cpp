@@ -221,11 +221,6 @@ void Options::CreateDefaultOptions ()
 	// mode switch, so the game fills the display at its own resolution and aspect ratio from the first start
 	if ( !GetOption ( "graphics_fullscreen" ) )			SetOptionValue ( "graphics_fullscreen", 1, "Sets the game to run fullscreen or in a window", true, true );
 	if ( !GetOption ( "graphics_borderless" ) )			SetOptionValue ( "graphics_borderless", 1, "Fullscreen uses a borderless window at desktop resolution (no display mode change)", true, true );
-#ifdef WIN32
-	// ReImagined (render overhaul): Direct3D 11 presenter. Off by default: it froze in a session with no display
-	// (the Windows CI machine), so it is chosen in the graphics options; falls back to the OpenGL window if it cannot start
-	if ( !GetOption ( "graphics_d3d11" ) )				SetOptionValue ( "graphics_d3d11", 0, "1 shows the game through Direct3D 11, which stays smooth with overlays, alt-tab and the volume pop-up. 0 uses the plain OpenGL window. Needs a restart.", true, true );
-#endif
 	// ReImagined (A1): UI scaling
 	if ( !GetOption ( "graphics_uiscale" ) )			SetOptionValue ( "graphics_uiscale", 0, "Size of the interface in percent (200 = double size). 0 picks a readable size for your display.", false, true );
 	if ( !GetOption ( "graphics_integerscale" ) )		SetOptionValue ( "graphics_integerscale", 0, "Only enlarge the interface by whole multiples, which keeps every pixel sharp", true, true );
