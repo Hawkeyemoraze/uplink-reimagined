@@ -29,6 +29,7 @@
 #include "reimagined/heat/heat.h"
 
 #include "reimagined/bot/bot.h"
+#include "reimagined/pursuit/pursuit_game.h"
 
 // Input handlers defined in app/opengl.cpp
 void RiSmokeKey ( unsigned char key );
@@ -359,6 +360,7 @@ void RiBot_Start ()
 	RiBotRegisterCommand ( "links", CmdLinks );
 	RiBotRegisterCommand ( "heat", CmdHeat );
 	RiBotRegisterCommand ( "run", CmdRun );
+	RiPursuit_RegisterBot ();	// ReImagined: trace command
 	printf ( "[bot] listening in %s\n", s_dir.c_str () );
 	GciTimerFunc ( 500, Poll, 0 );
 }

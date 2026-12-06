@@ -20,6 +20,7 @@ Style backdrop  gradient
 Style dots      0
 Style routes    arcs
 Style logo      teal
+Style pills     18
 
 ; COLOURNAME                RED     GREEN   BLUE
 ; ==============================================
