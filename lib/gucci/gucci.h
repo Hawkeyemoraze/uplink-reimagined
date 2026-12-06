@@ -68,6 +68,10 @@ void GciDeleteAllTrueTypeFonts ();
 // Applies to fonts loaded afterwards, so reload the fonts after changing it.
 void GciSetSmoothText ( bool smooth );
 bool GciGetSmoothText ();
+void GciSetTextScale ( int percent );		// ReImagined: 85..150, fonts loaded after the call
+int  GciGetTextScale ();
+void GciSetTextShadow ( bool on );			// ReImagined: soft shadow under text
+bool GciGetTextShadow ();
 
 
 /* Graphics flags */

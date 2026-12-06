@@ -183,6 +183,25 @@ bool GraphicOptionsInterface::ChangeOptionValue ( char *option, int newvalue )
         return false;
 
 	}
+	else if ( strcmp ( option, "graphics_textshadow" ) == 0 ) {             // ReImagined (readable text): applies at once
+
+    	app->GetOptions ()->SetOptionValue ( option, newvalue );
+		GciSetTextShadow ( newvalue != 0 );
+
+        return false;
+
+	}
+	else if ( strcmp ( option, "graphics_textsize" ) == 0 ) {               // ReImagined (readable text): fonts reload at once
+
+		if ( newvalue < 85 )  newvalue = 85;
+		if ( newvalue > 150 ) newvalue = 150;
+    	app->GetOptions ()->SetOptionValue ( option, newvalue );
+		GciDeleteAllTrueTypeFonts ();
+		Init_Fonts ();
+
+        return false;
+
+	}
 	else if ( strcmp ( option, "graphics_smoothtext" ) == 0 ) {             // ReImagined (GW-1): applies at once
 
     	app->GetOptions ()->SetOptionValue ( option, newvalue );

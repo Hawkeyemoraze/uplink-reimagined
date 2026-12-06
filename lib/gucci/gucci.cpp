@@ -73,6 +73,34 @@ void GciSetSmoothText ( bool smooth )
 #endif
 }
 
+// ReImagined (readable text): text size in percent of the design size, for fonts loaded after
+// the call, and an optional soft shadow under every text run (contrast on see-through panels).
+static int  gci_textscale  = 100;
+static bool gci_textshadow = false;
+
+void GciSetTextScale ( int percent )
+{
+	if ( percent <= 0 )  percent = 100;		// option not set
+	if ( percent < 85 )  percent = 85;
+	if ( percent > 150 ) percent = 150;
+	gci_textscale = percent;
+}
+
+int GciGetTextScale ()
+{
+	return gci_textscale;
+}
+
+void GciSetTextShadow ( bool on )
+{
+	gci_textshadow = on;
+}
+
+bool GciGetTextShadow ()
+{
+	return gci_textshadow;
+}
+
 bool GciGetSmoothText ()
 {
 #ifdef USE_FTGL
@@ -180,7 +208,18 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
 		if ( renderScale > 1 ) glPixelZoom ( 1.0f, 1.0f );
 		// ReImagined: FTGL reads char* as UTF-8; normalise 8-bit Dev CD text first.
 		static std::string utf8;
-		font->Render(GciNormaliseText(text, utf8));
+		const char *normalised = GciNormaliseText(text, utf8);
+		if ( gci_textshadow ) {
+			// ReImagined (readable text): a soft dark copy one pixel down and right first
+			GLfloat colour [4];
+			glGetFloatv ( GL_CURRENT_COLOR, colour );
+			glColor4f ( 0.0f, 0.0f, 0.0f, colour [3] * 0.65f );
+			glRasterPos2i ( x + 1, y + 1 );
+			font->Render ( normalised );
+			glColor4fv ( colour );
+			glRasterPos2i ( x, y );
+		}
+		font->Render ( normalised );
 		if ( renderScale > 1 ) glPixelZoom ( (GLfloat) renderScale, (GLfloat) renderScale );   // ReImagined (GW-5)
 
 		// ReImagined (A6): Mesa drivers (Linux, and the software renderer CI uses) batch
@@ -240,6 +279,7 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
         }
 #endif // USE_GLTT
 #ifdef USE_FTGL
+        size = ( size * gci_textscale + 50 ) / 100;                              // ReImagined (readable text)
         int pointSize = int (size * 72.0 / 96.0 + 0.5) * GciGetRenderScale ();   // ReImagined (GW-5): rasterise at the render scale
         
         // ReImagined (GW-1): pixmap fonts draw antialiased glyphs (alpha-blended in the
