@@ -17,7 +17,7 @@
         "agent": { "strikes": { "intrusion": 4, "backtrace": 3, "flood": 2, "frame": 1 } },
         "corp":  { "strikes": { "backtrace": 4, "flood": 2, "bounty": 3 } },
         // The feds backtrace from min_heat and raid (vanilla gateway seizure) from raid_min_heat.
-        "feds":  { "strikes": { "backtrace": 1, "raid": 1 }, "min_heat": 60, "raid_min_heat": 90 }
+        "feds":  { "strikes": { "backtrace": 1, "raid": 1 }, "min_heat": 20, "raid_min_heat": 80 }
     },
 
     "strikes": {
@@ -31,5 +31,25 @@
 
     "repair": { "price_fraction": 0.25, "minutes": 10 },
 
-    "heat": { "decay_per_day": 2 }
+    // Heat tiers for "feds" and "corp:*" (docs/reimagined/HEAT.md). Index 0 is tier 1.
+    //   entry_heat: heat at which the tier starts; it is also the floor while the tier holds.
+    //   decay_per_day: cooling per game day inside the tier.
+    //   floor_days: days the floor holds before the tier steps down by one.
+    // Other heat (rival agents, factions) keeps the flat decay_per_day.
+    "heat": {
+        "decay_per_day": 2,
+        "tiers": {
+            "entry_heat":    [1, 20, 40, 60, 80],
+            "decay_per_day": [9, 4, 2.5, 1.5, 0.75],
+            "floor_days":    [0, 10, 20, 40, 90],
+            // Big crimes jump straight to a tier: heat is raised to that tier's entry heat.
+            // Hitting one at or below the tier you are already on adds repeat_heat instead.
+            "crimes": {
+                "bank":       { "feds": 2, "corp": 2 },
+                "government": { "feds": 3 },
+                "named":      { "Global Criminal Database": 4 },
+                "repeat_heat": 2
+            }
+        }
+    }
 }

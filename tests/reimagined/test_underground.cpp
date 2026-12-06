@@ -247,7 +247,7 @@ static void TestBalanceSim ()
     SimResult none = Simulate ( t, 0, 20000, 3, 90 );
     SimResult v1   = Simulate ( t, 1, 20000, 3, 90 );
     SimResult v2   = Simulate ( t, 2, 20000, 3, 90 );
-    printf ( "  balance sim, 20,000 every 3 days for 90 days (fed heat; backtraces from 60, raid at 90):\n" );
+    printf ( "  balance sim, 20,000 every 3 days for 90 days (fed heat; backtraces from 20, raid at 80):\n" );
     printf ( "    never launder : peak %5.1f, over 60 on day %d\n", none.peak, none.dayOver60 );
     printf ( "    V1 by hand    : peak %5.1f, over 60 on day %d, fees %lld\n", v1.peak, v1.dayOver60, v1.fees );
     printf ( "    V2 auto       : peak %5.1f, over 60 on day %d, fees %lld\n", v2.peak, v2.dayOver60, v2.fees );

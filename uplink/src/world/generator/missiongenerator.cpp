@@ -1062,7 +1062,7 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 	//
 
 	BankAccount *taccount = ((BankComputer *) target)->GetRandomAccount ();
-	UplinkAssert ( taccount );
+	if ( !taccount ) return NULL;						// ReImagined: a bank can have no accounts (random world), was an assert
 
 	// Make sure we don't target the player's Uplink bank account
 
@@ -1140,7 +1140,7 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 		BankComputer *receiver = (BankComputer *) WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
 		UplinkAssert ( receiver );
 		BankAccount *raccount = receiver->GetRandomAccount ();
-		UplinkAssert ( raccount );
+		if ( !raccount ) return NULL;						// ReImagined: empty bank, was an assert
 
 		if ( raccount == taccount )		return NULL;				// That would be silly ;)
 
@@ -2048,9 +2048,13 @@ Mission *MissionGenerator::Generate_PayFine ( Person *person, Company *company, 
 	// Locate a target bank account
 	//
 
-	BankComputer *bank = (BankComputer *) WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
-	UplinkAssert (bank);
-	BankAccount *account = bank->GetRandomAccount ();
+	BankComputer *bank = NULL;
+	BankAccount *account = NULL;
+	for ( int tries = 0; tries < 50 && !account; ++tries ) {	// ReImagined: a random bank can have no accounts (callers do not accept NULL), pick another
+		bank = (BankComputer *) WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
+		UplinkAssert (bank);
+		account = bank->GetRandomAccount ();
+	}
 	UplinkAssert (account);
 
 	//
@@ -2514,8 +2518,7 @@ Mission *MissionGenerator::Generate_ChangeAccount ( Company *employer, Computer 
 	BankAccount *sourceaccount = ((BankComputer *) source)->GetRandomAccount ();
 	BankAccount *targetaccount = ((BankComputer *) target)->GetRandomAccount ();
 
-	UplinkAssert ( sourceaccount );
-	UplinkAssert ( targetaccount );
+	if ( !sourceaccount || !targetaccount ) return NULL;	// ReImagined: empty bank, was an assert
 
 	//
 	// Make sure they aren't player accounts
