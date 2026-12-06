@@ -44,6 +44,7 @@
 #include "reimagined/bounce/bounce_game.h"   // ReImagined: bounce knowledge check
 #include "reimagined/worldmap/worldmap_hd.h"  // ReImagined: D3 hi-res map
 #include "reimagined/ui/themedraw.h"   // ReImagined (GW-10)
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-12)
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
@@ -471,13 +472,13 @@ void WorldMapInterface::DrawWorldMapSmall ( Button *button, bool highlighted, bo
 
     if ( highlighted || clicked ) {
 
-        glColor4f ( 0.4f, 0.4f, 0.8f, 1.0f );
+        RiPalColour ( RI_PAL_EDGE, 1.0f, 0.4f, 0.4f, 0.8f );   // ReImagined (GW-12): palette edge
         border_draw ( button );
 
     }
 	else {
 
-		glColor3ub ( 81, 138, 215 );
+		RiPalColour ( RI_PAL_EDGE, 1.0f, 81 / 255.0f, 138 / 255.0f, 215 / 255.0f );   // ReImagined (GW-12): palette edge
 		border_draw ( button );
 
 	}
@@ -581,7 +582,7 @@ void WorldMapInterface::DrawWorldMapLarge ( Button *button, bool highlighted, bo
     // Gimme a border
     //
 
-	glColor3ub ( 81, 138, 215 );
+	RiPalColour ( RI_PAL_EDGE, 1.0f, 81 / 255.0f, 138 / 255.0f, 215 / 255.0f );   // ReImagined (GW-12): palette edge
 	border_draw ( button );
 
     //
@@ -811,7 +812,7 @@ void WorldMapInterface::DrawLocation ( Button *button, bool highlighted, bool cl
 			glColor3ub ( 8, 20, 124 );		glVertex2i ( x + w, y + h );
 		glEnd ();
 
-		glColor3ub ( 81, 138, 215 );
+		RiPalColour ( RI_PAL_EDGE, 1.0f, 81 / 255.0f, 138 / 255.0f, 215 / 255.0f );   // ReImagined (GW-12): palette edge
 
 		glBegin ( GL_LINE_LOOP );
 			glVertex2i ( x, y + h );
@@ -992,7 +993,7 @@ void WorldMapInterface::ZoomButtonDraw ( Button *button, bool highlighted, bool 
     // 
     // Zoom bar
 
-    glColor3ub ( 81, 138, 215 );
+    RiPalColour ( RI_PAL_EDGE, 1.0f, 81 / 255.0f, 138 / 255.0f, 215 / 255.0f );   // ReImagined (GW-12): palette edge
 
     glBegin ( GL_TRIANGLES );
         glVertex2i ( button->x, button->y + 5 );    

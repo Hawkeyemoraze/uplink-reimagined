@@ -102,3 +102,12 @@ float RiThemeGlassOpacity ()
     if ( pct > 100 ) pct = 100;
     return pct / 100.0f;
 }
+
+// ReImagined (GW-12)
+float RiThemeShine ()
+{
+    int pct = RiThemeStyleInt ( "shine", 100 );
+    if ( pct < 0 ) pct = 0;
+    if ( pct > 100 ) pct = 100;
+    return pct / 100.0f;
+}

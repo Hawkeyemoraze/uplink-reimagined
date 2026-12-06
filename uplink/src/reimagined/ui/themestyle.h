@@ -9,6 +9,12 @@
 //     buttons   classic | glass     shape of buttons and text boxes
 //     glow      0 | 1               soft glow around highlighted glass buttons
 //     opacity   10..100             glass fill opacity in percent (default 70)
+//     radius    0..12               GW-12: rounded corners on glass buttons and panels, px (default 0)
+//     shine     0..100              GW-12: strength of the light line inside the top edge (default 100)
+//     backdrop  glow | gradient     GW-12: screen background style (default glow)
+//     dots      0 | 1               GW-12: faint dotted world map in the background (default 1)
+//     routes    straight | arcs     GW-12: world map route style (default straight)
+//     logo      blue | teal         GW-12: tint of the main menu logo (default blue)
 //
 // The original theme has no Style lines, so every switch reads as "classic".
 
@@ -36,5 +42,6 @@ bool RiThemeGlassButtons ();
 bool RiThemeGlow ();
 bool RiThemeBlur ();              // GW-8: Style blur 1 (needs glass); the graphics_blur option can still turn it off
 float RiThemeGlassOpacity ();     // 0.1 .. 1.0
+float RiThemeShine ();            // GW-12: 0.0 .. 1.0, top-edge highlight strength
 
 #endif

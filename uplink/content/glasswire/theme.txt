@@ -1,6 +1,6 @@
 NAME:       Glasswire Classic
 AUTHOR:     Uplink ReImagined
-COMMENT:    The original blue Uplink look with glass panels, glow and smooth type
+COMMENT:    Dark frosted panels on a teal to purple wash, one green accent, smooth type
 
 ; Fonts (GW-2). Files are under the SIL Open Font License, see fonts/*-OFL.txt.
 Font small      fonts/Exo2-Variable.ttf            10
@@ -9,67 +9,79 @@ Font large      fonts/Exo2-Variable.ttf            17
 Font mono       fonts/JetBrainsMono-Variable.ttf   11
 Font display    fonts/Michroma-Regular.ttf         20
 
-; Drawing style (GW-3)
+; Drawing style (GW-3, GW-12)
 Style buttons   glass
 Style glow      1
 Style opacity   100
 Style blur      1
+Style radius    5
+Style shine     35
+Style backdrop  gradient
+Style dots      0
+Style routes    arcs
+Style logo      teal
 
 ; COLOURNAME                RED     GREEN   BLUE
 ; ==============================================
 
-; GW-11 palette: every blue below is one of these eleven tokens, taken from the
-; approved Glasswire Classic mockup. Change a token here and also the lines that
-; repeat it (theme.txt has no references). Code reads Pal* for its own drawing.
-PalBase                     0.0     0.004   0.031
-PalTrack                    0.0     0.016   0.118
-PalGlassBottom              0.024   0.047   0.235
-PalGlassTop                 0.094   0.173   0.588
-PalDeep                     0.039   0.086   0.565
-PalCore                     0.165   0.282   0.878
-PalAccent                   0.353   0.510   1.0
-PalEdge                     0.486   0.588   1.0
-PalLight                    0.616   0.698   1.0
-PalText                     0.910   0.929   1.0
-PalDim                      0.773   0.816   1.0
+; GW-11/12 palette: every UI colour below is one of these tokens. Change a token
+; here and also the lines that repeat it (theme.txt has no references). Code
+; reads Pal* for its own drawing. Slate panels, one green accent, blue for links.
+PalBase                     0.043   0.071   0.086
+PalTrack                    0.039   0.078   0.094
+PalGlassBottom              0.063   0.098   0.118
+PalGlassTop                 0.094   0.141   0.165
+PalDeep                     0.110   0.165   0.188
+PalCore                     0.098   0.620   0.420
+PalAccent                   0.180   0.831   0.627
+PalEdge                     0.165   0.243   0.275
+PalLight                    0.431   0.906   0.718
+PalText                     0.898   0.925   0.937
+PalDim                      0.541   0.608   0.639
+PalLink                     0.376   0.647   0.980
 
-Background                  0.0     0.004   0.031     ; Base
-DefaultText                 0.910   0.929   1.0       ; Text
-DimmedText                  0.773   0.816   1.0       ; Dim
-MenuText                    0.910   0.929   1.0       ; Text
+; Desktop wash (GW-12 Style backdrop gradient): top left, middle, bottom right
+BackdropA                   0.055   0.290   0.278
+BackdropB                   0.043   0.106   0.149
+BackdropC                   0.227   0.118   0.369
+
+Background                  0.043   0.071   0.086     ; Base
+DefaultText                 0.898   0.925   0.937     ; Text
+DimmedText                  0.541   0.608   0.639     ; Dim
+MenuText                    0.898   0.925   0.937     ; Text
 TitleText                   1.0     1.0     1.0
-TextBorder                  0.486   0.588   1.0       ; Edge
+TextBorder                  0.165   0.243   0.275     ; Edge
 
 ; Glass buttons: A is the bottom of the gradient, B the top
-ButtonNormalA               0.039   0.086   0.565     ; Deep
-ButtonNormalB               0.165   0.282   0.878     ; Core
-ButtonHighlightedA          0.165   0.282   0.878     ; Core
-ButtonHighlightedB          0.353   0.510   1.0       ; Accent
-ButtonClickedA              0.353   0.510   1.0       ; Accent
-ButtonClickedB              0.616   0.698   1.0       ; Light
+ButtonNormalA               0.063   0.098   0.118     ; GlassBottom
+ButtonNormalB               0.110   0.165   0.188     ; Deep
+ButtonHighlightedA          0.110   0.165   0.188     ; Deep
+ButtonHighlightedB          0.141   0.224   0.255
+ButtonClickedA              0.098   0.620   0.420     ; Core
+ButtonClickedB              0.180   0.831   0.627     ; Accent
 
-GlassBorder                 0.486   0.588   1.0       ; Edge
-GlassGlow                   0.353   0.510   1.0       ; Accent
-GlassPanelBase              0.0     0.004   0.031     ; Base
+GlassBorder                 0.165   0.243   0.275     ; Edge
+GlassGlow                   0.180   0.831   0.627     ; Accent
+GlassPanelBase              0.043   0.071   0.086     ; Base
 
 ; Task manager rows: track behind, bar fades left to right
-TaskTrack                   0.0     0.016   0.118     ; Track
-TaskBarLeft                 0.165   0.282   0.878     ; Core
-TaskBarRight                0.616   0.698   1.0       ; Light
+TaskTrack                   0.039   0.078   0.094     ; Track
+TaskBarLeft                 0.098   0.620   0.420     ; Core
+TaskBarRight                0.431   0.906   0.718     ; Light
 
-; Panels: A is the bottom of the gradient, B the top (mockup .glass)
-PanelBackgroundA            0.024   0.047   0.235     ; GlassBottom
-PanelBackgroundB            0.094   0.173   0.588     ; GlassTop
-PanelBorder                 0.486   0.588   1.0       ; Edge
-PanelHighlightA             0.039   0.086   0.565     ; Deep
-PanelHighlightB             0.165   0.282   0.878     ; Core
-PanelHighlightBorder        1.0     1.0     1.0
+; Panels: A is the bottom of the gradient, B the top
+PanelBackgroundA            0.063   0.098   0.118     ; GlassBottom
+PanelBackgroundB            0.094   0.141   0.165     ; GlassTop
+PanelBorder                 0.165   0.243   0.275     ; Edge
+PanelHighlightA             0.110   0.165   0.188     ; Deep
+PanelHighlightB             0.141   0.224   0.255
+PanelHighlightBorder        0.180   0.831   0.627     ; Accent
 
-DarkPanelA                  0.0     0.016   0.118     ; Track
-DarkPanelB                  0.024   0.047   0.235     ; GlassBottom
+DarkPanelA                  0.039   0.078   0.094     ; Track
+DarkPanelB                  0.063   0.098   0.118     ; GlassBottom
 
-PasswordBoxBackground       0.0     0.016   0.118     ; Track
+PasswordBoxBackground       0.039   0.078   0.094     ; Track
 
-; World map (GW-10): nodes and the live route in the light end of the ramp
-MapNode                     0.910   0.929   1.0       ; Text
-MapRoute                    0.616   0.698   1.0       ; Light
+; World map (GW-10/12): pale nodes, dashed green route arcs
+MapNode                     0.898   0.925   0.937     ; Text
+MapRoute                    0.180   0.831   0.627     ; Accent
