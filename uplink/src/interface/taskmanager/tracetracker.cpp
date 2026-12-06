@@ -34,6 +34,7 @@
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/polish/polish_ui.h"	// ReImagined: P7 world speed
+#include "reimagined/pursuit/pursuit_game.h"	// ReImagined: V5 pursuit readout
 #include "mmgr.h"
 
 
@@ -302,7 +303,7 @@ void TraceTracker::Tick ( int n )
 					button->SetCaption ( caption );		
 					
 				}
-				else if ( version == 4.0 ) {
+				else if ( version >= 4.0 ) {		// ReImagined: V5 adds compromised hops and the target response
 
 					int timeremaining = game->GetWorld ()->GetPlayer ()->TimeRemaining ();
 
@@ -310,6 +311,14 @@ void TraceTracker::Tick ( int n )
 					if ( accuratetimeremaining < 0 ) accuratetimeremaining = 0;
 					char caption [128];
 					UtFormat ( caption, sizeof ( caption ), UT("taskmgr.tracetracker.trace_s", "Trace: {1}s ({2})"), UtArg ( (int) ( timeremaining ) ), UtArg ( (int) ( accuratetimeremaining ) ) );
+					if ( version >= 5.0 ) {		// ReImagined: V5
+						int comp = 0;
+						for ( int h = 0; h < connection->vlocations.Size (); ++h )
+							if ( RiPursuitIsCompromised ( connection->vlocations.GetData ( h ) ) ) ++comp;
+						char extra [64];
+						UplinkSnprintf ( extra, sizeof ( extra ), " C%d%s", comp, RiPursuitLastResponse () != 0 ? " R!" : "" );
+						UplinkStrncat ( caption, sizeof ( caption ), extra );
+					}
 					button->SetCaption ( caption );
 
 				}

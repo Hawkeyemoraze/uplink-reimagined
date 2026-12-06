@@ -33,6 +33,7 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass task rows
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/taskmanager/softwarerules.h"	// ReImagined: V2 speed
 #include "mmgr.h"
 
 
@@ -103,7 +104,7 @@ void LogUnDeleter::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 				source = (LogBank *) uo;
 				sourceindex = uoi;
 
-				numticksrequired = TICKSREQUIRED_LOGUNDELETER;
+				numticksrequired = (int) ( TICKSREQUIRED_LOGUNDELETER / RiLogUnDeleterSpeed ( version ) );		// ReImagined: V2 is faster
 				progress = 0;
 
 				Button *button = EclGetButton ( uos );

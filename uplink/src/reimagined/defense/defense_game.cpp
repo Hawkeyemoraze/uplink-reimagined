@@ -820,6 +820,11 @@ int RiDefenseCounterTrace ( float version, double work )
     return t.traceLevel;
 }
 
+bool RiDefenseFrameStanding ()
+{
+    return GameReady () && RiDefStateGet ().framePlantedAt >= 0;
+}
+
 int RiDefenseGatewayScan ()
 {
     if ( !GameReady () ) return 0;

@@ -19,6 +19,21 @@ float RiDictionaryHackerTicksPerWord ( float basetickssperword, float version )
     return basetickssperword / RiDictionaryHackerSpeed ( version );
 }
 
+static int RiVer ( float version ) { return version >= 1.0f ? (int) ( version + 0.01f ) : 1; }
+
+float RiPasswordBreakerSpeed ( float version )
+{
+    int v = RiVer ( version );
+    if ( v >= 4 ) return 4.0f;
+    if ( v == 3 ) return 2.5f;
+    if ( v == 2 ) return 1.6f;
+    return 1.0f;
+}
+float RiLogModifierSpeed ( float version ) { return RiVer ( version ) >= 3 ? 2.0f : 1.0f; }
+float RiLogUnDeleterSpeed ( float version ) { return RiVer ( version ) >= 2 ? 2.0f : 1.0f; }
+float RiGatewayScanSpeed ( float version ) { return RiVer ( version ) >= 2 ? 2.0f : 1.0f; }
+float RiFrameDiscoveryScale ( float v ) { return v >= 2.99f ? 0.6f : 1.0f; }
+
 void RiSecurityToolLogText ( int kind, char *buffer, int buffersize )
 {
     if ( !buffer || buffersize <= 0 ) return;
