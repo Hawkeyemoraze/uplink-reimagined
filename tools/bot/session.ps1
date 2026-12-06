@@ -49,9 +49,14 @@ try {
     # timed session: run at speed 3 and sample state/heat/missions every 15 s
     & $bot -Dir $botDir -Raw "click hud_speed 3" | Out-Null
     $end = (Get-Date).AddMinutes($Minutes); $peak = 0; $bal0 = Field $st "balance"; $samples = 0; $errs = 0
+    $jobStats = ""
     while ((Get-Date) -lt $end) {
         Start-Sleep 15
         try {
+            # play paid contracts: take the best playable one and run it (bounce route, break in, do the job, clear logs, get paid)
+            $j = (& $bot -Dir $botDir -Raw -TimeoutSec 30 "job auto 2") -join "`n"
+            Add-Content (Join-Path $OutDir "bot-jobs.log") $j
+            $jobStats = (& $bot -Dir $botDir -Raw "job stats") -join "`n"
             $s = (& $bot -Dir $botDir -Raw "state") -join "`n"; $h = (& $bot -Dir $botDir -Raw "heat") -join "`n"
             $b = Field $s "balance"; if ($b -ne $null) { $stats.balance = $b }
             foreach ($m in [regex]::Matches($h, '\|(\d+(?:\.\d+)?)')) { $v = [double]$m.Groups[1].Value; if ($v -gt $peak) { $peak = $v } }
@@ -60,8 +65,9 @@ try {
         if ($p.HasExited) { Step "timed session" "FAIL" "game exited after $samples samples (crash?)"; return }
     }
     $stats.peakHeat = $peak
+    $stats.hacked = Field $jobStats "companies"
     & $bot -Dir $botDir -Raw "shot" | Out-Null
-    Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min, $samples samples, balance $bal0 -> $($stats.balance), peak heat $peak, $errs bot errors"
+    Step "timed session" $(if ($errs -gt 0 -or (Field $jobStats "done") -lt 1) { "WARN" } else { "PASS" }) "$Minutes min, $samples samples, balance $bal0 -> $($stats.balance), jobs done $(Field $jobStats 'done') failed $(Field $jobStats 'failed'), companies hacked $($stats.hacked), peak heat $peak, $errs bot errors"
 }
 finally {
     if (-not $p.HasExited) { try { $p.Kill() } catch { } }
