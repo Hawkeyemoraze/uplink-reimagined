@@ -27,10 +27,21 @@
 #include "interface/taskmanager/uplinktask.h"
 
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/core/hudbuttons.h"
+#include "app/serialise.h"
+#include "game/data/data.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/connection.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/computerscreen/computerscreen.h"
 
 void RiSmokeMouse ( int button, int state, int x, int y );
 void RiSmokeMouseMove ( int x, int y );
 void RiSmokePassiveMouse ( int x, int y );
+void RiSmokeSpecialKey ( int key );
 
 namespace {
 
@@ -290,6 +301,110 @@ bool TestResize ( LocalInterface *li, std::string &error )
     return true;
 }
 
+int CountPrefix ( const char *prefix )
+{
+    int n = 0;
+    for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+        Button *m = EclGetButtonAtIndex ( i );
+        if ( m && m->name && strncmp ( m->name, prefix, strlen ( prefix ) ) == 0 ) ++n;
+    }
+    return n;
+}
+
+// The remote screen is a panel too: InterNIC's link list made taller by its grip is built
+// again with more rows (not stretched), and comes back with them.
+bool TestRemote ( std::string &error )
+{
+    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_INTERNIC );
+    Computer *comp = vl ? vl->GetComputer () : NULL;
+    if ( !comp ) return Fail ( error, "no InterNIC" );
+    int index = -1;
+    for ( int i = 0; i < comp->screens.Size () && index < 0; ++i )
+        if ( comp->screens.ValidIndex ( i ) && comp->screens.GetData ( i )->GetOBJECTID () == OID_LINKSSCREEN ) index = i;
+    if ( index < 0 ) return Fail ( error, "InterNIC has no link list" );
+    Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+    c->Disconnect (); c->Reset (); c->AddVLocation ( comp->ip ); c->Connect ();
+    RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+    ri->RunNewLocation ();
+    ri->RunScreen ( index, comp );
+
+    int rows = CountPrefix ( "linksscreen_link " );
+    Button *grip = EclGetButton ( (char *) "riwin_rgrip_r" );
+    if ( rows < 3 || !grip ) return Fail ( error, "the link list has no rows or no resize grip" );
+    int gx = grip->x + grip->width / 2, gy = grip->y + grip->height / 2;
+    Drag ( gx, gy, gx, gy - 61 );
+    int fewer = CountPrefix ( "linksscreen_link " );
+    char got [96];
+    snprintf ( got, sizeof ( got ), "%d rows, then %d", rows, fewer );
+    if ( fewer != rows - 4 ) return Fail ( error, "a shorter link list should have 4 rows fewer (%s)", got );
+    Button *row = EclGetButton ( (char *) "linksscreen_link 1" );
+    Button *row0 = EclGetButton ( (char *) "linksscreen_link 0" );
+    if ( !row || !row0 || row->y - row0->y != 15 ) return Fail ( error, "the rows of a resized link list are not 15 pixels apart" );
+    ri->RunScreen ( index, comp );
+    if ( CountPrefix ( "linksscreen_link " ) != fewer ) return Fail ( error, "the link list lost its size when opened again (%s)", got );
+    WindowLayoutReset ();
+    ri->RunScreen ( index, comp );
+    if ( CountPrefix ( "linksscreen_link " ) != rows ) return Fail ( error, "Reset windows did not bring the rows back (%s)", got );
+
+    // A strip kept clear at the top (a menu bar): the screen moves below it at once, is built
+    // below it, and a drag stops at it
+    Button *title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    if ( !title || title->y >= 100 ) return Fail ( error, "the link list title is not near the top" );
+    WindowLayoutSetReservedTop ( 100 );
+    title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    bool below = title && title->y >= 100;
+    ri->RunScreen ( index, comp );
+    title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    bool rebuilt = title && title->y >= 100;
+    int tx = title ? title->x + 10 : 0, ty = title ? title->y + 5 : 0;
+    if ( title ) Drag ( tx, ty, tx, ty - 80 );
+    title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    bool stopped = title && title->y >= 100;
+    WindowLayoutSetReservedTop ( 0 );
+    WindowLayoutReset ();
+    if ( !below ) return Fail ( error, "the remote screen did not move below the reserved top" );
+    if ( !rebuilt ) return Fail ( error, "the remote screen was built under the reserved top" );
+    if ( !stopped ) return Fail ( error, "a drag took the remote screen under the reserved top" );
+    return true;
+}
+
+// Layout edit mode: Ops > Edit layout shows the bar, a click selects the status panel, the arrow
+// keys nudge it a pixel at a time, and a preset brings the nudged layout back after a reset.
+bool TestEdit ( std::string &error )
+{
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    li->RunScreen ( SCREEN_STATUS, -1 );
+    Button *bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg ) return Fail ( error, "no status panel for the edit mode test" );
+    if ( !RiHudActivate ( "ri_ui_editlayout" ) || !WindowLayoutEditMode () || !EclGetButton ( (char *) "ri_layoutedit_bar" ) )
+        return Fail ( error, "Edit layout did not show the layout bar" );
+    int x0 = bg->x, y0 = bg->y;
+    int px = bg->x + bg->width / 2, py = bg->y + bg->height / 2;
+    char *top = EclGetButtonAtCoord ( px, py );
+    RiSmokePassiveMouse ( px, py );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_DOWN, px, py );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, px, py );
+    std::string label; int sx, sy, sw, sh;
+    if ( !WindowLayoutSelection ( label, sx, sy, sw, sh ) ) return Fail ( error, "a click on the status panel (%s) did not select it", top ? top : "nothing" );
+    RiSmokeSpecialKey ( GCI_KEY_RIGHT ); RiSmokeSpecialKey ( GCI_KEY_RIGHT ); RiSmokeSpecialKey ( GCI_KEY_RIGHT );
+    RiSmokeSpecialKey ( GCI_KEY_UP );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) return Fail ( error, "the arrow keys did not nudge the panel by single pixels" );
+    if ( !WindowLayoutSavePreset ( 1 ) ) return Fail ( error, "saving preset 1 failed" );
+    WindowLayoutReset ();
+    li->RunScreen ( SCREEN_STATUS, -1 );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->x != x0 ) return Fail ( error, "Reset windows did not put the panel back" );
+    if ( !WindowLayoutLoadPreset ( 1 ) ) return Fail ( error, "loading preset 1 failed" );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) return Fail ( error, "preset 1 did not bring the nudged panel back" );
+    RiHudActivate ( "ri_ui_editlayout" );
+    if ( WindowLayoutEditMode () || EclGetButton ( (char *) "ri_layoutedit_bar" ) ) return Fail ( error, "Edit layout did not turn the mode off" );
+    WindowLayoutReset ();
+    li->RunScreen ( SCREEN_NONE, -1 );
+    return true;
+}
+
 bool TestPanel ( std::string &error )
 {
     LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
@@ -359,6 +474,8 @@ int Stage ( int stage, std::string &, std::string &error )
     if ( kTools [t] == NULL ) {
         while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
         if ( !TestPanel ( error ) ) return -1;
+        if ( !TestRemote ( error ) ) return -1;
+        if ( !TestEdit ( error ) ) return -1;
         return 0;
     }
     if ( stage % 2 == 0 ) return LaunchTool ( kTools [t], error ) ? 500 : -1;

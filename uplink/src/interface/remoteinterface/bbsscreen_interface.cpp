@@ -37,6 +37,8 @@
 #include "reimagined/missions/hubs.h"					// ReImagined (HUBS): legal / black market contract hubs
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/windowdrag.h"	// ReImagined: list rows follow a resized screen
+
 #include "mmgr.h"
 
 
@@ -355,7 +357,7 @@ int BBSScreenInterface::NumItemsOnScreen ()
 {
     int screenheight = app->GetOptions()->GetOptionValue( "graphics_screenheight" );
     int availablePixels = screenheight - 200 - 45;
-    return availablePixels/20;
+    return WindowLayoutRemoteRows ( availablePixels/20, 20 );		// ReImagined: more rows when the player made the screen taller
 }
 
 void BBSScreenInterface::Create ( ComputerScreen *newcs )

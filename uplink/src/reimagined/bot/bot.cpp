@@ -361,16 +361,18 @@ void RiBotRegisterCommand ( const char *name, RiBotCommandFunc func )
 	Commands () [name] = func;
 }
 
+static void RegisterBuiltins ();
+
 std::string RiBotExecute ( const std::string &line )     // ReImagined: lets the player-bot (bot_play.cpp) reuse the commands
 {
+	RegisterBuiltins ();
 	return Run ( line );
 }
 
-void RiBot_Start ()
+// ReImagined: the built-in commands, also registered on first use by RiBotExecute so smoke modes can drive the game without a bot folder
+static void RegisterBuiltins ()
 {
-	const char *dir = getenv ( "UPLINK_BOT_DIR" );
-	if ( !dir || !*dir ) return;
-	s_dir = dir;
+	if ( Commands ().count ( "click" ) ) return;
 	RiBotRegisterCommand ( "list", CmdList );
 	RiBotRegisterCommand ( "click", CmdClick );
 	RiBotRegisterCommand ( "clickat", CmdClickAt );
@@ -388,6 +390,14 @@ void RiBot_Start ()
 	RiBotRegisterCommand ( "heat", CmdHeat );
 	RiBotRegisterCommand ( "run", CmdRun );
 	RiPursuit_RegisterBot ();	// ReImagined: trace command
+}
+
+void RiBot_Start ()
+{
+	const char *dir = getenv ( "UPLINK_BOT_DIR" );
+	if ( !dir || !*dir ) return;
+	s_dir = dir;
+	RegisterBuiltins ();
 	printf ( "[bot] listening in %s\n", s_dir.c_str () );
 	GciTimerFunc ( 500, Poll, 0 );
 }

@@ -13,6 +13,7 @@
 #include "reimagined/mods/modloader.h"
 #include "reimagined/story/story_game.h"
 #include "reimagined/world/worlddata.h"
+#include "reimagined/platform/nodialogs.h"
 
 bool RiLoadModsAndGameData ( const char *apppath, const char *userpath )
 {
@@ -28,7 +29,7 @@ bool RiLoadModsAndGameData ( const char *apppath, const char *userpath )
     printf ( "\nAn error occured in Uplink\n%s\n", error.c_str () );
 #ifdef WIN32
     std::string message = "An error occured in Uplink.\n\n" + error;
-    MessageBoxA ( NULL, message.c_str (), "Uplink Error", MB_ICONEXCLAMATION | MB_OK );
+    if ( !RiNoDialogs () ) MessageBoxA ( NULL, message.c_str (), "Uplink Error", MB_ICONEXCLAMATION | MB_OK );
 #endif
     return false;
 }

@@ -39,6 +39,8 @@
 #include "reimagined/opening/opening.h"              // ReImagined: C6 opening-day purchase counter
 #include "reimagined/tutorial/manual_interface.h"	// ReImagined (C6)
 #include "reimagined/location/locbonus.h"				// ReImagined: starting location
+#include "reimagined/ui/windowdrag.h"	// ReImagined: list rows follow a resized screen
+
 #include "mmgr.h"
 
 // === Initialise static variables ============================================
@@ -437,7 +439,7 @@ int SWSalesScreenInterface::NumItemsOnScreen ()
 {
     int screenheight = app->GetOptions()->GetOptionValue( "graphics_screenheight" );
     int availablePixels = screenheight - 200 - 45;
-    return availablePixels/20;
+    return WindowLayoutRemoteRows ( availablePixels/20, 20 );		// ReImagined: more rows when the player made the screen taller
 }
 
 // ReImagined (C6): the Manual link in the shop's description pane opens the manual entry for the selected item

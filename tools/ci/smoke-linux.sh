@@ -13,10 +13,15 @@ BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/smoke}")
 shift 2 2>/dev/null || shift $#
 MODES=("$@")
-[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals missiontemplates savefixtures demo endgame endgame_nameless coverup playtest zephyr)
+[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals missiontemplates savefixtures demo endgame endgame_nameless coverup botplay playtest zephyr)
 
 # Batch 6: golden save fixtures live in the repo (the savefixtures mode reads them)
 export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tests/reimagined/fixtures/saveblocks}
+
+# A fixed world so a mode never fails because the random world lacked something; RI_SMOKE_RANDOM=1 or an
+# explicit UPLINK_SEED overrides. UPLINK_NO_DIALOGS: a failed assert exits non-zero instead of waiting for a click.
+[ "${RI_SMOKE_RANDOM:-0}" != "1" ] && export UPLINK_SEED=${UPLINK_SEED:-1}
+export UPLINK_NO_DIALOGS=1
 
 TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
 mkdir -p "$OUT_DIR"

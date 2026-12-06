@@ -32,7 +32,13 @@
 #include "world/computer/computerscreen/genericscreen.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/windowdrag.h"	// ReImagined: list rows follow a resized screen
+
 #include "mmgr.h"
+
+// ReImagined (layout system): rows on show, more when the player made the screen taller
+static int RiFileRows () { return WindowLayoutRemoteRows ( 15, 15 ); }
+
 
 
 int FileServerScreenInterface::baseoffset = 0;
@@ -150,7 +156,7 @@ void FileServerScreenInterface::ScrollUpClick ( Button *button )
 	--baseoffset;
 	if ( baseoffset < 0 ) baseoffset = 0;
 
-	for ( int i = 0; i < 15; ++i ) {
+	for ( int i = 0; i < RiFileRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 		char name [128];
 		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", i );
@@ -165,7 +171,7 @@ void FileServerScreenInterface::ScrollDownClick ( Button *button )
 
 	++baseoffset;
 
-	for ( int i = 0; i < 15; ++i ) {
+	for ( int i = 0; i < RiFileRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 		char name [128];
 		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", i );
@@ -268,7 +274,7 @@ void FileServerScreenInterface::ScrollChange ( char *scrollname, int newValue )
 
     baseoffset = newValue;
 
-	for ( int i = 0; i < 15; ++i ) {
+	for ( int i = 0; i < RiFileRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 		char name [128];
 		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", i );
@@ -413,7 +419,7 @@ void FileServerScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Create the file entries
 
-		for ( int i = 0; i < 15; ++i ) {
+		for ( int i = 0; i < RiFileRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", i );
@@ -428,7 +434,7 @@ void FileServerScreenInterface::Create ( ComputerScreen *newcs )
 
 		int nbRowsDisplayDataBank = GetNbRowsDisplayDataBank ( db );
 
-		if ( nbRowsDisplayDataBank >= 15 ) {
+		if ( nbRowsDisplayDataBank >= RiFileRows () ) {	// ReImagined: rows follow the screen size
 
 			// Create the scroll bar
 
@@ -469,7 +475,7 @@ void FileServerScreenInterface::CreateScrollBar ( int nbItems )
 {
 
 	ScrollBox::CreateScrollBox( "fileserverscreen_scroll", 420, 140, 15, 
-	                            15 * 15, nbItems, 15, 0, ScrollChange );
+	                            RiFileRows () * 15, nbItems, RiFileRows (), 0, ScrollChange );	// ReImagined
 
 }
 
@@ -487,7 +493,7 @@ void FileServerScreenInterface::Remove ()
 		EclRemoveButton ( "fileserverscreen_encryption" );
 		EclRemoveButton ( "fileserverscreen_compression" );
 
-		for ( int i = 0; i < 15; ++i ) {
+		for ( int i = 0; i < RiFileRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", i );
@@ -532,7 +538,7 @@ void FileServerScreenInterface::Update ()
 
 	if ( newnumfiles != previousnumfiles ) {
 
-		for ( int i = 0; i < 15; ++i ) {
+		for ( int i = 0; i < RiFileRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", i );
@@ -548,7 +554,7 @@ void FileServerScreenInterface::Update ()
 
 		ScrollBox *sb = ScrollBox::GetScrollBox("fileserverscreen_scroll");
 
-		if ( newnumfiles >= 15 ) {
+		if ( newnumfiles >= RiFileRows () ) {	// ReImagined: rows follow the screen size
 			if ( !sb ) {
 				baseoffset = 0;
 				CreateScrollBar ( newnumfiles );

@@ -46,7 +46,7 @@ if ($res) { foreach ($m in $res.modes) { Row ("mode " + $m.mode) $m.status ("{0}
 else { Row "playtest modes" "FAIL" "no results.json (exit $ptExit)" }
 
 # Money / heat / hacks: from the balance playtest log, if that mode ran
-$stats = [ordered]@{ bugs = 0; money = "n/a"; companiesHacked = "n/a"; peakHeat = "n/a" }
+$stats = [ordered]@{ bugs = 0; money = "n/a"; companiesHacked = "n/a"; peakHeat = "n/a"; realPlay = "n/a"; shortcut = "n/a" }
 if ($res) { $stats.bugs = @($res.modes | Where-Object { $_.status -ne "PASS" }).Count }
 if ($latest) {
     $pl = Join-Path $latest "playtest\playtest.log"
@@ -75,6 +75,9 @@ else {
             if ($b.stats.balance -ne $null) { $stats.money = "$($b.stats.balance) (bot session end)" }
             if ($b.stats.peakHeat -ne $null) { $stats.peakHeat = $b.stats.peakHeat }
             if ($b.stats.hacked -ne $null) { $stats.companiesHacked = $b.stats.hacked }
+            if ($b.stats.ledger) { $stats.money = "start $($b.stats.ledger.start), spent $($b.stats.ledger.spent), earned $($b.stats.ledger.earned), end $($b.stats.ledger.end) (exact, from the bot ledger)" }
+            if ($b.stats.realPlay) { $stats.realPlay = "$($b.stats.realPlay.attempts) attempts: $($b.stats.realPlay.paid) paid ($($b.stats.realPlay.earned) credits), $($b.stats.realPlay.traced) traced, $($b.stats.realPlay.bailed) bailed, $($b.stats.realPlay.failed) failed" }
+            if ($b.stats.shortcut) { $stats.shortcut = "$($b.stats.shortcut.jobs) jobs, $($b.stats.shortcut.earned) credits (no cracking, no trace)" }
         }
     } else { Row "bot session" "FAIL" "no bot-results.json" }
 }
@@ -92,6 +95,8 @@ $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine("- Money: $($stats.money)")
 [void]$md.AppendLine("- Companies hacked: $($stats.companiesHacked)")
 [void]$md.AppendLine("- Peak heat: $($stats.peakHeat)")
+[void]$md.AppendLine("- Real play (real screens, tools and trace): $($stats.realPlay)")
+[void]$md.AppendLine("- Shortcut jobs: $($stats.shortcut)")
 [void]$md.AppendLine("")
 [void]$md.AppendLine("| Step | Result | Detail |")
 [void]$md.AppendLine("|---|---|---|")

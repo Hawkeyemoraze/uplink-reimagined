@@ -16,6 +16,8 @@
 #ifndef _included_reimagined_windowdrag_h
 #define _included_reimagined_windowdrag_h
 
+#include <string>
+
 // Left button went down on this button. Brings its window to the front and
 // gets ready for a drag.
 void WindowDragMouseDown ( char *buttonname, int x, int y );
@@ -46,6 +48,33 @@ void WindowLayoutApplyPanel ( int screencode );	// just after it
 // "auto": across, buttons near an edge follow it and the middle stretches; down, tall parts take the
 // extra height and the rest keeps its spacing. The panel's whole box is remembered as "panel_<screen> dx dy dw dh" (older files that
 // only have "dx dy" still load).
+//
+// The remote screen (the connected server's screen) is a second panel with the same behaviour, kept
+// per kind of screen ("remote_<kind>"): RemoteInterface::RunScreen calls these around Create.
+void WindowLayoutRemoteBegin ( int screenkind );		// object id, or 1000 + type for generic screens
+void WindowLayoutApplyRemote ( int screenkind );
+// For list screens: how many rows to show, baserows plus as many as the player's resize of this kind
+// of remote screen adds (never fewer than 3). Call it wherever the screen used its fixed row count;
+// a screen that does is built again at its new size when a resize ends.
+int WindowLayoutRemoteRows ( int baserows, int rowheight );
+//
+// A strip at the top of the screen kept clear, e.g. for a menu bar (0 = none, at most 200). Windows,
+// panels and remote screens never go above it: they are placed below it when built, dragging and
+// resizing stop at it and snap to it. Panels on show move down at once. Not saved.
+void WindowLayoutSetReservedTop ( int px );
+int  WindowLayoutReservedTop ();
+//
+// Layout edit mode (Ops > Edit layout): the last window pressed is selected, and the arrow keys
+// nudge it one pixel (ten with Shift); every nudge is remembered like a drag. Presets keep whole
+// layouts in numbered slots (windowlayout_<slot>.txt); loading one rebuilds the screens on show.
+bool WindowLayoutEditMode ();
+void WindowLayoutSetEditMode ( bool on );
+bool WindowLayoutSelection ( std::string &label, int &x, int &y, int &w, int &h );	// false: nothing selected
+bool WindowLayoutNudge ( int dx, int dy );
+bool WindowLayoutNudgeKey ( int key, bool big );	// arrow keys; true if the key was used
+bool WindowLayoutSavePreset ( int slot );			// slot 1..9
+bool WindowLayoutLoadPreset ( int slot );
+bool WindowLayoutHasPreset ( int slot );
 bool WindowLayoutSnapLock ();
 void WindowLayoutSetSnapLock ( bool on );
 

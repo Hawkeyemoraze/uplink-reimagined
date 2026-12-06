@@ -36,6 +36,9 @@
 #include "world/computer/computer.h"
 #include "world/company/mission.h"
 #include "world/generator/missiongenerator.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/computer/computerscreen/computerscreen.h"
 #include "reimagined/bot/bot.h"
 
 namespace {
@@ -213,6 +216,7 @@ std::string Step ()
         for ( int i = 0; i < EclGetNumButtons () && n < 12; ++i ) { Button *b = EclGetButtonAtIndex ( i ); if ( b && b->name && strncmp ( b->name, "hud_", 4 ) && strncmp ( b->name, "ri_", 3 ) ) { names += std::string ( b->name ) + ";"; ++n; } }
         Disconnect ();
         Finish ( "failed: stuck in " + std::string ( PhaseName [S.phase] ) + " [" + names + "]" );
+        Trace ( "STUCK " + names );
         return std::string ( head ) + "outcome=failed stuck\n";
     }
 
@@ -224,7 +228,15 @@ std::string Step ()
         if ( FindPrefix ( "menuscreentext" ) != "" ) { S.cur.crackSec = GameSec (); S.phase = MENU; { VLocation *tv = game->GetWorld ()->GetVLocation ( (char *) S.cur.ip.c_str () ); if ( tv && tv->GetComputer () ) RiBotLedgerHacked ( tv->GetComputer ()->companyname ); } return std::string ( head ) + "logged in\n"; }
         if ( !codeBox ) {
             Trace ( "LOGIN unknown screen, buttons: " + X ( "list" ).substr ( 0, 400 ) );
-            return std::string ( head ) + "waiting for a login screen\n";
+            std::string names; for ( int i = 0; i < EclGetNumButtons () && names.size () < 260; ++i ) { Button *b = EclGetButtonAtIndex ( i ); if ( b && b->name && strncmp ( b->name, "hud_", 4 ) && strncmp ( b->name, "ri_", 3 ) && strncmp ( b->name, "svb_", 4 ) && strncmp ( b->name, "worldmap", 8 ) ) names += std::string ( b->name ) + ";"; }
+            ComputerScreen *cs = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ();
+            char oid [48]; snprintf ( oid, sizeof ( oid ), "screen oid=%d", cs ? cs->GetOBJECTID () : -1 );
+            if ( ++S.logWait > 4 ) {       // a screen the bot has no tool for (for example a Security v2 lock, oid 2400+): give up and say which
+                Disconnect (); std::string ok = FindPrefix ( "disconnectedscreen_click" ); if ( !ok.empty () ) X ( "click " + ok );
+                Finish ( std::string ( "failed: blocked by a screen the starting tools cannot pass (" ) + oid + ")" );
+                return std::string ( head ) + "outcome=failed blocked " + oid + "\n";
+            }
+            return std::string ( head ) + "waiting for a login screen [" + names + "] " + oid + "\n";
         }
         if ( S.toolStage == 3 ) {
             if ( Caption ( "useridscreen_message" ).find ( "Invalid" ) != std::string::npos ) { Disconnect (); Finish ( "failed: login refused" ); return std::string ( head ) + "outcome=failed login\n"; }
@@ -236,7 +248,7 @@ std::string Step ()
         if ( S.toolStage == 2 && tool ) return std::string ( head ) + "cracking\n";
         if ( S.toolStage == 1 && !tool ) { S.toolStage = 0; }
         if ( S.toolStage == 0 ) {
-            if ( Has ( "useridscreen_name" ) && Caption ( "useridscreen_name" ).empty () ) { X ( "click useridscreen_name" ); X ( "type admin" ); return std::string ( head ) + "typed admin\n"; }
+            if ( Has ( "useridscreen_name" ) && Caption ( "useridscreen_name" ).empty () ) { std::string c = X ( "click useridscreen_name" ); X ( "type admin" ); return std::string ( head ) + "typed admin (" + c.substr ( 0, 60 ) + ") now [" + Caption ( "useridscreen_name" ) + "]\n"; }
             if ( Caption ( codeBox ).empty () ) { X ( "run Password_Breaker" ); S.toolStage = 1; return std::string ( head ) + "started Password_Breaker\n"; }
         }
         // window closed with the box filled: log in
