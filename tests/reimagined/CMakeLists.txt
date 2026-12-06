@@ -547,3 +547,11 @@ else()
     target_compile_options(ri_buyback_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_buyback_tests COMMAND ri_buyback_tests)
+
+# Trace pursuit rules (docs/reimagined/PURSUIT.md)
+add_executable(ri_pursuit_tests
+    test_pursuit.cpp
+    ${RI_SRC}/reimagined/pursuit/pursuitrules.cpp
+)
+target_include_directories(ri_pursuit_tests PRIVATE ${RI_SRC})
+add_test(NAME ri_pursuit_tests COMMAND ri_pursuit_tests)

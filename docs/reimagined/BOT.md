@@ -26,3 +26,14 @@ Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot
 ## Playing
 
  Everything else is done with `list` and `click`: buy software and take jobs on their server screens, build a route on the world map (`click worldmap <ip>`, then `click worldmap_connect`), and set game speed with `click hud_speed 1`. Menus animate, so wait a second before listing a freshly opened one.
+
+## Trace pursuit (`trace`)
+
+| Command | Effect |
+|---|---|
+| `trace` | route hops (`hopN=ip\|ok or compromised\|clear or traced`), trace on/off and progress, seconds remaining, feds heat tier, gateway CPU, the last hop factor, the last target response and any lockout countdown |
+| `trace begin` | start the trace on the live connection |
+| `trace compromise <ip>` | mark a hop compromised (its trace step takes about a third of the time) |
+| `trace respond tipoff\|reroute\|lockout` | force a target response |
+
+Scripted run on Windows: `tools\playtest.bat -Modes pursuit` (also part of the standard and full suites).
