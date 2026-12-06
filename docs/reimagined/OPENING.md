@@ -43,7 +43,9 @@ contract with its target variables intact.
 
 ## Backgrounds
 
-The agent-creation screen has a cycling **Background** control beside Difficulty. **None** is the default.
+The **Background** control is on the registration screen ("Create your agent profile"), a full-width row under the
+password boxes (y 230). **None** is the default. A second row at y 255 is kept free for the starting-location choice.
+The choice is latched when **Done** is pressed (`RiOpeningApplyBackground`), not on the title screen.
 The chosen background is also shown on Agent Status. Mods can add, replace or remove definitions under
 `data/opening/`; invalid rows are skipped with `DATA :` warnings.
 

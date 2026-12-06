@@ -172,7 +172,7 @@ void RiOpeningPanelCreate ( int x, int y, void (*draw) ( Button *, bool, bool ) 
 {
     RiOpeningPanelRemove ();
     g_px = x; g_py = y; g_draw = draw;
-    EclRegisterButton ( x, y, 180, 20, (char *) "", (char *) "", (char *) "ri_c6_background" );
+    EclRegisterButton ( x, y, 360, 20, (char *) "", (char *) "", (char *) "ri_c6_background" );
     EclRegisterButtonCallbacks ( (char *) "ri_c6_background", draw ? draw : textbutton_draw, Click, button_click, button_highlight );
     Refresh ();
 }
@@ -182,17 +182,28 @@ void RiOpeningPanelRemove () { EclRemoveButton ( (char *) "ri_c6_background" ); 
 void RiOpeningOnNewGame ()
 {
     g_state = State ();
-    std::string id = RiOpeningChoiceId ( g_pending );
     g_pending = 0;
-    if ( !RiOpeningGetData ().Find ( id ) ) return;
-    g_state.background = id;
-    RiStatAdd ( ( "c6.background_" + id ).c_str (), 1 );
-    RiStatAdd ( "c6.backgrounds_chosen", 1 );
+}
+
+void RiOpeningRegistrationCreate ( const char *screenSubtitle )
+{
+    if ( !screenSubtitle || strcmp ( screenSubtitle, "Create your agent profile" ) != 0 ) return;
+    RiOpeningPanelCreate ( 80, 230, button_draw );
 }
 
 void RiOpeningApplyBackground ()
 {
-    if ( g_state.applied || g_state.background.empty () || !game || !game->GetWorld () ) return;
+    if ( !game || !game->GetWorld () ) return;
+    if ( !g_state.applied && g_state.background.empty () ) {                // latch the registration screen's choice, once
+        std::string pick = RiOpeningChoiceId ( g_pending );
+        g_pending = 0;
+        if ( RiOpeningGetData ().Find ( pick ) ) {
+            g_state.background = pick;
+            RiStatAdd ( ( "c6.background_" + pick ).c_str (), 1 );
+            RiStatAdd ( "c6.backgrounds_chosen", 1 );
+        }
+    }
+    if ( g_state.applied || g_state.background.empty () ) return;
     g_state.applied = true;
     const RiOpeningBackgroundDef *bg = RiOpeningGetData ().Find ( g_state.background );
     if ( !bg ) { printf ( "DATA : saved opening background \"%s\" is not defined\n", g_state.background.c_str () ); return; }

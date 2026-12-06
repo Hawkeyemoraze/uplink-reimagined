@@ -42,6 +42,7 @@ struct RiSmokeMode
     bool (*afterLoad) ( std::string &error );                // may be NULL
     bool (*atMenu)    ( std::string &error );                // may be NULL: at the login menu, before the new game
     int  mailOnLoad;                                         // mails the load itself is expected to send (HW old-save refit); usually 0
+    bool (*atRegistration) ( std::string &error );           // may be NULL: on the "Create your agent profile" screen, before Done
 };
 
 void RiSmokeRegisterMode ( const RiSmokeMode &mode );

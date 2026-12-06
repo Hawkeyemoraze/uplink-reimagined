@@ -721,7 +721,7 @@ void WorldGenerator::GenerateUplinkPublicAccessServer ()
 	dlg3->AddWidget ( "passwordtext",  WIDGET_PASSWORDBOX, 270, 170, 170, 20, "", "Enter your password here" );
 	dlg3->AddWidget ( "passwordtext2", WIDGET_PASSWORDBOX, 270, 200, 170, 20, "", "Re-type your password here" );
 
-	dlg3->AddWidget ( "moretext", WIDGET_CAPTION, 80, 270, 360, 100, "Uplink Corporation will not ask for any more personal details.  "
+	dlg3->AddWidget ( "moretext", WIDGET_CAPTION, 80, 285, 360, 100, /* ReImagined: moved down for the background (y 230) and reserved start-location (y 255) rows */ "Uplink Corporation will not ask for any more personal details.  "
 																	 "In the event of you being charged with illegal operations, our "
 																	 "corporation will be forced to disavow all knowledge of your actions, "
 																	 "however you will be safe from arrest as your real world address will never be stored.",

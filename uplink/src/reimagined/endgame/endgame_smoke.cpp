@@ -113,7 +113,7 @@ bool BurnedAtMenu ( std::string &error )
     NEED ( Click ( "ri_b3_ng" ) && RiNgPendingChoice ().level == 1, "could not pick New Game+ level 1" );
     NEED ( EclGetButton ( (char *) "ri_e5_variant" ), "no variant choice once New Game+ is on" );
     NEED ( Click ( "ri_e5_variant" ) && RiEndgameVariantId ( RiEndgamePendingVariant () ) == "burned", "the variant does not cycle to Burned" );
-    return RiOpeningSmokeAtMenu ( error );
+    return true;                                    // ReImagined: the Thief is chosen on the registration screen now (AtRegistration)
 }
 
 int BurnedStage ( int stage, std::string &shot, std::string &error )
@@ -191,7 +191,8 @@ bool BurnedAfterLoad ( std::string &error )
     return RiOpeningSmokeAfterLoad ( error );
 }
 
-const RiSmokeMode kBurned = { "endgame", BurnedStage, BurnedAfterLoad, BurnedAtMenu, 0 };
+bool AtRegistration ( std::string &error ) { return RiOpeningSmokeAtMenu ( error ); }
+const RiSmokeMode kBurned = { "endgame", BurnedStage, BurnedAfterLoad, BurnedAtMenu, 0, AtRegistration };
 RI_REGISTER_SMOKE_MODE ( kBurned );
 
 // ---- Nameless ------------------------------------------------------------------------------------------
@@ -202,7 +203,7 @@ bool NamelessAtMenu ( std::string &error )
     NEED ( Click ( "ri_b3_ng" ) && RiNgPendingChoice ().level == 1, "could not pick New Game+ level 1" );
     NEED ( Click ( "ri_b3_ngperk 0" ) && RiNgPendingChoice ().perks.size () == 1, "could not tick the seed money perk" );
     NEED ( Click ( "ri_e5_variant" ) && Click ( "ri_e5_variant" ) && RiEndgameVariantId ( RiEndgamePendingVariant () ) == "nameless", "the variant does not cycle to Nameless" );
-    return RiOpeningSmokeAtMenu ( error );
+    return true;                                    // ReImagined: the Thief is chosen on the registration screen now (AtRegistration)
 }
 
 int NamelessStage ( int stage, std::string &shot, std::string &error )
@@ -235,7 +236,7 @@ bool NamelessAfterLoad ( std::string &error )
     return RiOpeningSmokeAfterLoad ( error );
 }
 
-const RiSmokeMode kNameless = { "endgame_nameless", NamelessStage, NamelessAfterLoad, NamelessAtMenu, 0 };
+const RiSmokeMode kNameless = { "endgame_nameless", NamelessStage, NamelessAfterLoad, NamelessAtMenu, 0, AtRegistration };
 RiSmokeModeRegistrar g_namelessMode ( kNameless );     // the macro names one registrar per file
 
 } // namespace

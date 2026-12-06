@@ -33,6 +33,8 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/computerscreen/dialogscreen.h"
 
+#include "reimagined/opening/opening.h"			// ReImagined (C6): background choice on the registration screen
+
 #include "mmgr.h"
 
 #include <map>
@@ -323,6 +325,8 @@ void DialogScreenInterface::Create ( ComputerScreen *newcs )
 
 		}
 
+		RiOpeningRegistrationCreate ( ds->subtitle );		// ReImagined (C6): background choice on the registration screen
+
 	}
 
 }
@@ -339,6 +343,7 @@ void DialogScreenInterface::Remove ()
 
 		EclRemoveButton ( "dialogscreen_maintitle" );
 		EclRemoveButton ( "dialogscreen_subtitle" );
+		RiOpeningPanelRemove ();							// ReImagined (C6): no-op unless the registration screen made it
 
 		Computer *comp = ds->GetComputer ();
 

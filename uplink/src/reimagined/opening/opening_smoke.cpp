@@ -79,9 +79,10 @@ bool Accept ( const char *title )
     return false;
 }
 
-bool AtMenu ( std::string &error )
+bool AtRegistration ( std::string &error )
 {
-    if ( !EclGetButton ( (char *) "ri_c6_background" ) ) { error = "background choice is missing beside difficulty"; return false; }
+    if ( !EclGetButton ( (char *) "ri_c6_background" ) ) { error = "background choice is missing from the registration screen"; return false; }
+    if ( !EclGetButton ( (char *) "nametext 0 0" ) ) { error = "not on the registration screen"; return false; }
     if ( !Click ( "ri_c6_background" ) || RiOpeningChoiceId ( RiOpeningPendingIndex () ) != "thief" ) { error = "could not choose Thief"; return false; }
     return true;
 }
@@ -159,7 +160,7 @@ bool AfterLoad ( std::string &error )
     return true;
 }
 
-const RiSmokeMode kMode = { "opening", Stage, AfterLoad, AtMenu };
+const RiSmokeMode kMode = { "opening", Stage, AfterLoad, NULL, 0, AtRegistration };
 RI_REGISTER_SMOKE_MODE ( kMode );
 
 } // namespace
@@ -169,5 +170,5 @@ int  RiOpeningSmokeStage ( int stage, std::string &shot, std::string &error );
 bool RiOpeningSmokeAtMenu ( std::string &error );
 bool RiOpeningSmokeAfterLoad ( std::string &error );
 int  RiOpeningSmokeStage ( int stage, std::string &shot, std::string &error ) { return Stage ( stage, shot, error ); }
-bool RiOpeningSmokeAtMenu ( std::string &error ) { return AtMenu ( error ); }
+bool RiOpeningSmokeAtMenu ( std::string &error ) { return AtRegistration ( error ); }
 bool RiOpeningSmokeAfterLoad ( std::string &error ) { return AfterLoad ( error ); }

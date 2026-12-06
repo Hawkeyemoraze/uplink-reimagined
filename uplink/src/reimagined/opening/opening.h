@@ -16,8 +16,9 @@ int RiOpeningPendingIndex ();
 void RiOpeningCyclePending ();
 void RiOpeningPanelCreate ( int x, int y, void (*draw) ( Button *, bool, bool ) );
 void RiOpeningPanelRemove ();
+void RiOpeningRegistrationCreate ( const char *screenSubtitle );   // adds the control to "Create your agent profile" (rows y 230, y 255 is reserved for the starting location)
 
-void RiOpeningOnNewGame ();                          // latch the pending choice; call after RiDiffOnNewGame
+void RiOpeningOnNewGame ();                          // forget any earlier pending choice; the choice is made on the registration screen and latched by RiOpeningApplyBackground
 void RiOpeningApplyBackground ();                    // after the player account and gateway exist
 std::string RiOpeningBackground ();                  // saved id, "" for none / old saves
 std::string RiOpeningBackgroundTitle ();             // localized, "None" when empty

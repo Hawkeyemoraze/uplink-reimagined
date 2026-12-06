@@ -670,6 +670,11 @@ void StepRegister ( int )
 	CHECK ( EclGetButton ( (char *) "nametext 0 0" ), "registration screen did not appear" );
 	CaptureScreen ( "registration.bmp" );
 
+	if ( s_mode == MODE_EXTERNAL && s_ext->atRegistration ) {        // ReImagined: C6, background choice sits on this screen
+		std::string regError;
+		CHECK ( s_ext->atRegistration ( regError ), "%s at registration: %s", s_ext->name, regError.c_str () );
+	}
+
 	SetButtonCaption ( "nametext 0 0",      AGENT_NAME );
 	SetButtonCaption ( "passwordtext 0 0",  AGENT_PASSWORD );
 	SetButtonCaption ( "passwordtext2 0 0", AGENT_PASSWORD );
