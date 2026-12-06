@@ -56,12 +56,28 @@ def recolour(path):
     return True
 
 
+def darken_map(path, keep=0.45):
+    """GW-13: pull the land of a world map towards the sea colour (run once)."""
+    im = Image.open(path)
+    rgb = np.asarray(im.convert("RGB")).astype(np.float32)
+    sea = np.median(rgb.reshape(-1, 3), axis=0)
+    out = sea + (rgb - sea) * keep
+    Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8), "RGB").save(path, format="TIFF")
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.normpath(os.path.join(here, "..", ".."))
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.path.join(root, "uplink", "content", "glasswire"))
+    ap.add_argument("--darken-maps", action="store_true",
+                    help="GW-13, once only: darken the land of worldmaplarge/worldmapsmall")
     args = ap.parse_args()
+    if args.darken_maps:
+        for f in ("worldmaplarge.tif", "worldmapsmall.tif"):
+            darken_map(os.path.join(args.dir, f))
+        print("darkened the world maps in %s" % args.dir)
+        return 0
     n = 0
     for dirpath, _, files in os.walk(args.dir):
         for f in files:

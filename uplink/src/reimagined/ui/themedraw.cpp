@@ -36,6 +36,15 @@ int CornerInset ( int row, int r )
     return inset < 0 ? 0 : inset;
 }
 
+// GW-13: Style pills N turns buttons up to N px tall (tabs, chips, small
+// actions) into full pills.
+int PillRadius ( int w, int h )
+{
+    int maxH = RiThemeStyleInt ( "pills", 0 );
+    if ( maxH > 0 && h <= maxH && w >= h * 2 ) return h / 2;
+    return -1;
+}
+
 int ThemeRadius ( int w, int h )
 {
     int r = RiThemeStyleInt ( "radius", 0 );
@@ -95,7 +104,7 @@ void RiDrawVGradient ( int x, int y, int w, int h, RiRGB top, float topAlpha, Ri
 {
     if ( w <= 0 || h <= 0 ) return;
     int r = g_radius;
-    if ( r > 0 && h > 2 * r && w > 2 * r ) {
+    if ( r > 0 && h >= 2 * r && w > 2 * r ) {
         // GW-12: rounded corners, the corner rows as 1 px strips.
         BeginBlend ();
         glBegin ( GL_QUADS );
@@ -152,7 +161,7 @@ void RiDrawOutline ( int x, int y, int w, int h, RiRGB colour, float alpha )
     glColor4f ( colour.r, colour.g, colour.b, alpha );
     glBegin ( GL_QUADS );
     int r = g_radius;
-    if ( r > 0 && h > 2 * r && w > 2 * r ) {
+    if ( r > 0 && h >= 2 * r && w > 2 * r ) {
         // GW-12: straight edges between the corners, then each corner row's end pixels
         Quad ( x + r, y, w - 2 * r, 1 );
         Quad ( x + r, y + h - 1, w - 2 * r, 1 );
@@ -209,7 +218,7 @@ void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clic
     float opacity = RiThemeGlassOpacity ();
     RiRGB a = ButtonColour ( highlighted, clicked, 'A' );
     RiRGB b = ButtonColour ( highlighted, clicked, 'B' );
-    g_radius = ThemeRadius ( w, h );   // GW-12
+    g_radius = PillRadius ( w, h ) >= 0 ? PillRadius ( w, h ) : ThemeRadius ( w, h );   // GW-12, GW-13 pills
 
     // Lighter at the top, the theme's darker colour at the bottom.
     RiDrawVGradient ( x, y, w, h, RiMix ( b, kWhite, 0.12f ), opacity, a, opacity );

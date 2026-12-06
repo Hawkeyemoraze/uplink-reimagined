@@ -15,6 +15,7 @@
 //     dots      0 | 1               GW-12: faint dotted world map in the background (default 1)
 //     routes    straight | arcs     GW-12: world map route style (default straight)
 //     logo      blue | teal         GW-12: tint of the main menu logo (default blue)
+//     pills     0..40               GW-13: buttons up to this many px tall are drawn as pills (default 0)
 //
 // The original theme has no Style lines, so every switch reads as "classic".
 
