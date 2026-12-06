@@ -130,10 +130,8 @@ public:
             ID3D11ShaderResourceView *srv = tx ? tx->srv : whiteSrv;
             if ( srv == t->srv ) continue;          // never sample the target being drawn
             SetState ( srv, c.sampler & 7, c.blend, c.alphaTest ? psTest : ps );
-            D3D11_RECT r;
-            if ( c.scissor ) { r.left = c.sx; r.top = c.sy; r.right = c.sx + c.sw; r.bottom = c.sy + c.sh; }
-            else { r.left = 0; r.top = 0; r.right = t->w; r.bottom = t->h; }
-            ctx->RSSetScissorRects ( 1, &r );
+            if ( c.scissor ) Scissor ( c.sx, c.sy, c.sx + c.sw, c.sy + c.sh );
+            else             Scissor ( 0, 0, t->w, t->h );
             ctx->Draw ( (UINT) c.count, (UINT) ( base + c.first ) );
         }
     }
@@ -456,6 +454,7 @@ private:
     void ResetCache ()
     {
         curRtv = NULL; curSrv = NULL; curSampler = -1; curBlend = -1; curPs = NULL; curW = curH = -1; pipelineSet = false;
+        curScissor.left = curScissor.top = curScissor.right = curScissor.bottom = -1;
     }
 
     void BindTarget ( ID3D11RenderTargetView *rtv, int w, int h )
@@ -503,6 +502,12 @@ private:
     }
 
     // Copies vertices into the dynamic buffer; returns the first vertex, or -1.
+    void Scissor ( LONG l, LONG t, LONG r, LONG b )
+    {
+        if ( l == curScissor.left && t == curScissor.top && r == curScissor.right && b == curScissor.bottom ) return;
+        curScissor.left = l; curScissor.top = t; curScissor.right = r; curScissor.bottom = b;
+        ctx->RSSetScissorRects ( 1, &curScissor );
+    }
     int Upload ( const RiVertex *v, int nv )
     {
         if ( nv > vbCap ) {
@@ -539,8 +544,7 @@ private:
         int base = Upload ( q, 6 );
         if ( base < 0 ) return;
         SetState ( srv, sampler, RI_BLEND_NONE, psOpaque );
-        D3D11_RECT r = { 0, 0, tw, th };
-        ctx->RSSetScissorRects ( 1, &r );
+        Scissor ( 0, 0, tw, th );
         ctx->Draw ( 6, (UINT) base );
     }
 
@@ -600,6 +604,7 @@ private:
     ID3D11RenderTargetView *curRtv;
     ID3D11ShaderResourceView *curSrv;
     int curSampler, curBlend, curW, curH;
+    D3D11_RECT curScissor;
     ID3D11PixelShader *curPs;
     bool pipelineSet;
 };

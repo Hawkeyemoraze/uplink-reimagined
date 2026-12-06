@@ -22,6 +22,7 @@
 namespace {
 
 const int PAGE = 1024;
+const float kKernUnset = -1e30f;
 
 struct Glyph {
     bool ok;
@@ -36,6 +37,17 @@ struct Font {
     bool smooth;
     bool kerning;
     std::map<unsigned int, Glyph> glyphs;     // by glyph index
+    // Fast paths for ASCII, which is nearly all the game's text: glyph index, glyph and kerning
+    // looked up once (std::map nodes do not move, so the pointers stay valid until glyphs.clear ()).
+    int asciiIndex [128];                     // -1: not looked up yet
+    const Glyph *asciiGlyph [128];
+    std::vector<float> asciiKern;             // 128 * 128, kKernUnset: not looked up yet
+    Font () : face ( NULL ), smooth ( false ), kerning ( false ) { ForgetGlyphs (); }
+    void ForgetGlyphs ()
+    {
+        glyphs.clear ();
+        for ( int i = 0; i < 128; ++i ) { asciiIndex[i] = -1; asciiGlyph[i] = NULL; }
+    }
 };
 
 struct Page { int id; int x, y, rowH; };
@@ -102,6 +114,41 @@ const Glyph &GetGlyph ( Font *f, unsigned int index )
     return g;
 }
 
+unsigned int CharIndex ( Font *f, unsigned int cp )
+{
+    if ( cp < 128 ) {
+        if ( f->asciiIndex[cp] < 0 ) f->asciiIndex[cp] = (int) FT_Get_Char_Index ( f->face, cp );
+        return (unsigned int) f->asciiIndex[cp];
+    }
+    return FT_Get_Char_Index ( f->face, cp );
+}
+
+const Glyph &GlyphFor ( Font *f, unsigned int cp, unsigned int gi )
+{
+    if ( cp < 128 ) {
+        if ( !f->asciiGlyph[cp] ) f->asciiGlyph[cp] = &GetGlyph ( f, gi );
+        return *f->asciiGlyph[cp];
+    }
+    return GetGlyph ( f, gi );
+}
+
+float Kerning ( Font *f, unsigned int cp, unsigned int gi, unsigned int next )
+{
+    if ( !f->kerning || !gi || !next ) return 0.0f;
+    float *slot = NULL;
+    if ( cp < 128 && next < 128 ) {
+        if ( f->asciiKern.empty () ) f->asciiKern.assign ( 128 * 128, kKernUnset );
+        slot = &f->asciiKern [cp * 128 + next];
+        if ( *slot != kKernUnset ) return *slot;
+    }
+    float kern = 0.0f;
+    unsigned int gn = CharIndex ( f, next );
+    FT_Vector k;
+    if ( gn && FT_Get_Kerning ( f->face, gi, gn, FT_KERNING_UNFITTED, &k ) == 0 ) kern = k.x / 64.0f;
+    if ( slot ) *slot = kern;
+    return kern;
+}
+
 // Next code point of a UTF-8 string (FTGL reads char* text as UTF-8 the same way).
 unsigned int NextCodePoint ( const unsigned char *&s )
 {
@@ -132,8 +179,8 @@ void DrawRun ( Font *f, int x, int y, const char *text, const float colour [4] )
     while ( cp ) {
         const unsigned char *peek = s;
         unsigned int next = NextCodePoint ( peek );
-        unsigned int gi = FT_Get_Char_Index ( f->face, cp );
-        const Glyph &g = GetGlyph ( f, gi );
+        unsigned int gi = CharIndex ( f, cp );
+        const Glyph &g = GlyphFor ( f, cp, gi );
         if ( g.ok ) {
             if ( g.atlas >= 0 && g.w > 0 ) {
                 float x0, y0;
@@ -154,13 +201,7 @@ void DrawRun ( Font *f, int x, int y, const char *text, const float colour [4] )
                                   g.ax * inv, g.ay * inv, ( g.ax + g.w ) * inv, ( g.ay + g.h ) * inv,
                                   colour, f->smooth, !f->smooth );
             }
-            float kern = 0.0f;
-            if ( f->kerning && gi && next ) {
-                unsigned int gn = FT_Get_Char_Index ( f->face, next );
-                FT_Vector k;
-                if ( gn && FT_Get_Kerning ( f->face, gi, gn, FT_KERNING_UNFITTED, &k ) == 0 ) kern = k.x / 64.0f;
-            }
-            pen += kern + g.advance;
+            pen += Kerning ( f, cp, gi, next ) + g.advance;
         }
         cp = next;
         s = peek;
@@ -219,5 +260,5 @@ void RiTextShutdown ()
 {
     // The atlas pages belong to the renderer that is going away: forget every placed glyph.
     pages.clear ();
-    for ( std::set<Font *>::iterator i = fonts.begin (); i != fonts.end (); ++i ) (*i)->glyphs.clear ();
+    for ( std::set<Font *>::iterator i = fonts.begin (); i != fonts.end (); ++i ) (*i)->ForgetGlyphs ();
 }

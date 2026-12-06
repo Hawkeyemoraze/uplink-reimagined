@@ -76,9 +76,10 @@ struct TexObj {
     int    w, h;
     GLint  minF, magF, wrapS, wrapT;
     bool   mips;
+    unsigned long long srcHash;            // what the last glTexImage2D uploaded (see riTexImage2D)
     std::vector<unsigned char> shadow;     // RGBA, kept to rebuild after a lost device
     TexObj () : handle ( 0 ), w ( 0 ), h ( 0 ), minF ( GL_NEAREST_MIPMAP_LINEAR ), magF ( GL_LINEAR ),
-                wrapS ( GL_REPEAT ), wrapT ( GL_REPEAT ), mips ( false ) {}
+                wrapS ( GL_REPEAT ), wrapT ( GL_REPEAT ), mips ( false ), srcHash ( 0 ) {}
 };
 
 struct State {
@@ -242,6 +243,20 @@ bool ScissorBox ( bool &on, int &x, int &y, int &w, int &h )
     return w > 0 && h > 0;
 }
 
+// Atlas index of a backend texture, -1 if it is not a glyph atlas. Remembers the last answer
+// (text and the shapes around it ask about the same texture over and over).
+int lastAtlasHandle = 0, lastAtlasIndex = -1;
+int AtlasIndex ( int handle )
+{
+    if ( handle != lastAtlasHandle ) {
+        std::map<int, int>::iterator a = atlasByHandle.find ( handle );
+        lastAtlasHandle = handle;
+        lastAtlasIndex = a != atlasByHandle.end () ? a->second : -1;
+    }
+    return lastAtlasIndex;
+}
+void ForgetAtlasLookup () { lastAtlasHandle = 0; lastAtlasIndex = -1; }
+
 // Makes the last draw call match the wanted state. False: nothing visible (empty scissor).
 bool Want ( int tex, int sampler, int blend, bool alphaTest )
 {
@@ -258,10 +273,10 @@ bool Want ( int tex, int sampler, int blend, bool alphaTest )
             }
             if ( tex == 0 ) {
                 // Untextured shapes between glyphs: use the atlas's white texel, no new call.
-                std::map<int, int>::iterator a = atlasByHandle.find ( c.tex );
-                if ( a != atlasByHandle.end () ) {
-                    whiteU = atlases [a->second].whiteU;
-                    whiteV = atlases [a->second].whiteV;
+                int a = AtlasIndex ( c.tex );
+                if ( a >= 0 ) {
+                    whiteU = atlases [a].whiteU;
+                    whiteV = atlases [a].whiteV;
                     return true;
                 }
             }
@@ -300,10 +315,16 @@ inline void PutPV ( const PV &p, bool textured )
     else            Put ( p.x, p.y, whiteU, whiteV, Pack ( p.c ) );
 }
 
+// A triangle into the current call: Want () must have accepted the state first.
+inline void PutTri ( const PV &a, const PV &b, const PV &c, bool textured )
+{
+    PutPV ( a, textured ); PutPV ( b, textured ); PutPV ( c, textured );
+}
+
 void Tri ( const PV &a, const PV &b, const PV &c, int tex, int sampler )
 {
     if ( !Want ( tex, sampler, BlendMode (), false ) ) return;
-    PutPV ( a, tex != 0 ); PutPV ( b, tex != 0 ); PutPV ( c, tex != 0 );
+    PutTri ( a, b, c, tex != 0 );
 }
 
 PV Lerp ( const PV &a, const PV &b, float t )
@@ -353,12 +374,10 @@ void LinePiece ( const PV &a, const PV &b, float t0, float t1, float w, bool smo
     Tri ( ad, bd, be2, tex, sampler ); Tri ( ad, be2, ae, tex, sampler );
 }
 
-void Line ( const PV &a, const PV &b )
+void Line ( const PV &a, const PV &b, int tex, int sampler )
 {
     float dx = b.x - a.x, dy = b.y - a.y;
     if ( dx == 0 && dy == 0 ) return;
-    int tex, sampler;
-    CurrentTexture ( tex, sampler );
     bool smooth = st.lineSmooth && st.blend;
     float w = st.lineWidth;
     if ( !smooth ) { w = floorf ( w + 0.5f ); if ( w < 1 ) w = 1; }
@@ -403,10 +422,8 @@ void Line ( const PV &a, const PV &b )
     }
 }
 
-void Point ( const PV &p )
+void Point ( const PV &p, int tex, int sampler )
 {
-    int tex, sampler;
-    CurrentTexture ( tex, sampler );
     PV a = Offset ( p, -0.5f, -0.5f, 1 ), b = Offset ( p, 0.5f, -0.5f, 1 );
     PV c = Offset ( p, 0.5f, 0.5f, 1 ),   d = Offset ( p, -0.5f, 0.5f, 1 );
     Tri ( a, b, c, tex, sampler ); Tri ( a, c, d, tex, sampler );
@@ -420,44 +437,52 @@ void EmitPrimitive ()
     CurrentTexture ( tex, sampler );
     switch ( primMode ) {
         case GL_POINTS:
-            for ( size_t i = 0; i < n; ++i ) Point ( prim[i] );
+            for ( size_t i = 0; i < n; ++i ) Point ( prim[i], tex, sampler );
             break;
         case GL_LINES:
-            for ( size_t i = 0; i + 1 < n; i += 2 ) { stippleCounter = 0; Line ( prim[i], prim[i + 1] ); }
+            for ( size_t i = 0; i + 1 < n; i += 2 ) { stippleCounter = 0; Line ( prim[i], prim[i + 1], tex, sampler ); }
             break;
         case GL_LINE_STRIP:
         case GL_LINE_LOOP:
             stippleCounter = 0;
-            for ( size_t i = 0; i + 1 < n; ++i ) Line ( prim[i], prim[i + 1] );
-            if ( primMode == GL_LINE_LOOP && n > 2 ) Line ( prim[n - 1], prim[0] );
+            for ( size_t i = 0; i + 1 < n; ++i ) Line ( prim[i], prim[i + 1], tex, sampler );
+            if ( primMode == GL_LINE_LOOP && n > 2 ) Line ( prim[n - 1], prim[0], tex, sampler );
             break;
-        case GL_TRIANGLES:
-            for ( size_t i = 0; i + 2 < n; i += 3 ) Tri ( prim[i], prim[i + 1], prim[i + 2], tex, sampler );
-            break;
-        case GL_TRIANGLE_STRIP:
-            for ( size_t i = 2; i < n; ++i ) {
-                if ( i & 1 ) Tri ( prim[i - 1], prim[i - 2], prim[i], tex, sampler );
-                else         Tri ( prim[i - 2], prim[i - 1], prim[i], tex, sampler );
+        default: {
+            // Filled shapes: the state cannot change between glBegin and glEnd, so one check.
+            if ( !Want ( tex, sampler, BlendMode (), false ) ) return;
+            bool tx = tex != 0;
+            switch ( primMode ) {
+                case GL_TRIANGLES:
+                    for ( size_t i = 0; i + 2 < n; i += 3 ) PutTri ( prim[i], prim[i + 1], prim[i + 2], tx );
+                    break;
+                case GL_TRIANGLE_STRIP:
+                    for ( size_t i = 2; i < n; ++i ) {
+                        if ( i & 1 ) PutTri ( prim[i - 1], prim[i - 2], prim[i], tx );
+                        else         PutTri ( prim[i - 2], prim[i - 1], prim[i], tx );
+                    }
+                    break;
+                case GL_TRIANGLE_FAN:
+                case GL_POLYGON:
+                    for ( size_t i = 2; i < n; ++i ) PutTri ( prim[0], prim[i - 1], prim[i], tx );
+                    break;
+                case GL_QUADS:
+                    for ( size_t i = 0; i + 3 < n; i += 4 ) {
+                        PutTri ( prim[i], prim[i + 1], prim[i + 2], tx );
+                        PutTri ( prim[i], prim[i + 2], prim[i + 3], tx );
+                    }
+                    break;
+                case GL_QUAD_STRIP:
+                    for ( size_t i = 0; i + 3 < n; i += 2 ) {
+                        PutTri ( prim[i], prim[i + 1], prim[i + 3], tx );
+                        PutTri ( prim[i], prim[i + 3], prim[i + 2], tx );
+                    }
+                    break;
+                default:
+                    break;
             }
             break;
-        case GL_TRIANGLE_FAN:
-        case GL_POLYGON:
-            for ( size_t i = 2; i < n; ++i ) Tri ( prim[0], prim[i - 1], prim[i], tex, sampler );
-            break;
-        case GL_QUADS:
-            for ( size_t i = 0; i + 3 < n; i += 4 ) {
-                Tri ( prim[i], prim[i + 1], prim[i + 2], tex, sampler );
-                Tri ( prim[i], prim[i + 2], prim[i + 3], tex, sampler );
-            }
-            break;
-        case GL_QUAD_STRIP:
-            for ( size_t i = 0; i + 3 < n; i += 2 ) {
-                Tri ( prim[i], prim[i + 1], prim[i + 3], tex, sampler );
-                Tri ( prim[i], prim[i + 3], prim[i + 2], tex, sampler );
-            }
-            break;
-        default:
-            break;
+        }
     }
 }
 
@@ -487,32 +512,45 @@ unsigned long long HashBytes ( const unsigned char *p, size_t n )
     return h1 ^ ( h2 * 31 ) ^ n;
 }
 
+int BytesPerPixel ( GLenum format )
+{
+    switch ( format ) {
+        case GL_RGB: case GL_BGR:   return 3;
+        case GL_LUMINANCE_ALPHA:    return 2;
+        case GL_LUMINANCE: case GL_ALPHA: return 1;
+        default:                    return 4;
+    }
+}
+
+// Source pixels -> tightly packed RGBA. One loop per format (this runs on every changed upload).
 void ToRGBA ( std::vector<unsigned char> &out, int w, int h, GLenum format, GLint internal, const void *data )
 {
     size_t n = (size_t) w * h;
-    out.assign ( n * 4, 0 );
-    if ( !data ) return;
+    out.resize ( n * 4 );
+    if ( !n ) return;
+    unsigned char *d = &out[0];
+    if ( !data ) { memset ( d, 0, n * 4 ); return; }
     const unsigned char *s = (const unsigned char *) data;
+    switch ( format ) {
+        case GL_RGBA: memcpy ( d, s, n * 4 ); break;
+        case GL_BGRA: for ( size_t i = 0; i < n; ++i, s += 4, d += 4 ) { d[0] = s[2]; d[1] = s[1]; d[2] = s[0]; d[3] = s[3]; } break;
+        case GL_RGB:  for ( size_t i = 0; i < n; ++i, s += 3, d += 4 ) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; } break;
+        case GL_BGR:  for ( size_t i = 0; i < n; ++i, s += 3, d += 4 ) { d[0] = s[2]; d[1] = s[1]; d[2] = s[0]; d[3] = 255; } break;
+        case GL_LUMINANCE: for ( size_t i = 0; i < n; ++i, d += 4 ) { d[0] = d[1] = d[2] = s[i]; d[3] = 255; } break;
+        case GL_LUMINANCE_ALPHA: for ( size_t i = 0; i < n; ++i, s += 2, d += 4 ) { d[0] = d[1] = d[2] = s[0]; d[3] = s[1]; } break;
+        case GL_ALPHA: for ( size_t i = 0; i < n; ++i, d += 4 ) { d[0] = d[1] = d[2] = 255; d[3] = s[i]; } break;
+        default: memset ( d, 255, n * 4 ); break;
+    }
     bool dropAlpha = internal == GL_RGB || internal == 3 || internal == GL_RGB8;
-    for ( size_t i = 0; i < n; ++i ) {
-        unsigned char *d = &out [i * 4];
-        switch ( format ) {
-            case GL_RGBA:  d[0] = s[i*4]; d[1] = s[i*4+1]; d[2] = s[i*4+2]; d[3] = s[i*4+3]; break;
-            case GL_BGRA:  d[0] = s[i*4+2]; d[1] = s[i*4+1]; d[2] = s[i*4]; d[3] = s[i*4+3]; break;
-            case GL_RGB:   d[0] = s[i*3]; d[1] = s[i*3+1]; d[2] = s[i*3+2]; d[3] = 255; break;
-            case GL_LUMINANCE: d[0] = d[1] = d[2] = s[i]; d[3] = 255; break;
-            case GL_LUMINANCE_ALPHA: d[0] = d[1] = d[2] = s[i*2]; d[3] = s[i*2+1]; break;
-            case GL_ALPHA: d[0] = d[1] = d[2] = 255; d[3] = s[i]; break;
-            default: d[0] = d[1] = d[2] = d[3] = 255; break;
-        }
-        if ( dropAlpha ) d[3] = 255;
+    if ( dropAlpha && format != GL_RGB && format != GL_BGR && format != GL_LUMINANCE ) {
+        unsigned char *a = &out[3];
+        for ( size_t i = 0; i < n; ++i, a += 4 ) *a = 255;
     }
 }
 
 int PixelsTexture ( const void *data, int w, int h, GLenum format )
 {
-    int bpp = ( format == GL_RGB ) ? 3 : 4;
-    unsigned long long hash = HashBytes ( (const unsigned char *) data, (size_t) w * h * bpp ) ^ format;
+    unsigned long long hash = HashBytes ( (const unsigned char *) data, (size_t) w * h * BytesPerPixel ( format ) ) ^ format;
     PixCache &pc = pixcache [data];
     if ( pc.handle && pc.w == w && pc.h == h && pc.hash == hash ) { pc.lastFrame = frameNo; return pc.handle; }
     if ( pc.handle && ( pc.w != w || pc.h != h ) ) { RiRenderFlush (); be->DeleteTexture ( pc.handle ); pc.handle = 0; }
@@ -538,6 +576,7 @@ void Rebuild ()
     for ( std::map<GLuint, TexObj>::iterator i = textures.begin (); i != textures.end (); ++i )
         if ( i->second.handle ) UploadTexObj ( i->second );
     atlasByHandle.clear ();
+    ForgetAtlasLookup ();
     for ( size_t i = 0; i < atlases.size (); ++i ) {
         Atlas &a = atlases[i];
         a.handle = be->CreateTexture ( a.w, a.h, false, false );
@@ -559,6 +598,7 @@ void RiRenderStart ( RiBackend *backend, int w, int h, int renderScale )
     targetH = sceneH;
     textures.clear (); nextName = 1;
     atlases.clear (); atlasByHandle.clear (); pixcache.clear ();
+    ForgetAtlasLookup ();
     verts.clear (); calls.clear ();
     verts.reserve ( 65536 );
     ResetState ();
@@ -572,6 +612,7 @@ void RiRenderStop ()
     RiTextShutdown ();
     verts.clear (); calls.clear ();
     textures.clear (); atlases.clear (); atlasByHandle.clear (); pixcache.clear ();
+    ForgetAtlasLookup ();
     delete be;
     be = NULL;
     ri_recording = false;
@@ -733,6 +774,7 @@ int RiAtlasCreate ( int w, int h )
     be->UploadTexture ( a.handle, 0, 0, w, h, &a.shadow[0] );
     atlases.push_back ( a );
     atlasByHandle [a.handle] = (int) atlases.size () - 1;
+    ForgetAtlasLookup ();
     return (int) atlases.size () - 1;
 }
 
@@ -1030,11 +1072,20 @@ void riTexImage2D ( GLenum, GLint level, GLint internal, GLsizei w, GLsizei h, G
                     GLenum format, GLenum type, const void *data, bool mips )
 {
     if ( !be || level != 0 || !st.boundTex || w <= 0 || h <= 0 || type != GL_UNSIGNED_BYTE ) return;
-    RiRenderFlush ();              // draws already recorded use the old picture
     TexObj &t = textures [st.boundTex];
     bool wantMips = mips || ( t.minF != GL_LINEAR && t.minF != GL_NEAREST );
+    // Some screens (the gateway map, imagebutton_drawtextured) upload the same picture into the
+    // same texture every frame. Skip the conversion, the upload and the mipmaps when nothing changed:
+    // hashing is far cheaper, and the batch is not split by a flush.
+    unsigned long long hash = 0;
+    if ( data ) {
+        hash = HashBytes ( (const unsigned char *) data, (size_t) w * h * BytesPerPixel ( format ) );
+        hash ^= ( (unsigned long long) format << 32 ) ^ ( (unsigned long long) (unsigned) internal << 48 ) ^ 1;
+    }
+    if ( hash && t.handle && t.w == w && t.h == h && t.mips == wantMips && t.srcHash == hash ) return;
+    RiRenderFlush ();              // draws already recorded use the old picture
     if ( t.handle && ( t.w != w || t.h != h || t.mips != wantMips ) ) { be->DeleteTexture ( t.handle ); t.handle = 0; }
-    t.w = w; t.h = h; t.mips = wantMips;
+    t.w = w; t.h = h; t.mips = wantMips; t.srcHash = hash;
     ToRGBA ( t.shadow, w, h, format, internal, data );
     if ( !t.handle ) t.handle = be->CreateTexture ( w, h, false, wantMips );
     if ( t.handle ) be->UploadTexture ( t.handle, 0, 0, w, h, &t.shadow[0] );
