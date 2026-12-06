@@ -31,6 +31,7 @@
 
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market_monitor.h"
+#include "reimagined/rivals/rivals_ids.h"
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zshell.h"
 
@@ -102,7 +103,7 @@ void NetworkOpen ()
 
 // ---- Missions: every accepted mission ----
 int  MissionsBadge   () { return P ()->missions.Size (); }
-bool MissionsRunning () { return LI ()->InScreen () == SCREEN_MISSION; }
+bool MissionsRunning () { int s = LI ()->InScreen (); return s == SCREEN_MISSION || s == SCREEN_RI_RIVALS; }
 void MissionsOpen ()
 {
     if ( P ()->missions.Size () == 0 ) {
@@ -122,6 +123,7 @@ void MissionsMenu ( std::vector<ZMenuEntry> &rows )
     }
     if ( rows.empty () )
         rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.missions.empty", "No missions yet" ), NULL ) );
+    rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.missions.rivals", "Rival hackers..." ), Run, SCREEN_RI_RIVALS ) );
 }
 
 // ---- Tools: the run-software menu ----

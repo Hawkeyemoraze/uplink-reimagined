@@ -7,3 +7,4 @@ zephyr/zephyr-about
 zephyr/zephyr-utilities
 hardware/hardware-memory
 hardware/hardware-panel
+rivalsui/rivals-trails

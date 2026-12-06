@@ -20,7 +20,7 @@ button prefix `ri_zos_`.
 |---|---|---|
 | 1 | Framework: app registry, layout maths, drawing, dock, menu bar, window chrome; an opt-in preview over the classic HUD | done (PR 168) |
 | 1b | The shell replaces the classic toolbar, top bar and mini map; hi-res app art; menu bar menus and dock menus; the classic theme switch is removed | done (PRs 179, 181) |
-| 1c | Screens lay out below the menu bar (`WindowLayoutSetReservedTop`, `reimagined/ui/windowdrag.h`) | this PR |
+| 1c | Screens lay out below the menu bar (`WindowLayoutSetReservedTop`, `reimagined/ui/windowdrag.h`) | done (PR 188) |
 | 2 | Rebuilt apps: Monitor, Network, Connection, Tools | |
 | 3 | Mail, Missions, Browser, Gateway, Market | |
 | 4 | Desktop widgets, polish, sounds, settings, the remaining classic screens | |
@@ -63,7 +63,7 @@ Until each app is rebuilt it opens the closest classic screen or offers a dock m
 | Browser | `#F97316` | "arrives in a later update" note |
 | Mail | `#22D3EE` | menu: New message..., then every message, newest first |
 | Network | `#22C55E` | the large world map (replaces the mini map) |
-| Missions | `#EF4444` | menu: every accepted mission ("No missions yet" when there are none) |
+| Missions | `#EF4444` | menu: every accepted mission ("No missions yet" when there are none), then "Rival hackers..." (the Rivals window, `RIVALGOALS.md`) |
 | Tools | `#A855F7` | the run-software menu |
 | Monitor | `#EC4899` | hardware screen |
 | Market | `#EAB308` | menu: Stock market, Finances |

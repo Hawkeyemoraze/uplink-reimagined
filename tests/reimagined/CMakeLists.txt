@@ -538,6 +538,7 @@ add_test(NAME ri_rivals_tests COMMAND ri_rivals_tests)
 add_executable(ri_rivalgoals_tests
     test_rivalgoals.cpp
     ${RI_SRC}/reimagined/rivals/rivalgoals.cpp
+    ${RI_SRC}/reimagined/rivals/rivalintel.cpp
     ${RI_SRC}/reimagined/rivals/rivalrules.cpp
     ${RI_SRC}/reimagined/data/rijson.cpp
 )
