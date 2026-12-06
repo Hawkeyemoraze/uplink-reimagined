@@ -1,0 +1,50 @@
+# Dev tools: playtest, CI triage, feature checklist, screenshot diff
+
+> **TL;DR** `tools\playtest-all.ps1` plays everything on the laptop and writes one report. `tools/ci/triage.sh <pr>` classifies a red CI as "this PR" or "elsewhere" and re-runs flakes once. Every feature follows the checklist below. `tools/ci/screenshot-diff.sh` compares key screens with committed baselines.
+
+## 1. Laptop playtest (Windows 11)
+
+    tools\playtest-all.ps1 [-Minutes 10] [-Suite full] [-Seed N] [-SkipUpdate] [-SkipBot]
+
+1. fast-forwards `main` (skipped when the checkout has changes) and refreshes the play build (`tools\update\update.ps1`, via `tools\playtest\playtest.ps1`);
+2. runs every smoke mode of the suite in the real `uplink.exe` (`tools\playtest\playtest.ps1`, throwaway profiles);
+3. `tools\bot\session.ps1` starts the game with `UPLINK_BOT_DIR`, runs every script in `tools\bot\scenarios\`, then a timed bot session (`-Minutes`, game speed 3, state and heat sampled every 15 s);
+4. writes `<PlayDir>\playtest-results\ALL-<stamp>\REPORT.md` (+ `report.json`): verdict, bugs (modes not PASS), money, companies hacked, peak heat, and PASS/FAIL/SKIP per mode and scenario. The last line printed is `PLAYTEST-ALL: PASS|FAIL`.
+
+Known gap: there is no bot command that creates an agent, so the bot steps need a profile that can log in from the login screen (a saved agent). Without one they report **SKIP** (never PASS). Adding a bot `newagent` command removes the gap; money/heat/hacks then come from the timed session, otherwise from the balance `playtest` mode's `playtest.log`.
+
+## 2. CI flake triage
+
+    tools/ci/triage.sh <pr> [--rerun]
+
+Uses only `gh api`. For each failed check run on the PR head it fetches the job log, lists the failing smoke modes and first error lines and says **in this PR** or **elsewhere**:
+- in this PR: the log names a file the PR changed, a failing mode's owning paths (`tools/ci/triage-areas.txt`) overlap the PR's changed files, or it is a compile error;
+- elsewhere: anything else. Today's examples: `missiontemplates` flaking on an unrelated PR (world-dependent; fixed in #180), and an option tooltip of 128+ characters freezing Windows at startup (modal assert).
+
+Procedure for a thread whose PR is red: run it. Exit 1 = fix your own change. Exit 2 = rerun with `--rerun` (one `rerun-failed-jobs`); if the same check fails again it is real: tell the owning area (printed) with the log excerpt, do not skip or disable the test. Add a line to `triage-areas.txt` when a smoke mode is added.
+
+## 3. New-feature checklist
+
+Copy into the PR (the PR template has it). A feature is not done until each box is ticked or marked n/a with a reason:
+
+- [ ] **Bot commands**: `RiBotRegisterCommand` (`reimagined/bot/bot.h`) to read state and drive the feature; documented in `BOT.md`.
+- [ ] **Smoke mode**: `RI_REGISTER_SMOKE_MODE`; added to the default list in `tools/ci/smoke-linux.sh` and `tools/ci/smoke-windows.ps1`, to the suites in `tools/playtest/playtest.ps1`, to `SMOKE_TESTS.md`, and to `tools/ci/triage-areas.txt`.
+- [ ] **Windows bot scenario**: `tools\bot\scenarios\<feature>.ps1` (see `economy.ps1`) that drives it only through bot commands and exits 1 on a failed check.
+- [ ] **Save compatibility**: extension chunk, reserved OID/`SCREEN_*` range, load of an old save works (`SAVES.md`); new or bumped block has golden fixtures (`tools/dev/gen-save-fixtures.sh`).
+- [ ] **Screens**: a new key screen gets a line in `tools/ci/screenshot-keys.txt` and a baseline (`tools/ci/screenshot-diff.sh --update`).
+- [ ] Strings via `UT()`; original-file edits marked `ReImagined:`; CRLF/Latin-1 kept.
+
+Known pitfalls:
+- **Option tooltips must be under 128 characters** (`SIZE_OPTION_TOOLTIP`; menu options too). `Option::SetTooltip` asserts, which on Windows is a modal dialog that hangs the smoke run. Linux does not compile WIN32-only options, so CI lints it: `tools/dev/check-tooltips.sh`.
+- Fixed `char[]` buffers are byte sizes (`SIZE_MISSION_DESCRIPTION 128` ...); check string lengths in the other languages too.
+- Smoke modes must not depend on the random world (the `missiontemplates` flake): force the setup or sweep seeds (`SMOKE_TESTS.md`, *Seed sweeps*).
+- The game splits its command line on spaces and ignores quotes: pass paths relative or without spaces.
+- Generator changes show only in new profiles.
+
+## 4. Screenshot diff
+
+    tools/ci/smoke-linux.sh build/linux/bin build/smoke menu saveload zephyr hardware
+    tools/ci/screenshot-diff.sh build/smoke build/screenshot-diff
+    tools/ci/screenshot-diff.sh --update build/smoke      # accept an intended UI change, then commit tests/reimagined/screenshots
+
+The key screens (menu, loaded desktop, ZephyrOS dock/menu/about, hardware memory and panel) are in `tools/ci/screenshot-keys.txt`, baselines in `tests/reimagined/screenshots/<mode>/<name>.png`. A shot fails when more than `SHOT_TOLERANCE` percent (1.5) of pixels differ by more than `SHOT_FUZZ` percent (8) in a channel. CI runs it after the Linux smoke tests (advisory for now: `continue-on-error`, flip it once baselines have proven stable) and uploads `screenshot-diff` with baseline | now | mask images for each difference. The baselines are Linux Xvfb 1024x768 renders, so they say nothing about the Windows renderer.

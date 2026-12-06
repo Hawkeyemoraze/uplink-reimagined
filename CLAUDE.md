@@ -24,3 +24,12 @@
 - Profile files the game rewrites at runtime go through `reimagined/platform/atomicfile.h` (tmp, flush, rename).
 - Player-visible strings: `UT(key, english)` / `UtFormat` (`docs/reimagined/LOCALIZATION.md`).
 - Generator changes only show up in **new** profiles.
+
+## Dev tools (detail: `docs/reimagined/DEVTOOLS.md`)
+- **Laptop playtest** (Windows): `tools\playtest-all.ps1` (pull, all modes, bot scenarios, timed session, one report).
+- **Red CI**: run `tools/ci/triage.sh <pr>` first. Exit 1 = your change, fix it. Exit 2 = elsewhere: `--rerun` once;
+  if it repeats, report the owning area; never skip or disable a test to get green.
+- **New feature** must ship: bot commands, a smoke mode (registered in smoke scripts, playtest suites, `triage-areas.txt`),
+  a `tools\bot\scenarios\*.ps1`, save compatibility + fixtures, and key-screen baselines. Checklist and pitfalls in DEVTOOLS.md.
+  Pitfall: option/menu tooltips must be under **128 chars** (`tools/dev/check-tooltips.sh`; a long one hangs Windows).
+- **UI changes**: run `tools/ci/screenshot-diff.sh` after smoke; accept intended changes with `--update` and commit baselines.

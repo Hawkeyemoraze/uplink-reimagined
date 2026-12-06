@@ -92,6 +92,9 @@ jobs:
           cmake --build --preset linux
           ccache --show-stats
 
+      - name: Lint option tooltips (128-char limit)
+        run: tools/dev/check-tooltips.sh
+
       - name: Unit tests (tests/reimagined)
         run: |
           cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
@@ -120,6 +123,21 @@ jobs:
           RI_PACING_MONTHS=12 RI_PACING_HACKS=2 UPLINK_SEED=404 \
             tools/ci/smoke-linux.sh build/linux/bin build/smoke-seed-404 pacing || fail=1
           exit $fail
+
+      # ReImagined: key screens against committed baselines (tools/ci/screenshot-diff.sh). Advisory for now: it
+      # reports and uploads diffs but does not block; accept an intended UI change with --update.
+      - name: Screenshot diff (key screens)
+        continue-on-error: true
+        run: tools/ci/screenshot-diff.sh build/smoke build/screenshot-diff
+
+      - name: Upload screenshot diffs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshot-diff
+          path: build/screenshot-diff/*.png
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload screenshots and logs
         if: always()

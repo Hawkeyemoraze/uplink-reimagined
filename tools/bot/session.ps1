@@ -1,0 +1,68 @@
+# ReImagined: run the bot scenarios, then a timed bot session, against a real uplink.exe with a throwaway profile.
+#   tools\bot\session.ps1 -PlayDir <play folder> -OutDir <results folder> [-Minutes 10]
+# Writes <OutDir>\bot-results.json: steps (name, status PASS/FAIL/SKIP, detail) and stats (balance, peakHeat, hacked).
+# The game has no bot "new agent" command yet, so a first-run profile cannot log in by itself: the session looks for
+# a saved agent through the login screen (button "proceed"/load) and reports SKIP if none is available.
+# To make bot runs fully automatic, give a new feature a bot command that creates an agent (docs/reimagined/DEVTOOLS.md).
+param(
+    [Parameter(Mandatory = $true)] [string] $PlayDir,
+    [Parameter(Mandatory = $true)] [string] $OutDir,
+    [int] $Minutes = 10
+)
+$ErrorActionPreference = "Continue"
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$botDir = Join-Path $OutDir "bot"; $profile = Join-Path $OutDir "profile"
+New-Item -ItemType Directory -Force -Path $botDir, $profile | Out-Null
+$bot = Join-Path $PSScriptRoot "bot.ps1"
+$steps = New-Object System.Collections.ArrayList
+$stats = [ordered]@{ balance = $null; peakHeat = $null; hacked = $null }
+function Step($n, $s, $d) { [void]$steps.Add([pscustomobject]@{ name = $n; status = $s; detail = $d }) }
+function Save { [pscustomobject]@{ steps = $steps; stats = $stats } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $OutDir "bot-results.json") }
+
+$exe = Join-Path $PlayDir "uplink.exe"
+if (-not (Test-Path $exe)) { Step "start game" "FAIL" "no uplink.exe in $PlayDir"; Save; exit 1 }
+$env:UPLINK_BOT_DIR = $botDir; $env:UPLINK_USER_DIR = $profile
+$p = Start-Process -FilePath $exe -ArgumentList "-graphics_fullscreen" -WorkingDirectory $PlayDir -PassThru
+try {
+    $st = ""
+    try { $st = (& $bot -Dir $botDir -Raw -TimeoutSec 90 "state") -join "`n" } catch { }
+    if (-not $st) { Step "start game" "FAIL" "no bot reply in 90 s"; return }
+    Step "start game" "PASS" "bot answers"
+    function Field($t, $n) { if ($t -match "(?m)(?:^|\|)$n=(-?[\d.]+)") { [double]$Matches[1] } else { $null } }
+    $loggedIn = ($st -match "handle=\S")
+    if (-not $loggedIn) {
+        foreach ($c in @("click proceed", "click loaduser_0", "click user_0")) { try { & $bot -Dir $botDir -Raw -TimeoutSec 10 $c | Out-Null } catch { } ; Start-Sleep 2 }
+        $st = (& $bot -Dir $botDir -Raw "state") -join "`n"; $loggedIn = ($st -match "handle=\S")
+    }
+    if (-not $loggedIn) {
+        foreach ($s in "economy", "missions", "rivals") { Step "scenario $s" "SKIP" "no logged-in agent" }
+        Step "timed session" "SKIP" "no logged-in agent"
+        return
+    }
+    foreach ($f in Get-ChildItem (Join-Path $PSScriptRoot "scenarios") -Filter *.ps1) {
+        $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $f.FullName -Dir $botDir 2>&1
+        $o | Set-Content (Join-Path $OutDir ("scenario-" + $f.BaseName + ".log"))
+        Step ("scenario " + $f.BaseName) $(if ($LASTEXITCODE -eq 0) { "PASS" } else { "FAIL" }) (($o | Where-Object { $_ -match "^FAIL" } | Select-Object -First 2) -join "; ")
+    }
+    # timed session: run at speed 3 and sample state/heat/missions every 15 s
+    & $bot -Dir $botDir -Raw "click hud_speed 3" | Out-Null
+    $end = (Get-Date).AddMinutes($Minutes); $peak = 0; $bal0 = Field $st "balance"; $samples = 0; $errs = 0
+    while ((Get-Date) -lt $end) {
+        Start-Sleep 15
+        try {
+            $s = (& $bot -Dir $botDir -Raw "state") -join "`n"; $h = (& $bot -Dir $botDir -Raw "heat") -join "`n"
+            $b = Field $s "balance"; if ($b -ne $null) { $stats.balance = $b }
+            foreach ($m in [regex]::Matches($h, '\|(\d+(?:\.\d+)?)')) { $v = [double]$m.Groups[1].Value; if ($v -gt $peak) { $peak = $v } }
+            $samples++
+        } catch { $errs++ }
+        if ($p.HasExited) { Step "timed session" "FAIL" "game exited after $samples samples (crash?)"; return }
+    }
+    $stats.peakHeat = $peak
+    & $bot -Dir $botDir -Raw "shot" | Out-Null
+    Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min, $samples samples, balance $bal0 -> $($stats.balance), peak heat $peak, $errs bot errors"
+}
+finally {
+    if (-not $p.HasExited) { try { $p.Kill() } catch { } }
+    Remove-Item Env:\UPLINK_BOT_DIR, Env:\UPLINK_USER_DIR -ErrorAction SilentlyContinue
+    Save
+}

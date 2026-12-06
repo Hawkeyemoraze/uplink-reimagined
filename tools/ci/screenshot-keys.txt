@@ -1,0 +1,8 @@
+# <smoke mode>/<screenshot name>: key screens compared by tools/ci/screenshot-diff.sh. Add one when a feature adds a screen.
+menu/menu
+saveload/loaded
+zephyr/zephyr-dock
+zephyr/zephyr-menu
+zephyr/zephyr-about
+hardware/hardware-memory
+hardware/hardware-panel
