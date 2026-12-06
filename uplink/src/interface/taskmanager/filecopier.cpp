@@ -31,6 +31,7 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass task rows
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/taskmanager/softwarerules.h"		// ReImagined: RiFileToolTicks
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
 #include "reimagined/c7/extortgame.h"		// ReImagined (C7 extortion)
 #include "mmgr.h"
@@ -117,7 +118,7 @@ void FileCopier::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 				progress = 0;
 
                 remotefile = strstr ( uos, "fileserverscreen" ) ? true : false;
-				numticksrequired = RiHwCopyTicks ( TICKSREQUIRED_COPY * data->size, remotefile );		// ReImagined (HW): modem and drive both count
+				numticksrequired = RiHwCopyTicks ( RiFileToolTicks ( TICKSREQUIRED_COPY * data->size, version ), remotefile );		// ReImagined (HW): modem and drive both count; (version): tool speed
 
 				Button *button = EclGetButton ( uos );
 				UplinkAssert (button);

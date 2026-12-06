@@ -24,6 +24,17 @@ float RiDictionaryHackerSpeed ( float version );
 // Ticks per word for the Dictionary Hacker, given the base ticks per word of the game.
 float RiDictionaryHackerTicksPerWord ( float basetickssperword, float version );
 
+// File_Copier / File_Deleter: work time is (size x base ticks) / speed. V1 1.0 (the starting
+// tools keep their old pace), V2 1.5, V3 2.0, V4 and above 3.0. Odd versions fall back to V1.
+float RiFileToolSpeed ( float version );
+int   RiFileToolTicks ( int baseticks, float version );      // at least 1
+
+// Size in GigaQuads of the file in a single-file steal/destroy contract. Early jobs get small
+// files (difficulty 2 = day one: always 1) and size grows only slowly with difficulty. Only a
+// "large" story (a whole research archive, crucial mainframe data) gets a big one, and not on
+// the first days.
+int RiMissionFileSize ( int difficulty, bool large, int roll );   // roll 0 or 1: small variety from d3 up
+
 // The text of the suspicious log the tools leave. buffer is always terminated.
 // kind: 0 = dictionary hacker, 1 = firewall disable, 2 = proxy disable, 3 = credential stuffing (C8)
 // ReImagined (software balance): speed multipliers for the newer versions.

@@ -29,6 +29,17 @@ with a Log Deleter (or the log's owner mission is a Trace User job for that comp
 Speed per version: `RiDictionaryHackerSpeed`. To make a tool quiet again, remove its
 `RiLeaveSuspiciousLog` call. No save format changes: the logs are ordinary access logs.
 
+## File_Copier / File_Deleter versions and mission file sizes
+
+Work time = (file size in GigaQuads x base ticks) / tool speed, then the hardware, bounce and line-plan
+factors as before. Speed by version (`RiFileToolSpeed`): V1 1.0 (the free starting tool keeps its old pace),
+V2 1.5, V3 2.0, V4 3.0. Shop: V2 400, V3 1,200, V4 3,000 credits (both tools).
+
+Single-file steal/destroy contracts get their file size from `RiMissionFileSize`: difficulty 2 (day one) is
+always 1 GQ; size grows slowly (1 at d2, 2 at d5, 3 at d8, +0/1 from d3). Only a "large" story (steal: research
+files; destroy: crucial mainframe data) from difficulty 4 up doubles it plus 2, so a harder job is not
+automatically a bigger file. Bulk jobs (steal/destroy all) are unchanged.
+
 ## Software balance (new versions)
 
 Five single-version tools got upgrades, chosen after an audit against pursuit, heat tiers, frames and

@@ -30,6 +30,7 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass task rows
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/taskmanager/softwarerules.h"		// ReImagined: RiFileToolTicks
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
 #include "mmgr.h"
 
@@ -104,7 +105,7 @@ void FileDeleter::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 				Data *data = source->GetData (sourceindex);
 				UplinkAssert (data);
 				
-				numticksrequired = RiHwLocalTicks ( TICKSREQUIRED_DELETE * data->size, source );		// ReImagined (HW): drive speed for local files
+				numticksrequired = RiHwLocalTicks ( RiFileToolTicks ( TICKSREQUIRED_DELETE * data->size, version ), source );		// ReImagined (HW): drive speed for local files
 				progress = 0;
 
                 remotefile = strstr ( uos, "fileserverscreen" ) ? true : false;
