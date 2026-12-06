@@ -492,14 +492,22 @@ number or a shorter list repeats its last value.
 | | `hub` | `"legal"` or `"black_market"`: which contract hub posts it (default: the kind's; see `HUBS.md`). |
 | | `params` | Kind settings, merged member by member. `"hours": [min, max]` gives any entry a time limit from acceptance. |
 | | `enabled` | `false` keeps the row but never posts it. |
-| `twists` | `kind` | `"timed"` (the only twist so far). |
-| | `chance` | Percent per rating that a matching contract gets the twist (at most one twist per contract). |
+| | `when`, `react` | World-state conditions and weight reactions (list below). |
+| `twists` | `kind` | `"timed"` (time limit) or `"premium"` (bonus pay). |
+| | `group` | Twists of one group exclude each other, others stack (default: the kind). |
+| | `when` | Only employers in this state can get the twist. |
+| | `chance` | Percent per rating that a matching contract gets the twist. |
 | | `applies_to` | Mission ids; leave out for every entry. |
 | | `hours`, `payment_scale` | Time allowed after acceptance (1 to 720), pay multiplier. |
 | `chains` | `stages` | 2 to 5 kinds, all against one target. Every kind must accept a shared target (column "target" below). |
 | | `target` | `internal`, `mainframe`, `bank` or `any`. |
 | | `bonus` | Paid after the last stage, as a fraction of (first stage pay x stages). |
 | | `hours_per_stage` | Time limit for each stage, 0 = none. |
+
+`when` (on missions, twists and chains) and `react` (missions and chains: `[ { "when": {...}, "weight": 2 } ]`) read the
+employer's state: `stress` (`flush`/`tight`/`crunch`), `life` (`stable`, `expanding`, `defensive`, `ruthless`,
+`distressed`, `investigated`), `sector` (`boom`/`slump`/`steady`), `state` (`breach`/`scandal`/`takeover`),
+`budget_min`/`budget_max`, `runway_min`/`runway_max`. Details in `MISSIONS.md`.
 
 Kinds in this build:
 

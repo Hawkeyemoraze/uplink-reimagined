@@ -19,6 +19,43 @@ Profiles created before B6 keep the vanilla mix: no twists, chains or investigat
 The decision is stored in the `B6.missions` extension block; a save without that block
 counts as B6 only if the profile was created by a SAV63 build.
 
+## World-state conditions and reactions (living economy)
+
+Which jobs appear, and how often, follows the employer's state in the living economy
+(`WORLDECON.md`) and the market. Each data row can carry:
+
+- `"when"`: employers allowed to use it (all given keys must hold, lists mean "any of").
+- `"react"` (missions and chains): `[ { "when": {...}, "weight": 2.0 } ]`, the weight is multiplied for each reaction that matches.
+
+Keys of `when`: `stress` (`flush`, `tight`, `crunch`), `life` (`stable`, `expanding`, `defensive`,
+`ruthless`, `distressed`, `investigated`), `sector` (`boom`, `slump`, `steady`: the mood of the employer's
+sector, as in the sector news), `state` (`breach`, `scandal`, `takeover`: the market's current news about the
+company), `budget_min` / `budget_max` (weekly contract budget left, credits), `runway_min` / `runway_max`
+(months of cash).
+
+Eight candidate employers are drawn per contract; the weights decide both the employer and the job. So a ruthless
+company posts more sabotage, a company that was just breached posts investigations (x4 in the base data) and
+urgent jobs, a company in a crunch posts fewer expensive jobs, and a flush company in a booming sector pays a
+bonus. Budgets and pay factors from the economy still apply on top (hiring weight, pay factor, escrow).
+
+### Twists compose
+
+Every twist rolls on its own. Twists in the same `group` (default: the kind) exclude each other, others stack:
+an `URGENT:` contract can also be `BONUS:`. Kinds: `timed` (time limit from acceptance, `hours`, `payment_scale`)
+and `premium` (`payment_scale`, no clock). `when` limits a twist to employers in a state, e.g. `timed_crisis`.
+
+## Bot control and playtests
+
+`mission templates | twists | view <company> | gen <id|chain:id> [company] | roll <n> | board | accept <n> | done <n> [text] | tracked`
+(see `BOT.md`). `mission view` lists every template with its effective weight for that company, `mission roll`
+runs the real picker and counts urgent, bonus and chain contracts. Together with `econ` and `stock` a scripted run
+can push a company into a crunch and watch what it stops posting.
+
+Automated tests: unit tests `ri_b6_tests` (conditions, parsing); smoke mode `missiontemplates`
+(`tools/ci/smoke-linux.sh build/linux/bin build/smoke missiontemplates`, `tools\playtest.bat -Modes missiontemplates`
+on Windows; also in the `standard` and `full` suites); `tools\bot\scenarios\missions.ps1 -Dir C:\temp\bot` drives
+a running, logged-in game with the bot only.
+
 ## Lifetime counters
 
 `b6.timed_completed`, `b6.timed_failed`, `b6.investigations_completed`, `b6.chains_completed`.

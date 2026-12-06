@@ -30,7 +30,7 @@ using namespace std;
 #define GciAbs(num) (((num)>0)?(num):-(num))
 
 
-// ReImagined (render overhaul): Direct3D 11 presenter mode (Windows, UPLINK_D3D11=1). The game
+// ReImagined (render overhaul): Direct3D 11 presenter mode (Windows, GCI_D3D11; UPLINK_D3D11=0/1 overrides). The game
 // still renders with GL, on a hidden GL window, into the scene target; each finished frame is
 // read back and shown through a flip-model swap chain on the visible (non-GL) window.
 static bool d3dPresent = false;
@@ -769,7 +769,10 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
 #ifdef _WIN32
   // ReImagined: opt-in Direct3D 11 presenter. The visible window is not a GL window.
   const char *d3dEnv = getenv ( "UPLINK_D3D11" );
-  if ( d3dEnv && d3dEnv [0] == '1' && scalingEnabled ) {
+  bool wantD3D = ( graphics_flags & GCI_D3D11 ) != 0;
+  if ( d3dEnv && d3dEnv [0] == '0' ) wantD3D = false;
+  if ( d3dEnv && d3dEnv [0] == '1' ) wantD3D = true;
+  if ( wantD3D && scalingEnabled ) {
     d3dPresent = true;
     winFlags &= ~SDL_WINDOW_OPENGL;
   }
@@ -788,6 +791,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
 #ifdef _WIN32
     if ( d3dPresent ) {
       // hidden GL window just hosts the context
+      printf ( "Graphics: starting the Direct3D 11 presenter\n" ); fflush ( stdout );
       glWindow = SDL_CreateWindow ( "gl", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 64, 64,
                                     SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN );
       if ( glWindow ) glcontext = SDL_GL_CreateContext ( glWindow );
@@ -797,6 +801,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
       SDL_GetWindowSize ( window, &dw, &dh );
       if ( !glcontext || !SDL_GetWindowWMInfo ( window, &wm ) || !GciD3D11Init ( wm.info.win.window, dw, dh ) ) {
         // could not set the presenter up: fall back to the normal GL window
+        printf ( "Graphics: Direct3D 11 presenter could not start, using the OpenGL window\n" ); fflush ( stdout );
         if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
         if ( glWindow ) { SDL_DestroyWindow ( glWindow ); glWindow = NULL; }
         SDL_DestroyWindow ( window );
@@ -828,6 +833,33 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   screenH = screenHeight;
   SDL_GL_SetSwapInterval ( 1 );
   _GciInitScaling ( !runFullScreen );       // ReImagined (A1)
+#ifdef _WIN32
+  if ( d3dPresent && !scalingActive ) {
+    // ReImagined: this GL driver has no off-screen buffers (e.g. Windows' GDI OpenGL 1.1), so the
+    // presenter would have nothing to show. Go back to a normal GL window.
+    printf ( "Graphics: no off-screen rendering, Direct3D 11 presenter off\n" ); fflush ( stdout );
+    GciD3D11Shutdown ();
+    d3dPresent = false;
+    if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
+    if ( glWindow )  { SDL_DestroyWindow ( glWindow ); glWindow = NULL; }
+    SDL_DestroyWindow ( window );
+    window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                windowWidth, windowHeight, winFlags | SDL_WINDOW_OPENGL );
+    if ( window ) glcontext = SDL_GL_CreateContext ( window );
+    if ( !window || !glcontext ) {
+      if ( window ) { SDL_DestroyWindow ( window ); window = NULL; }
+      static char fallbackError [] = "Could not initialize SDL Video after turning the Direct3D 11 presenter off.";
+      char *errorMessage = new char [ sizeof ( fallbackError ) ];
+      memcpy ( errorMessage, fallbackError, sizeof ( fallbackError ) );
+      return errorMessage;
+    }
+    screenW = screenWidth;
+    screenH = screenHeight;
+    SDL_GL_SetSwapInterval ( 1 );
+    _GciInitScaling ( !runFullScreen );
+  }
+  if ( d3dPresent ) printf ( "Graphics: Direct3D 11 presenter on\n" ); fflush ( stdout );
+#endif
   if ( debugging ) printf ( "done\n ");
 
   if ( debugging ) printf ( "SDL is now changing the window caption and diverse settings ...");
