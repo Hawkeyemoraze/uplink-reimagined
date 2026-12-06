@@ -30,6 +30,7 @@
 #ifndef _included_reimagined_localization_h
 #define _included_reimagined_localization_h
 
+#include <string>
 #include <stddef.h>
 
 #define UT_ENGLISH  "en"     // built in: the defaults in the code
@@ -66,6 +67,12 @@ struct UtArg
 char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
                  const char *a1 = NULL, const char *a2 = NULL, const char *a3 = NULL,
                  const char *a4 = NULL, const char *a5 = NULL, const char *a6 = NULL );
+
+// Same as UtFormat but returns a std::string, so nothing is ever cut off. Prefer this
+// over UtFormat into a fixed char buffer.
+std::string UtFormatStr ( const char *tmpl,
+                          const char *a1 = NULL, const char *a2 = NULL, const char *a3 = NULL,
+                          const char *a4 = NULL, const char *a5 = NULL, const char *a6 = NULL );
 
 // ---- locales -----------------------------------------------------------------
 

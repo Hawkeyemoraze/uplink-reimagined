@@ -220,11 +220,10 @@ UtArg::UtArg ( long value )           { snprintf ( text, sizeof ( text ), "%ld",
 UtArg::UtArg ( double value, int d )  { snprintf ( text, sizeof ( text ), "%.*f", d, value ); }
 UtArg::UtArg ( const char *value )    { GciUtf8Copy ( text, value ? value : "", sizeof ( text ) ); }
 
-char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
-                 const char *a1, const char *a2, const char *a3,
-                 const char *a4, const char *a5, const char *a6 )
+std::string UtFormatStr ( const char *tmpl,
+                          const char *a1, const char *a2, const char *a3,
+                          const char *a4, const char *a5, const char *a6 )
 {
-	if ( !dst || dstsize == 0 ) return dst;
 	const char *args [10] = { NULL, a1, a2, a3, a4, a5, a6, NULL, NULL, NULL };
 
 	std::string out;
@@ -239,7 +238,15 @@ char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
 		}
 		out += *p;
 	}
+	return out;
+}
 
+char *UtFormat ( char *dst, size_t dstsize, const char *tmpl,
+                 const char *a1, const char *a2, const char *a3,
+                 const char *a4, const char *a5, const char *a6 )
+{
+	if ( !dst || dstsize == 0 ) return dst;
+	std::string out = UtFormatStr ( tmpl, a1, a2, a3, a4, a5, a6 );
 	GciUtf8Copy ( dst, out.c_str (), dstsize );
 	return dst;
 }
