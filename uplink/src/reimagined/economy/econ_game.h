@@ -57,6 +57,7 @@ int  RiEconPlan ();
 int  RiEconUplinks ();
 // Changes the service from now on. The weekly bill follows what is set when it is posted.
 bool RiEconSetService ( int plan, int uplinks, std::string *message );
+double RiEconBillGrowth ();                      // ReImagined: bills grow with the Uplink rating (pick 6B)
 int  RiEconWeeklyCostNow ();                       // with the difficulty knob
 void RiEconBillsStep ( int64_t hour );
 

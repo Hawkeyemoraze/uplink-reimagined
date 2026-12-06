@@ -207,13 +207,15 @@ int RiEconPlan ()    { return RiEconClampPlan ( RiEconGetTuning (), g_bills.plan
 int RiEconUplinks () { return RiEconClampUplinks ( RiEconGetTuning (), g_bills.uplinks ); }
 
 // ReImagined: owner pick 6B, line bills grow with the agent's Uplink rating (+15% a grade, at most x3).
-static double BillKnob ()
+double RiEconBillGrowth ()
 {
     double grow = 1.0;
     Player *p = game && game->GetWorld () ? game->GetWorld ()->GetPlayer () : NULL;
     if ( p ) { grow = 1.0 + 0.15 * p->rating.uplinkrating; if ( grow > 3.0 ) grow = 3.0; }
-    return RiDiff ( "econ_bills" ) * grow;
+    return grow;
 }
+
+static double BillKnob () { return RiDiff ( "econ_bills" ) * RiEconBillGrowth (); }
 
 int RiEconWeeklyCostNow ()
 {

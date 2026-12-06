@@ -20,6 +20,7 @@
 #include "world/person.h"
 #include "world/computer/databank.h"
 
+#include "reimagined/endgame/endgame.h"
 #include "reimagined/cond/cond.h"
 #include "reimagined/cond/cond_game.h"
 #include "reimagined/core/saveext.h"
