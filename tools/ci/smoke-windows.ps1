@@ -31,6 +31,10 @@ if (-not $env:RI_SAVE_FIXTURES) { $env:RI_SAVE_FIXTURES = (Resolve-Path (Join-Pa
 
 # Where the game keeps debug.log/saves: next to the exe today; %APPDATA% after F0-2.
 $userDirs = @((Join-Path $BinDir "users"), (Join-Path $env:APPDATA "UplinkReImagined"))
+# Every mode gets its own empty profile folder (UPLINK_USER_DIR) inside its output folder, so no mode
+# sees files an earlier one left (window layouts, options) and a local run never touches your own
+# profile. A caller that sets UPLINK_USER_DIR keeps that folder for every mode.
+$ownUserDir = [bool]$env:UPLINK_USER_DIR
 
 function Add-Summary([string]$line) { if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $line } }
 Add-Summary "### Smoke tests (Windows$(if ($Renderer) { ", $Renderer" }))"
@@ -40,6 +44,12 @@ foreach ($mode in $Modes) {
     $out = Join-Path $OutDir $mode
     if (Test-Path $out) { Remove-Item -Recurse -Force $out }
     New-Item -ItemType Directory -Force -Path $out | Out-Null
+    $modeUserDirs = $userDirs
+    if (-not $ownUserDir) {
+        $env:UPLINK_USER_DIR = Join-Path $out "profile"
+        New-Item -ItemType Directory -Force -Path $env:UPLINK_USER_DIR | Out-Null
+        $modeUserDirs = @($env:UPLINK_USER_DIR) + $userDirs
+    }
     # Fresh profile for every run (CI runners are clean; locally this clears test leftovers only).
     foreach ($d in $userDirs) {
         foreach ($f in @("debug.log", "SmokeTestAgent.usr", "SmokeTestAgent.tmp")) {
@@ -55,7 +65,7 @@ foreach ($mode in $Modes) {
     if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) { $p.Kill(); $rc = 124 } else { $rc = $p.ExitCode }
     $secs = [int]$sw.Elapsed.TotalSeconds
 
-    $log = $userDirs | ForEach-Object { Join-Path $_ "debug.log" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $log = $modeUserDirs | ForEach-Object { Join-Path $_ "debug.log" } | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($log) {
         Copy-Item $log (Join-Path $out "debug.log")
         Select-String -Path $log -Pattern '\[smoketest\]|Graphics:' | ForEach-Object { $_.Line }
@@ -74,4 +84,5 @@ foreach ($mode in $Modes) {
         $failed = $true
     }
 }
+if (-not $ownUserDir) { Remove-Item Env:UPLINK_USER_DIR -ErrorAction SilentlyContinue }
 if ($failed) { exit 1 }
