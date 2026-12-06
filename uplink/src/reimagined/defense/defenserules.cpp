@@ -28,8 +28,8 @@ RiDefConfig::RiDefConfig ()
     weights [RI_ATTACKER_CORP][RI_STRIKE_BOUNTY] = 3;
     weights [RI_ATTACKER_FEDS][RI_STRIKE_BACKTRACE] = 1;
     weights [RI_ATTACKER_FEDS][RI_STRIKE_RAID] = 1;
-    fedsMinHeat = 60;
-    raidMinHeat = 90;
+    fedsMinHeat = 20;
+    raidMinHeat = 80;
     raidWarnMinutes = 180;
     repairFraction = 0.25;
     repairMinutes = 10;
@@ -40,6 +40,11 @@ RiDefConfig::RiDefConfig ()
     frameDays = 3;
     bountyDays = 5;
     heatDecayPerDay = 2.0;
+    heatTiers.enabled = true;
+    crimeBankFeds = 2;
+    crimeBankCorp = 2;
+    crimeGovFeds = 3;
+    crimeRepeatHeat = 2.0;
 }
 
 static double Num ( const RiJson *v, double def )
@@ -104,7 +109,47 @@ void RiDefConfig::Apply ( const RiJson &root )
         }
     }
     const RiJson *h = root.Get ( "heat" );
-    if ( h && h->IsObject () ) heatDecayPerDay = Num ( h->Get ( "decay_per_day" ), heatDecayPerDay );
+    if ( h && h->IsObject () ) {
+        heatDecayPerDay = Num ( h->Get ( "decay_per_day" ), heatDecayPerDay );
+        const RiJson *t = h->Get ( "tiers" );
+        if ( t && t->IsObject () ) {
+            const char *names [3] = { "entry_heat", "decay_per_day", "floor_days" };
+            double *dst [3] = { heatTiers.entry, heatTiers.decay, heatTiers.floorDays };
+            for ( int k = 0; k < 3; ++k ) {
+                const RiJson *a = t->Get ( names [k] );
+                if ( !a || !a->IsArray () || a->items.size () != RI_HEAT_TIERS ) continue;
+                bool good = true;
+                for ( size_t i = 0; i < a->items.size (); ++i ) if ( !a->items [i].IsNumber () ) good = false;
+                if ( !good ) continue;
+                for ( int i = 0; i < RI_HEAT_TIERS; ++i ) dst [k][i + 1] = a->items [i].number;
+            }
+            const RiJson *c = t->Get ( "crimes" );
+            if ( c && c->IsObject () ) {
+                const RiJson *bank = c->Get ( "bank" );
+                if ( bank && bank->IsObject () ) {
+                    crimeBankFeds = (int) Num ( bank->Get ( "feds" ), crimeBankFeds );
+                    crimeBankCorp = (int) Num ( bank->Get ( "corp" ), crimeBankCorp );
+                }
+                const RiJson *gov = c->Get ( "government" );
+                if ( gov && gov->IsObject () ) crimeGovFeds = (int) Num ( gov->Get ( "feds" ), crimeGovFeds );
+                const RiJson *named = c->Get ( "named" );
+                if ( named && named->IsObject () ) {
+                    crimeNamed.clear ();
+                    for ( size_t i = 0; i < named->members.size (); ++i )
+                        if ( named->members [i].second.IsNumber () )
+                            crimeNamed.push_back ( std::make_pair ( named->members [i].first, (int) named->members [i].second.number ) );
+                }
+                crimeRepeatHeat = Num ( c->Get ( "repeat_heat" ), crimeRepeatHeat );
+            }
+            // Keep the tiers ordered and sane: entry heat ascending, nothing negative.
+            for ( int i = 1; i <= RI_HEAT_TIERS; ++i ) {
+                if ( heatTiers.decay [i] < 0.0 ) heatTiers.decay [i] = 0.0;
+                if ( heatTiers.floorDays [i] < 0.0 ) heatTiers.floorDays [i] = 0.0;
+                if ( heatTiers.entry [i] < 0.5 ) heatTiers.entry [i] = 0.5;
+                if ( i > 1 && heatTiers.entry [i] <= heatTiers.entry [i - 1] ) heatTiers.entry [i] = heatTiers.entry [i - 1] + 1.0;
+            }
+        }
+    }
 
     if ( warnMin < 1 ) warnMin = 1;
     if ( warnMax < warnMin ) warnMax = warnMin;

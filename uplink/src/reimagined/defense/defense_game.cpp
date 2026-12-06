@@ -1560,6 +1560,7 @@ bool RiDefenseSelfTest ( std::string &report )
         for ( long long m = 0; ok && m < warning; ++m ) RiDefenseUpdate ( base + m );
         if ( ok && ( !( st.threat.signs & RI_SIGN_MAIL ) || !( st.threat.signs & RI_SIGN_PROXIMITY ) ) ) TFAIL ( "raid did not show the mail and the proximity sign (%d)", st.threat.signs );
         if ( ok && player->gateway.proximity != proximityBefore + 1 ) TFAIL ( "nobody is near the gateway before a raid" );
+        RiHeatSet ( "feds", 0 );                            // ReImagined: heat tiers hold a floor, so clear the tier first
         RiHeatSet ( "feds", 50 );
         if ( ok ) RiDefenseUpdate ( base + warning );
         if ( ok && ( st.threat.active || st.log.empty () || st.log.back ().type != RI_DEFLOG_RAID_OFF ) ) TFAIL ( "a raid by feds who cooled down was not called off" );

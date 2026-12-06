@@ -67,6 +67,79 @@ static void TestHeat ()
     RiHeatClear ();
 }
 
+static int g_tierUps = 0, g_lastTier = 0;
+static void TierHook ( const char *, int, int to ) { ++g_tierUps; g_lastTier = to; }
+
+static void TestHeatTiers ()
+{
+    RiHeatClear ();
+    RiHeatTierConfig cfg;
+    cfg.enabled = true;
+    RiHeatTierConfigSet ( cfg );
+    RiHeatTierSetHook ( TierHook );
+
+    // petty crime: tier 1, cools 9 a day, no floor
+    RiHeatAdd ( "feds", 15 );
+    CHECK ( RiHeatTier ( "feds" ) == 1 && g_tierUps == 1 );
+    RiHeatTierDaily ( 1.0, 1.0 );
+    CHECK ( RiHeatGet ( "feds" ) == 6 );
+    RiHeatTierDaily ( 1.0, 1.0 );
+    CHECK ( RiHeatGet ( "feds" ) == 0 && RiHeatTier ( "feds" ) == 0 );
+
+    // a bank job jumps to tier 2 and cannot cool below 20 for 10 days
+    g_tierUps = 0;
+    RiHeatRaiseToTier ( "feds", 3 );
+    CHECK ( RiHeatGet ( "feds" ) == 40 && RiHeatTier ( "feds" ) == 3 && g_lastTier == 3 );
+    for ( int d = 0; d < 19; ++d ) RiHeatTierDaily ( 1.0, 1.0 );
+    CHECK ( RiHeatGet ( "feds" ) == 40 && RiHeatTier ( "feds" ) == 3 );
+    RiHeatSet ( "feds", 10 );                                       // an effect that halves heat cannot break the floor
+    CHECK ( RiHeatGet ( "feds" ) == 40 );
+    RiHeatTierDaily ( 1.0, 1.0 );                                   // day 20: the floor lapses, tier 2
+    CHECK ( RiHeatTier ( "feds" ) == 2 );
+    for ( int d = 0; d < 3; ++d ) RiHeatTierDaily ( 1.0, 1.0 );
+    CHECK ( RiHeatGet ( "feds" ) < 40 && RiHeatGet ( "feds" ) >= 20 );
+    for ( int d = 0; d < 400; ++d ) RiHeatTierDaily ( 1.0, 1.0 );
+    CHECK ( RiHeatGet ( "feds" ) == 0 && RiHeatTier ( "feds" ) == 0 );
+
+    // tier 5 takes months, and the cooling knob scales it
+    RiHeatRaiseToTier ( "feds", 5 );
+    int days = 0;
+    while ( RiHeatGet ( "feds" ) > 0 && days < 2000 ) { RiHeatTierDaily ( 1.0, 1.0 ); ++days; }
+    CHECK ( days > 150 && days < 400 );
+    RiHeatRaiseToTier ( "feds", 5 );
+    int fast = 0;
+    while ( RiHeatGet ( "feds" ) > 0 && fast < 2000 ) { RiHeatTierDaily ( 1.5, 1.5 ); ++fast; }
+    CHECK ( fast < days );
+
+    // corp heat is tiered too; agents are not
+    RiHeatAdd ( "corp:Acme", 45 );
+    RiHeatAdd ( "agent:Rook", 45 );
+    CHECK ( RiHeatTier ( "corp:Acme" ) == 3 && RiHeatTier ( "agent:Rook" ) == 0 );
+    RiHeatDecay ( 2 );
+    CHECK ( RiHeatGet ( "corp:Acme" ) == 45 && RiHeatGet ( "agent:Rook" ) == 43 );
+
+    // save / load keeps floors
+    const char *file = "ri_heat_tier_test.tmp";
+    FILE *f = fopen ( file, "wb" );
+    CHECK ( f != NULL );
+    RiHeatTierSave ( f );
+    fclose ( f );
+    RiHeatTierClear ();
+    CHECK ( RiHeatTier ( "corp:Acme" ) == 0 );
+    f = fopen ( file, "rb" );
+    CHECK ( f && RiHeatTierLoad ( f ) );
+    fclose ( f );
+    remove ( file );
+    CHECK ( RiHeatTier ( "corp:Acme" ) == 3 && RiHeatFloorDaysLeft ( "corp:Acme" ) > 0 );
+
+    RiHeatForget ( "corp:Acme" );
+    CHECK ( RiHeatTier ( "corp:Acme" ) == 0 && RiHeatGet ( "corp:Acme" ) == 0 );
+
+    RiHeatTierSetHook ( NULL );
+    RiHeatTierConfigSet ( RiHeatTierConfig () );
+    RiHeatClear ();
+}
+
 static void TestDifficulty ()
 {
     RiDiffReset ();
@@ -167,7 +240,7 @@ static void TestAttackers ()
         CHECK ( RiDefPickStrike ( cfg, RI_ATTACKER_AGENT, g, roll ) != RI_STRIKE_RAID );
         CHECK ( RiDefPickStrike ( cfg, RI_ATTACKER_CORP, g, roll ) != RI_STRIKE_RAID );
     }
-    CHECK ( RiDefRaidGoesAhead ( cfg, 90 ) && !RiDefRaidGoesAhead ( cfg, 89 ) );
+    CHECK ( RiDefRaidGoesAhead ( cfg, 80 ) && !RiDefRaidGoesAhead ( cfg, 79 ) );
     CHECK ( RiDefRaidWarningMinutes ( cfg, 40, 1.0 ) == 180 && RiDefRaidWarningMinutes ( cfg, 400, 1.0 ) == 400 && RiDefRaidWarningMinutes ( cfg, 40, 2.0 ) == 360 );
     CHECK ( RiDefNextSign ( RI_STRIKE_RAID, 0 ) == RI_SIGN_MAIL && RiDefNextSign ( RI_STRIKE_RAID, RI_SIGN_MAIL ) == RI_SIGN_PROXIMITY );
     CHECK ( RiDefSignCount ( RI_SIGN_MAIL | RI_SIGN_PROXIMITY ) == 2 );
@@ -386,6 +459,7 @@ static void TestState ()
 int main ()
 {
     TestHeat ();
+    TestHeatTiers ();
     TestDifficulty ();
     TestPacing ();
     TestAttackers ();
