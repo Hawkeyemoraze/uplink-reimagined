@@ -1,6 +1,7 @@
 // ReImagined: difficulty knobs (F-DIFF). See difficulty.h.
 
 #include <map>
+#include <vector>
 #include <string>
 #include <math.h>
 
@@ -16,11 +17,18 @@ static std::map<std::string, float> &Knobs ()
 static std::string g_preset = "agent";
 static int         g_rank   = 1;
 
+// ReImagined (starting location): per-knob multipliers on top of the preset.
+typedef float (*RiScaleFn) ( const char * );
+static std::vector<RiScaleFn> &Scales () { static std::vector<RiScaleFn> v; return v; }
+void RiDiffAddScaleProvider ( float (*fn) ( const char * ) ) { if ( fn ) Scales ().push_back ( fn ); }
+
 float RiDiff ( const char *knob )
 {
     if ( !knob ) return 1.0f;
     std::map<std::string, float>::const_iterator it = Knobs ().find ( knob );
-    return it == Knobs ().end () ? 1.0f : it->second;
+    float v = it == Knobs ().end () ? 1.0f : it->second;
+    for ( size_t i = 0; i < Scales ().size (); ++i ) v *= Scales () [i] ( knob );     // ReImagined: starting location
+    return v;
 }
 
 int RiDiffI ( const char *knob, int vanilla )

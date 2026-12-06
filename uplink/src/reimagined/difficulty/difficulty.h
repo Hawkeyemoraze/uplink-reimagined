@@ -27,6 +27,7 @@ const char *RiDiffPreset ();                                    // "story", "age
 int         RiDiffRankNow ();                                   // the preset's rank (story 0, agent 1, veteran 2, elite 3)
 
 void        RiDiffSet    ( const char *knob, float value );     // override one knob
+void        RiDiffAddScaleProvider ( float (*fn) ( const char *knob ) );    // ReImagined: extra per-knob multiplier (starting location); 1.0 = none
 void        RiDiffReset  ();                                    // back to 1.0 everywhere, Agent preset
 void        RiDiffSetTable ( const std::map<std::string, float> &table, const char *preset, int rank );   // C6: replace every knob
 

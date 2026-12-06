@@ -1,0 +1,35 @@
+// Starting-location bonuses. The city is the gateway location the agent picks on the map screen.
+// Small, stackable with backgrounds: a regional pay bonus (employer industries / company types) plus one perk.
+//   pay    [{ "industries": [...], "types": [...], "mult": 1.10 }]  multiplies a contract's pay when the employer matches
+//   stats  knob -> multiplier. Difficulty knobs (trace_speed, heat_cooling, rating_gain, fine) plus
+//          shop_software, shop_hardware (shop prices) and launder_fee (crypto tumbler fee)
+//   title/tip/pay_text/perk_text are the shown texts. Later layers replace a city by name; "remove": true deletes.
+{
+    "format": 1,
+    "locations": [
+        { "city": "Moscow", "title": "Cold War", "pay_text": "+10% pay on hacks for Western strategic firms", "perk_text": "Traces finish 8% slower",
+          "pay": [ { "industries": [ "bigtech", "chips", "banking", "oil", "defence", "aerospace", "social", "telecom", "ecommerce", "ev", "ailab", "streaming" ], "mult": 1.10 } ],
+          "stats": { "trace_speed": 0.92 } },
+        { "city": "Los Angeles", "title": "Silicon Valley", "pay_text": "+10% pay on tech and software hacks", "perk_text": "Software costs 5% less",
+          "pay": [ { "industries": [ "bigtech", "chips", "social", "ailab", "analytics", "streaming" ], "mult": 1.10 } ],
+          "stats": { "shop_software": 0.95 } },
+        { "city": "New York", "title": "Wall Street", "pay_text": "+10% pay on financial hacks", "perk_text": "Laundering fees 10% lower",
+          "pay": [ { "industries": [ "banking", "crypto" ], "types": [ "financial" ], "mult": 1.10 } ],
+          "stats": { "launder_fee": 0.90 } },
+        { "city": "Chicago", "title": "Heartland", "pay_text": "+10% pay on logistics hacks", "perk_text": "Heat cools 10% faster",
+          "pay": [ { "industries": [ "ecommerce", "gig", "food", "ev" ], "mult": 1.10 } ],
+          "stats": { "heat_cooling": 1.10 } },
+        { "city": "London", "title": "Old World", "pay_text": "+10% pay on government hacks", "perk_text": "Rating gains 5% larger",
+          "pay": [ { "types": [ "government" ], "mult": 1.10 } ],
+          "stats": { "rating_gain": 1.05 } },
+        { "city": "Tokyo", "title": "Electronics", "pay_text": "+10% pay on electronics and tech hacks", "perk_text": "Hardware costs 5% less",
+          "pay": [ { "industries": [ "chips", "bigtech", "ev", "ailab" ], "mult": 1.10 } ],
+          "stats": { "shop_hardware": 0.95 } },
+        { "city": "Hong Kong", "title": "Trade Hub", "pay_text": "+10% pay on trade hacks", "perk_text": "Fines 5% smaller",
+          "pay": [ { "industries": [ "ecommerce", "crypto", "food", "gig" ], "mult": 1.10 } ],
+          "stats": { "fine": 0.95 } },
+        { "city": "Sydney", "title": "Remote", "pay_text": "+10% pay on resource hacks", "perk_text": "Heat cools 10% faster",
+          "pay": [ { "industries": [ "oil", "food" ], "types": [ "industrial" ], "mult": 1.10 } ],
+          "stats": { "heat_cooling": 1.10 } }
+    ]
+}

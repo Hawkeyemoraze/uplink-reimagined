@@ -43,6 +43,7 @@
 #include "world/world.h"
 #include "world/player.h"
 
+#include "reimagined/location/locbonus.h"
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/dirtymoney.h"
 #include "reimagined/core/toolregistry.h"
@@ -109,7 +110,7 @@ public:
         long long amount = RiTumblerAllowance ( t, l, Version (), want, today );
         if ( amount <= 0 ) return UT ( "reimagined.c8.tumbler_cap", "Daily limit reached" );
 
-        long long fee = RiTumblerFee ( t, Version (), amount );
+        long long fee = RiTumblerFee ( t, Version (), amount ); fee = (long long) ( fee * RiLocMult ( "launder_fee" ) + 0.5 );   // ReImagined: starting location
         if ( fee > RiC8PlayerBalance () ) return UT ( "reimagined.c8.tumbler_nofee", "Cannot cover the fee" );
 
         RiTumblerLaunder ( t, l, Version (), amount, RiC8HourNow (), today );
