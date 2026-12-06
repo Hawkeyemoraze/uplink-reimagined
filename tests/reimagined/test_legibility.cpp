@@ -71,7 +71,7 @@ static void TestPick ()
     RiDigestPick ( ev, 100, 8, picked );
     CHECK ( picked.size () == 4 && ev [picked [0]].kind == RI_DG_FALLOUT );
     ev.clear ();
-    ev.push_back ( Ev ( RI_DG_FALLOUT, "Kappa", -80, 96, true ) );    // the player's hack, already told by its receipt
+    ev.push_back ( Ev ( RI_DG_FALLOUT, "Kappa", -120, 96, true ) );    // the player's hack, already told by its receipt
     RiDigestPick ( ev, 100, 8, picked );
     CHECK ( picked.empty () );
     ev [0].value = -20;                                                 // too small for a receipt: the digest tells it

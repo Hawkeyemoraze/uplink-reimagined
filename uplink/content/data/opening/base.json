@@ -3,10 +3,10 @@
     "format": 1,
     "backgrounds": [
         { "id": "thief", "title": "Thief", "tip": "Start with File Copier v1. For agents who prefer to leave with the goods.",
-          "tool": { "name": "File_Copier", "type": "fileutil", "version": 1, "size": 1 } },
+          "money": 1000, "tool": { "name": "File_Copier", "type": "fileutil", "version": 1, "size": 1 } },
         { "id": "breaker", "title": "Breaker", "tip": "Start with Password Breaker v1. For agents who prefer the direct approach.",
-          "tool": { "name": "Password_Breaker", "type": "cracker", "version": 1, "size": 2 } },
+          "money": 1000, "tool": { "name": "Password_Breaker", "type": "cracker", "version": 1, "size": 2 } },
         { "id": "conartist", "title": "Con artist", "tip": "Start with Social Engineer v1. For agents who would rather ask than break in.",
-          "tool": { "name": "Social_Engineer", "type": "other", "version": 1, "size": 3 } }
+          "money": 1000, "tool": { "name": "Social_Engineer", "type": "other", "version": 1, "size": 3 } }
     ]
 }

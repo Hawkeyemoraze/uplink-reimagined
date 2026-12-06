@@ -491,7 +491,7 @@ static void DigestNotification ()
     RiDigestRun ( false );
 }
 
-RI_REGISTER_NOTIFICATION ( RI_NOTIFY_LEG_DIGEST, "World digest", DigestNotification, 24 * 60 );
+RI_REGISTER_NOTIFICATION ( RI_NOTIFY_LEG_DIGEST, "World digest", DigestNotification, 48 * 60 );
 
 
 // === The radar ================================================================

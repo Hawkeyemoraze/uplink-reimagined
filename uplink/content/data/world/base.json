@@ -5,7 +5,7 @@
         "random_companies": 6,
         "random_banks": 2,
         "people": 50,
-        "agents": 30,
-        "missions": 20
+        "agents": 40,
+        "missions": 40
     }
 }

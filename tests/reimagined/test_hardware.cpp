@@ -309,7 +309,7 @@ static void TestPower ()
     CLOSE ( rig.cooling, 200.0, 0.01 );
     CLOSE ( rig.psu, 450.0, 0.01 );
     CHECK ( M.Throttle ( rig, M.FullDraw ( rig ) ) == 1.0 );
-    CHECK ( M.Bill ( rig, M.FullDraw ( rig ) * 24 * 7, 7 ) == 0 );
+    CHECK ( M.Bill ( rig, M.Draw ( rig, 0, 0 ) * 24 * 7, 7 ) == 0 );
     std::vector<std::string> fit = start;
     CHECK ( !M.PowerFit ( fit, true, NULL, NULL ) && fit == start );
 

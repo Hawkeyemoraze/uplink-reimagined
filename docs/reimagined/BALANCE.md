@@ -95,3 +95,7 @@ from the third month on. The business line costs 2,400 a month (0.6%) and the be
 about 32,000 a month (8%). `ECONOMY.md`'s reference player (12,000 a week) only matches the first
 month. Hardware is the big sink that this run does not model. The owner chose (2026-12-05) to leave it as
 it is, like classic Uplink, rather than scale bills with rating or cut late contract pay.
+
+## Owner settings review (2026-12-05)
+
+The owner went through every setting. Changes: Elite trace x1.75, pay x0.7, fines x2; raising difficulty only at score 300 (no top-10 route); lowering never goes below Agent; line bills grow 15% per Uplink rating grade (max x3) instead of staying flat (this replaces "late-game money stays rich"); power 30c/kWh with 1 kWh a day free; each background also gives 1,000 credits; market crash 0.4% a day, 45% drop; trading limit 30,000 + 8,000 a rating, spread 4%; regulator base chance 20%, ban at 4 priors; pentest stealth bonus 40%, corp heat 25; receipt mail only for falls of 10%+, digest every 48 hours; 40 contracts and 40 agents in new worlds. Everything else kept. Heat decay stays at 2 a day.

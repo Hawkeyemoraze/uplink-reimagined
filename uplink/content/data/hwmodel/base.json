@@ -19,8 +19,8 @@
         "idle_share": 0.2,
         "stock_cooling_watts": 200,     // what every gateway cools without a cooler from the shop
         "stock_psu_watts": 450,         // what every gateway's own power supply delivers
-        "credits_per_kwh": 20,
-        "free_kwh_per_day": 2,          // included in the gateway rental: the starter gateway never pays
+        "credits_per_kwh": 30,
+        "free_kwh_per_day": 1,          // included in the gateway rental: the starter gateway never pays
         "throttle_min": 0.4,            // an overheating gateway runs at cooling / draw, never below this
         "throttle_delay_seconds": 60    // game seconds over the cooler's capacity before it slows down
     },
