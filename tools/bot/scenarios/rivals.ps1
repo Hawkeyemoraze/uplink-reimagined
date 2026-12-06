@@ -10,7 +10,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $bot = Join-Path $PSScriptRoot "..\bot.ps1"
-function Bot([string]$cmd) { (& $bot -Dir $Dir $cmd) -join "`n" }
+function Bot([string]$cmd) { (& $bot -Dir $Dir -Raw $cmd) -join "`n" }
 function Check([bool]$ok, [string]$what) {
     if ($ok) { Write-Host "ok    $what" } else { Write-Host "FAIL  $what"; $script:failed = $true }
 }
