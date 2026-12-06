@@ -33,7 +33,9 @@
 #include "reimagined/data/rijson.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/missions/missiondata.h"
+#include "reimagined/missions/hubs.h"
 #include "reimagined/missions/missionhooks.h"
+#include "reimagined/missions/missionreact.h"
 #include "reimagined/missions/missionregistry.h"
 #include "reimagined/missions/missiontwists.h"
 #include "reimagined/stats/lifestats.h"
@@ -236,6 +238,10 @@ void RiMissionTrack ( Mission *m, const char *id, unsigned flags )
     t.flags |= flags;
     Fingerprint ( t );
     Notify ( RI_MISSION_POSTED, m, &t, NULL, m->payment );
+    // Observers may rewrite the description (the industry flavour text does): take the fingerprint again,
+    // or a time limit or board reaction would lose track of the contract.
+    Tracked *after = FindTracked ( m );
+    if ( after ) Fingerprint ( *after );
 }
 
 void RiMissionMakeTimed ( Mission *m, const char *id, int hours, double paymentscale )
@@ -551,6 +557,8 @@ void RiMissionsUpdate ()
         ++i;
     }
 
+    RiMissionsReactBoard ( false );                     // contracts on the board follow their employer's finances
+
     // Chains waiting for their next stage.
     for ( size_t i = 0; i < g_chains.size (); ) {
         if ( g_chains [i].pending ) {
@@ -560,6 +568,100 @@ void RiMissionsUpdate ()
         }
         else ++i;
     }
+}
+
+// ---- the board reacts to the employer's state ------------------------------------
+//
+// Contracts waiting on the BBS follow their employer's finances, once each (a revised
+// contract is left alone afterwards). Contracts the player accepted keep their terms.
+//   cash crunch            fee cut by 15%, "REVISED:"
+//   no cash left           the contract is withdrawn, with a line in the board log
+//   breach, takeover fight fee up 20% and a 24 hour limit, "RAISED:"
+//   boom (flush, sector)   fee up 10%, "RAISED:"
+
+static std::vector<std::string> g_boardLog;         // newest last, not saved
+static long g_reactKey = -1;
+
+const std::vector<std::string> &RiMissionBoardLog () { return g_boardLog; }
+
+bool RiMissionIsTracked ( Mission *m )
+{
+    Tracked *t = FindTracked ( m );
+    return t && FingerprintOk ( *t );
+}
+
+bool RiMissionIsRevised ( const Mission *m )
+{
+    if ( !m || !m->description ) return false;
+    return strstr ( m->description, "REVISED: " ) != NULL || strstr ( m->description, "RAISED: " ) != NULL;
+}
+
+static void BoardLog ( const char *employer, const std::string &id, const char *what, int oldpay, int newpay, const char *why )
+{
+    char b [256];
+    snprintf ( b, sizeof ( b ), "%s|%s|%s|%d->%d|%s", employer, id.c_str (), what, oldpay, newpay, why );
+    g_boardLog.push_back ( b );
+    if ( g_boardLog.size () > 40 ) g_boardLog.erase ( g_boardLog.begin () );
+}
+
+int RiMissionsReactBoard ( bool force )
+{
+    World *w = game ? game->GetWorld () : NULL;
+    LList <Mission *> *bbs = BBS ();
+    if ( !w || !bbs || !RiMissionTwistsEnabled () ) return 0;
+    Date &d = w->date;
+    long key = ( ( d.GetYear () * 13L + d.GetMonth () ) * 32L + d.GetDay () ) * 24L + d.GetHour ();
+    if ( !force && key == g_reactKey ) return 0;
+    g_reactKey = key;
+
+    int changed = 0;
+    for ( size_t i = 0; i < g_tracked.size (); ) {
+        Tracked &t = g_tracked [i];
+        int bi = IndexIn ( bbs, t.m );
+        if ( bi < 0 || !FingerprintOk ( t ) || t.chain || RiMissionIsRevised ( t.m ) ) { ++i; continue; }
+        Mission *m = t.m;
+        RiMissionWorldView v = RiMissionViewOfName ( m->employer );
+        int oldpay = m->payment;
+        int hub = RiMissionHub ( m );                   // the hub is keyed by the description: keep it through the rewrite
+        RiMissionSetHub ( m, RI_HUB_LEGAL );
+
+        if ( v.stress == RI_WSTRESS_CRUNCH && v.runway < 0.75 ) {
+            BoardLog ( m->employer, t.id, "withdrawn", oldpay, 0, "no cash left" );
+            bbs->RemoveData ( bi );
+            delete m;                                   // hub entry was dropped above
+            g_tracked.erase ( g_tracked.begin () + i );
+            ++changed;
+            continue;
+        }
+        if ( v.stress == RI_WSTRESS_CRUNCH ) {
+            RiMissionScalePayment ( m, 0.85 );
+            RiMissionPrefixDescription ( m, UT ( "missions.react.cut.prefix", "REVISED: " ) );
+            RiMissionAddNote ( m, UT ( "missions.react.cut.note", "NOTICE: the client is short of cash and has cut the fee for this job." ),
+                               UT ( "missions.react.cut.note", "NOTICE: the client is short of cash and has cut the fee for this job." ) );
+            BoardLog ( m->employer, t.id, "fee cut", oldpay, m->payment, "cash crunch" );
+        }
+        else if ( v.state & ( RI_WSTATE_BREACH | RI_WSTATE_TAKEOVER ) ) {
+            RiMissionScalePayment ( m, 1.2 );
+            RiMissionPrefixDescription ( m, UT ( "missions.react.raise.prefix", "RAISED: " ) );
+            RiMissionAddNote ( m, UT ( "missions.react.raise.note", "NOTICE: the client is in trouble and has raised the fee. It wants this done quickly." ),
+                               UT ( "missions.react.raise.note", "NOTICE: the client is in trouble and has raised the fee. It wants this done quickly." ) );
+            if ( !( t.flags & RI_OFFER_TIMED ) ) RiMissionMakeTimed ( m, t.id.c_str (), 24, 1.0 );
+            BoardLog ( m->employer, t.id, "fee raised, urgent", oldpay, m->payment, ( v.state & RI_WSTATE_BREACH ) ? "breach" : "takeover" );
+        }
+        else if ( v.stress == RI_WSTRESS_FLUSH && v.mood == RI_WMOOD_BOOM ) {
+            RiMissionScalePayment ( m, 1.1 );
+            RiMissionPrefixDescription ( m, UT ( "missions.react.raise.prefix", "RAISED: " ) );
+            RiMissionAddNote ( m, UT ( "missions.react.boom.note", "NOTICE: business is booming and the client has raised the fee." ),
+                               UT ( "missions.react.boom.note", "NOTICE: business is booming and the client has raised the fee." ) );
+            BoardLog ( m->employer, t.id, "fee raised", oldpay, m->payment, "boom" );
+        }
+        else { RiMissionSetHub ( m, hub ); ++i; continue; }
+        RiMissionSetHub ( m, hub );
+        Fingerprint ( t );
+        ++changed;
+        ++i;
+    }
+    return changed;
 }
 
 int RiMissionTrackedCount () { return (int) g_tracked.size (); }

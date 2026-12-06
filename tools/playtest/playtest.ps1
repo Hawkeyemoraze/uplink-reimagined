@@ -60,7 +60,9 @@ $fixtures = Join-Path $PSScriptRoot "..\..\tests\reimagined\fixtures\saveblocks"
 if (Test-Path $fixtures) { $env:RI_SAVE_FIXTURES = (Resolve-Path $fixtures).Path }
 elseif ($Modes -contains "savefixtures") { Write-Host "No fixtures folder next to this script; skipping savefixtures." -ForegroundColor Yellow; $Modes = @($Modes | Where-Object { $_ -ne "savefixtures" }) }
 if ($Demo) { $env:RI_DEMO = $Demo }
-if ($Seed) { $env:UPLINK_SEED = $Seed }
+if (-not $Seed) { $Seed = [string](Get-Random -Minimum 1 -Maximum 1000000) }   # random world, but recorded so a failure can be replayed with -Seed
+$env:UPLINK_SEED = $Seed
+Write-Host "World seed: $Seed (replay with -Seed $Seed)"
 $env:UPLINK_NO_DIALOGS = "1"   # a failed assert exits instead of waiting for a click
 
 # --- 2. play ---------------------------------------------------------------------------------------------

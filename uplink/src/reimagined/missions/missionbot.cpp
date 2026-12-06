@@ -6,7 +6,8 @@
 //   mission view <company>       the employer's state and the effective weight of every template for it
 //   mission gen <id> [company]   post one contract (a mission id, or chain:<id>) on the BBS; ignores weights
 //   mission roll <n> [company]   run the real picker n times; counts how often each row, twist and employer came up
-//   mission board                the contracts on the Uplink BBS
+//   mission board                the contracts on the Uplink BBS, revised=1 on changed ones, then log| lines with what changed and why
+//   mission react                run the board reaction now (cuts, raises, withdrawals; otherwise once per game hour)
 //   mission accept <n>           take BBS contract n into the player's list
 //   mission done <n> [text]      mail the employer as if finished: completes it if its check passes
 //   mission tracked              tracked contract and open chain counts, the B6 flag
@@ -218,8 +219,24 @@ static std::string Board ()
     CompanyUplink *cu = Bbs ();
     if ( !cu ) return "error: no Uplink company";
     std::string out;
-    for ( int i = 0; i < cu->missions.Size (); ++i ) if ( cu->missions.ValidIndex ( i ) ) out += Describe ( cu->missions.GetData ( i ), i );
+    for ( int i = 0; i < cu->missions.Size (); ++i ) {
+        if ( !cu->missions.ValidIndex ( i ) ) continue;
+        Mission *m = cu->missions.GetData ( i );
+        std::string line = Describe ( m, i );
+        if ( RiMissionIsRevised ( m ) ) line.insert ( line.size () - 1, "|revised=1" );
+        out += line;
+    }
+    // What the board did on its own: fee cuts, raises, withdrawn jobs, with the reason.
+    const std::vector<std::string> &log = RiMissionBoardLog ();
+    for ( size_t i = 0; i < log.size (); ++i ) out += "log|" + log [i] + "\n";
     return out.empty () ? "board empty\n" : out;
+}
+
+// Runs the board reaction now (it runs by itself once per game hour).
+static std::string React ()
+{
+    int n = RiMissionsReactBoard ( true );
+    return F ( "changed=%d log=%d\n", n, (int) RiMissionBoardLog ().size () );
 }
 
 static std::string Accept ( const std::vector<std::string> &w )
@@ -267,11 +284,12 @@ static std::string BotMission ( const std::string &args )
     if ( sub == "gen" )       return Gen ( w );
     if ( sub == "roll" )      return Roll ( w );
     if ( sub == "board" )     return Board ();
+    if ( sub == "react" )     return React ();
     if ( sub == "accept" )    return Accept ( w );
     if ( sub == "done" )      return Done ( w );
     if ( sub == "tracked" )   return F ( "tracked=%d chains=%d b6=%d kinds=%d\n", RiMissionTrackedCount (), RiMissionChainCount (),
                                          RiMissionTwistsEnabled () ? 1 : 0, RiMissionKindCount () );
-    return "mission templates|twists|view <company>|gen <id|chain:id> [company]|roll <n>|board|accept <n>|done <n> [text]|tracked";
+    return "mission templates|twists|view <company>|gen <id|chain:id> [company]|roll <n>|board|react|accept <n>|done <n> [text]|tracked";
 }
 
 std::string RiMissionBot ( const std::string &args ) { return BotMission ( args ); }

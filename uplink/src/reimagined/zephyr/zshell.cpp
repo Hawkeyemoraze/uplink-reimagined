@@ -36,6 +36,7 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/ui/themepalette.h"
+#include "reimagined/ui/windowdrag.h"
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zdraw.h"
 #include "reimagined/zephyr/zlayout.h"
@@ -209,6 +210,12 @@ bool IsShellOrMeter ( const char *name )
     return StartsWith ( name, "ri_zos_" ) || StartsWith ( name, "svb_" );
 }
 
+// A CPU meter button in the menu bar's strip (never the click mask, which must stay behind).
+bool IsMeterTopRow ( Button *b )
+{
+    return StartsWith ( b->name, "svb_" ) && strcmp ( b->name, "svb_mask" ) != 0 && b->y < ZOS_MENUBAR_H;
+}
+
 // True when a button other than the shell's own (and the CPU meter) is in front of `name` and
 // overlaps r.
 bool Covered ( const char *name, const ZRect &r )
@@ -239,16 +246,25 @@ void KeepChromeInFront ()
         ZRect r = ZRectMake ( dock->x, dock->y - lift, dock->width, dock->height + lift );
         if ( Covered ( ZOS_BUTTON_DOCK, r ) ) { BringToFront ( ZOS_BUTTON_DOCK ); moved = true; }
     }
-    if ( Covered ( ZOS_BUTTON_MENUBAR, ZRectMake ( 0, 0, ScreenW (), ZOS_MENUBAR_H ) ) ) {
-        BringToFront ( ZOS_BUTTON_MENUBAR );
-        int n = EclGetNumButtons ();
-        for ( int i = 0; i < n; ++i ) {                             // the CPU meter's top rows
-            Button *b = EclGetButtonAtIndex ( i );
-            if ( b && b->name && StartsWith ( b->name, "svb_" ) && strcmp ( b->name, "svb_mask" ) != 0 && b->y < ZOS_MENUBAR_H )
-                EclButtonBringToFront ( b->name );
-        }
-        moved = true;
+    bool barMoved = Covered ( ZOS_BUTTON_MENUBAR, ZRectMake ( 0, 0, ScreenW (), ZOS_MENUBAR_H ) );
+    if ( barMoved ) BringToFront ( ZOS_BUTTON_MENUBAR );
+    // the CPU meter's top rows stay in front of the bar (the bar comes to the front when it is
+    // created, and again whenever something covered it)
+    bool meterBehind = false, seenBar = false;
+    int n = EclGetNumButtons ();
+    for ( int i = 0; i < n && !meterBehind; ++i ) {
+        Button *b = EclGetButtonAtIndex ( i );
+        if ( !b || !b->name ) continue;
+        if ( strcmp ( b->name, ZOS_BUTTON_MENUBAR ) == 0 ) seenBar = true;
+        else if ( seenBar && IsMeterTopRow ( b ) ) meterBehind = true;
     }
+    if ( meterBehind ) {
+        for ( int i = 0; i < n; ++i ) {
+            Button *b = EclGetButtonAtIndex ( i );
+            if ( b && b->name && IsMeterTopRow ( b ) ) EclButtonBringToFront ( b->name );
+        }
+    }
+    if ( barMoved || meterBehind ) moved = true;
     if ( moved ) {
         BringToFront ( ZOS_BUTTON_ABOUT );
         BringToFront ( ZOS_BUTTON_MENU );
@@ -824,8 +840,11 @@ void ZosHudUpdate ()
             RemoveAll ();
             RestoreClassicHud ();
         }
+        if ( WindowLayoutReservedTop () == ZOS_MENUBAR_H ) WindowLayoutSetReservedTop ( 0 );
         return;
     }
+    // panels, remote screens and tool windows lay out below the menu bar (not saved: set each run)
+    if ( WindowLayoutReservedTop () != ZOS_MENUBAR_H ) WindowLayoutSetReservedTop ( ZOS_MENUBAR_H );
     HideClassicHud ();
     MenuBarUpdate ();
     PopupAutoClose ();

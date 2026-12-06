@@ -58,7 +58,7 @@ char *MenuScreen::GetCaption ( int index )
 
 	UplinkAssert ( options.ValidIndex ( index ) );
 
-	return options.GetData (index)->caption;
+	return (char *) options.GetData (index)->caption.c_str ();
 
 }
 
@@ -67,7 +67,7 @@ char *MenuScreen::GetTooltip ( int index )
 
 	UplinkAssert ( options.ValidIndex ( index ) );
 
-	return options.GetData (index)->tooltip;
+	return (char *) options.GetData (index)->tooltip.c_str ();
 	
 }
 
@@ -151,8 +151,8 @@ int MenuScreen::GetOBJECTID ()
 MenuScreenOption::MenuScreenOption ()
 {
 
-	UplinkStrncpy ( caption, "", sizeof ( caption ) );
-	UplinkStrncpy ( tooltip, "", sizeof ( tooltip ) );
+	caption.clear ();
+	tooltip.clear ();
 	nextpage = -1;
 	security = 10;
 
@@ -165,16 +165,14 @@ MenuScreenOption::~MenuScreenOption ()
 void MenuScreenOption::SetCaption ( char *newcaption )
 {
 
-	UplinkAssert ( strlen(newcaption) < SIZE_MENUSCREENOPTION_CAPTION );
-	UplinkStrncpy ( caption, newcaption, sizeof ( caption ) );
+	caption = newcaption ? newcaption : "";		// ReImagined: no length limit
 
 }
 
 void MenuScreenOption::SetTooltip ( char *newtooltip )
 {
 
-	UplinkAssert ( strlen(newtooltip) < SIZE_MENUSCREENOPTION_TOOLTIP );
-	UplinkStrncpy ( tooltip, newtooltip, sizeof ( tooltip ) );
+	tooltip = newtooltip ? newtooltip : "";		// ReImagined: no length limit
 
 }
 
@@ -197,8 +195,18 @@ bool MenuScreenOption::Load ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( caption, SIZE_MENUSCREENOPTION_CAPTION, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( tooltip, SIZE_MENUSCREENOPTION_TOOLTIP, file ) ) return false;
+	{	// ReImagined: dynamic read; same on-disk format as before
+		char *loadedcaption = NULL;
+		if ( !LoadDynamicStringPtr ( &loadedcaption, file ) ) return false;
+		caption = loadedcaption ? loadedcaption : "";
+		delete [] loadedcaption;
+	}
+	{
+		char *loadedtooltip = NULL;
+		if ( !LoadDynamicStringPtr ( &loadedtooltip, file ) ) return false;
+		tooltip = loadedtooltip ? loadedtooltip : "";
+		delete [] loadedtooltip;
+	}
 
 	if ( !FileReadData ( &nextpage, sizeof(nextpage), 1, file ) ) return false;
 	if ( !FileReadData ( &security, sizeof(security), 1, file ) ) return false;
@@ -214,8 +222,8 @@ void MenuScreenOption::Save ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( caption, SIZE_MENUSCREENOPTION_CAPTION, file );
-	SaveDynamicString ( tooltip, SIZE_MENUSCREENOPTION_TOOLTIP, file );
+	SaveDynamicString ( (char *) caption.c_str (), file );
+	SaveDynamicString ( (char *) tooltip.c_str (), file );		// ReImagined: same format as the sized variant
 
 	fwrite ( &nextpage, sizeof(nextpage), 1, file );
 	fwrite ( &security, sizeof(security), 1, file );

@@ -35,7 +35,7 @@ Copy into the PR (the PR template has it). A feature is not done until each box 
 - [ ] Strings via `UT()`; original-file edits marked `ReImagined:`; CRLF/Latin-1 kept.
 
 Known pitfalls:
-- **Option tooltips must be under 128 characters** (`SIZE_OPTION_TOOLTIP`; menu options too). `Option::SetTooltip` asserts, which on Windows is a modal dialog that hangs the smoke run. Linux does not compile WIN32-only options, so CI lints it: `tools/dev/check-tooltips.sh`.
+- Option and menu tooltips and captions have no length limit any more (they are `std::string`). Saves keep the old on-disk layout.
 - Fixed `char[]` buffers are byte sizes (`SIZE_MISSION_DESCRIPTION 128` ...); check string lengths in the other languages too.
 - Smoke modes must not depend on the random world (the `missiontemplates` flake): force the setup or sweep seeds (`SMOKE_TESTS.md`, *Seed sweeps*).
 - The game splits its command line on spaces and ignores quotes: pass paths relative or without spaces.
@@ -55,3 +55,5 @@ The key screens (menu, loaded desktop, ZephyrOS dock/menu/about, hardware memory
 - **No modal boxes**: `UPLINK_NO_DIALOGS=1` (`reimagined/platform/nodialogs.h`) makes `App::CoreDump`, the graphics-init error and the data-load error log and exit (code 3 for a crash) instead of a Windows message box that waits for a click. The smoke scripts, `playtest.ps1` and the bot session set it. The Windows smoke step also has a 30 minute `timeout-minutes`.
 - **Conflicts**: `.github/workflows/conflicts.yml` labels (`merge-conflict`) and comments on open PRs that conflict with main, on every push to main and every 30 minutes. If CI has not started within ~5 minutes, check `mergeable_state` yourself.
 - **PowerShell on CI**: the Windows job parses every `tools/**/*.ps1` (blocking) and runs `playtest-all.ps1 -SkipUpdate -Suite quick -Minutes 1` (blocking; report uploaded as `playtest-all-windows`; a runner has no audio device, so that warning is ignored).
+
+Playtest worlds: `playtest-all.ps1` / `playtest.ps1` use a random world on purpose (variety finds bugs), but record the seed (printed, and in the report) so any failure replays with `-Seed <n>`. CI smoke uses seed 1. The report lists credits at start, spent, earned and at end separately (spent/earned are drops and rises between 15 s samples of the bot session).

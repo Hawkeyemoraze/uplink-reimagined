@@ -19,8 +19,8 @@ button prefix `ri_zos_`.
 | Phase | Content | State |
 |---|---|---|
 | 1 | Framework: app registry, layout maths, drawing, dock, menu bar, window chrome; an opt-in preview over the classic HUD | done (PR 168) |
-| 1b | The shell replaces the classic toolbar, top bar and mini map; hi-res app art; menu bar menus and dock menus; the classic theme switch is removed | this PR |
-| 1c | Screens lay out below the menu bar (the render thread's reserved-top hook) | next |
+| 1b | The shell replaces the classic toolbar, top bar and mini map; hi-res app art; menu bar menus and dock menus; the classic theme switch is removed | done (PRs 179, 181) |
+| 1c | Screens lay out below the menu bar (`WindowLayoutSetReservedTop`, `reimagined/ui/windowdrag.h`) | this PR |
 | 2 | Rebuilt apps: Monitor, Network, Connection, Tools | |
 | 3 | Mail, Missions, Browser, Gateway, Market | |
 | 4 | Desktop widgets, polish, sounds, settings, the remaining classic screens | |
@@ -47,6 +47,9 @@ their screenshots stay comparable.
   connection (IP or Offline), a red TRACE pill while a trace runs, the balance, the game speed
   control and the date and time. Items that would sit under the classic CPU meter move left of
   it; on a narrow screen the leftmost give way first.
+- While the shell is on it reserves the menu bar's strip (`WindowLayoutSetReservedTop ( 22 )`,
+  released when it turns off): sidebar panels, remote screens and tool windows are placed
+  below it and dragging stops at it. The value is not saved, so the shell sets it every run.
 - The menu bar and the dock stay in front of screens that reach into them, so they always
   answer the mouse; the open menu, About and the CPU meter stay in front of them.
 - **About ZephyrOS**: drawn with the ZephyrOS window chrome; its red control closes it.
@@ -126,5 +129,7 @@ running dot and the focused-app name in the menu bar follow automatically. New i
   screen must open); opens the ZephyrOS menu (`zephyr-menu`), Utilities (`zephyr-utilities`)
   and the Mail dock menu (`zephyr-dockmenu`) and picks New message... (the send mail screen
   must open); picks About (`zephyr-about`) and closes it; pauses and resumes from the speed
-  control; turns the shell off (every shell button must go and the classic HUD come back,
-  `zephyr-classic`).
+  control; turns the shell off (every shell button must go, the classic HUD come back and
+  the top strip be released, `zephyr-classic`). The reserved strip must be set while the
+  shell is on. Key screens for `tools/ci/screenshot-diff.sh`: `zephyr-dock`, `zephyr-menu`,
+  `zephyr-utilities`, `zephyr-about`.
