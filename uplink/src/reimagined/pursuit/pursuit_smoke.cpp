@@ -27,6 +27,8 @@
 
 namespace {
 
+std::string s_markedHop;
+
 Player *ThePlayer () { return game->GetWorld ()->GetPlayer (); }
 
 bool Dial ( std::string &error )
@@ -79,12 +81,32 @@ int Stage ( int stage, std::string &shot, std::string &error )
         shot = "pursuit.bmp";
         return 500;
     }
+    case 2: {
+        // leave a trace over halfway running: the harness saves, logs out and loads next
+        RiHeatClear ();
+        if ( !Dial ( error ) ) { if ( error.empty () ) error = "not connected"; return -1; }
+        c->BeginTrace ();
+        c->traceprogress = c->GetSize () / 2;
+        s_markedHop = c->vlocations.GetData ( 1 );
+        RiPursuitCompromise ( s_markedHop.c_str () );
+        return 200;
+    }
     default:
         return 0;
     }
 }
 
-const RiSmokeMode kMode = { "pursuit", Stage, NULL, NULL, 0, NULL };
+bool AfterLoad ( std::string &error )
+{
+    if ( !RiPursuitPenaltyPending () ) { error = "the interrupted trace was not remembered"; return false; }
+    if ( !RiPursuitIsCompromised ( s_markedHop.c_str () ) ) { error = "the compromised hop was lost"; return false; }
+    RiPursuitUpdate ();
+    if ( RiPursuitPenaltyPending () || RiHeatGet ( "feds" ) <= 0 ) { error = "no penalty was applied for the interrupted trace"; return false; }
+    RiSmokeLog ( "pursuit after load: penalty applied (feds heat %d)", RiHeatGet ( "feds" ) );
+    return true;
+}
+
+const RiSmokeMode kMode = { "pursuit", Stage, AfterLoad, NULL, 0, NULL };
 RI_REGISTER_SMOKE_MODE ( kMode );
 
 } // namespace

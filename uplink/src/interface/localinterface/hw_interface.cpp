@@ -91,7 +91,7 @@ void HWInterface::CreateHWInterface ()
 
 		char cpustats [64];
 		UtFormat ( cpustats, sizeof ( cpustats ), UT("localint.hw.total_cpu_speed_ghz", "Total CPU speed: {1} Ghz"), UtArg ( (int) ( gateway->GetCPUSpeed () ) ) );		// ReImagined (D1-bulk)
-		EclRegisterCaptionChange ( "hw_cpu",   (char *) RiHwCpuLine ().c_str () );		// ReImagined (HW): rating, cores and threads (was cpustats)
+		EclRegisterCaptionChange ( "hw_cpu",   (char *) RiHwCpuLine ( panelwidth - 14 ).c_str () );		// ReImagined: shorter form if the panel is narrow (was clipped mid-label)
 	
 		// Bandwidth
 

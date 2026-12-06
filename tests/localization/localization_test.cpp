@@ -151,6 +151,10 @@ static void TestFormatAndPseudo ()
 	UtFormat ( buf, sizeof ( buf ), "unclosed {1 and {x} and {10}", "A" );
 	CHECK_STR ( buf, "unclosed {1 and {x} and {10}" );
 
+	// UtFormatStr never truncates
+	std::string longarg ( 300, 'x' );
+	CHECK ( UtFormatStr ( "<{1}>", longarg.c_str () ).size () == 302 );
+
 	std::string ps = UtPseudoLocalise ( "Hello {1}, %d items" );
 	CHECK ( ps.find ( "{1}" ) != std::string::npos && ps.find ( "%d" ) != std::string::npos );
 	CHECK ( ps[0] == '[' && ps[ps.size () - 1] == ']' );

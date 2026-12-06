@@ -6,8 +6,8 @@
 > price and leave a **trace** the player can follow. A frame plants a forged log that the player scrubs.
 
 Code: `uplink/src/reimagined/rivals/` (`rivalgoals.*` rules, saved state and tuning, no engine dependencies;
-`rivalgoals_game.cpp` the game side and the bot command; `rivalgoals_smoke.cpp`). Tests: `ri_rivalgoals_tests`,
-smoke mode `rivalgoals`. Roster, income model and grudges stay as in `RIVALS.md`.
+`rivalgoals_game.cpp` the game side and the bot command; `rivalgoals_smoke.cpp`; `rivalintel.*` and
+`rivals_interface.cpp` the Rivals screen). Tests: `ri_rivalgoals_tests`, smoke modes `rivalgoals` and `rivalsui`. Roster, income model and grudges stay as in `RIVALS.md`.
 
 ## Goals
 
@@ -50,6 +50,20 @@ This is the same trade as the case file in `COVERUP.md`, seen from the other sid
 there, and a rival can frame the player here. A rival framed by the player gets grudge (COVERUP) and so
 becomes likelier to pick `frame` itself.
 
+## Rivals screen
+
+A ZephyrOS window, opened from the Missions dock menu ("Rival hackers...") or Utilities > Rivals. It shows what
+the player has **learned**, worked out from evidence the game keeps anyway (`rivalintel.*`), so nothing new is saved:
+
+| Section | Shows | Rule |
+|---|---|---|
+| Rivals | handle, name, speciality, grudge, status; their goal; three dots for how much is known | Nothing known by default. **Kind** of job: a trail of strength 40 or more (a lead names the rival), a frame by a rival the player can name, or contracts on the board for a contract chaser. **Target** too: a followed trail, or a clear trail (60+) in the last 30 days. **Everything**, with progress and due day: exposed or allied. |
+| Trails | age, rival (or "Unknown" for a cold trail), the company it started at, strength (Cold under 40, Lead, Clear from 60) and where it leads | Followable trails first (newest first), then followed ones, then cold ones; pages when there are more than fit. **Follow** on a lead or clear trail hands over the rival's gateway (added to the links), like the informant does on its own. Cold trails cannot be followed. |
+| Frames against you | age, framer (or "Unknown"), the company whose server holds the forged log, and its state: live (heat at stake), log gone (heat back at the next daily check), scrubbed | Live frames first. **Locate** puts that Internal Services Machine in the links, so the player can delete the log with a Log Deleter. |
+
+Offer alliance and Expose stay on each rival's card. The window can be dragged and resized like the other
+sidebar screens; the buttons follow it.
+
 ## Save
 
 Extension block `B3.goals` v1: counters, per-rival goal (by roster id), hunts, traces. Fixture:
@@ -66,7 +80,12 @@ Extension block `B3.goals` v1: counters, per-rival goal (by roster id), hunts, t
 | `rivals step <days>` | run the real world (10-minute steps, all notifications) |
 | `rivals follow <n>` / `rivals scrub <n>` | follow trace n to the gateway / delete its forged log like the Log Deleter |
 | `rivals grudge <handle> <n>` | add grudge |
+| `rivals screen [open\|close]` | what the Rivals screen shows (`rival\|`, `trail\|`, `frame\|` and `screen\|` lines); opens or closes it |
+| `rivals trail <n>` / `rivals locate <n>` | the screen's Follow (leads only) / Locate buttons |
+| `rivals strength <n> <0..100>` | test hook: make trail n cold, a lead or clear |
 
 Scenarios: smoke mode `rivalgoals` (`tools/ci/smoke-linux.sh build/linux/bin build/smoke rivalgoals`, and
 `tools\playtest.bat -Modes rivalgoals` on Windows; also in the `standard` and `full` suites), and
-`tools\bot\scenarios\rivals.ps1 -Dir C:\temp\bot` for a running, logged-in game.
+`tools\bot\scenarios\rivals.ps1 -Dir C:\temp\bot` for a running, logged-in game. The Rivals screen: smoke mode
+`rivalsui` (opens it from the Missions dock menu, follows a trail, locates a frame, closes it; key screen
+`rivalsui/rivals-trails`) and `tools\bot\scenarios\rivalsui.ps1`.

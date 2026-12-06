@@ -6,4 +6,4 @@
 - [ ] Windows bot scenario in `tools/bot/scenarios/`
 - [ ] Save compatibility (extension chunk, reserved OIDs) + golden fixtures
 - [ ] Key screens: baselines updated (`tools/ci/screenshot-diff.sh --update`)
-- [ ] Tooltips under 128 chars, strings via `UT()`, `ReImagined:` marks, CRLF/Latin-1 kept
+- [ ] Strings via `UT()`, `ReImagined:` marks, CRLF/Latin-1 kept

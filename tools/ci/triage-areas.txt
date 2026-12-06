@@ -4,6 +4,7 @@ missiontemplates|uplink/src/reimagined/missions uplink/src/mission|missions (D2-
 missions|uplink/src/reimagined/missions uplink/src/mission|missions
 economy|uplink/src/reimagined/economy|economy (Batch 4)
 worldecon|uplink/src/reimagined/economy uplink/src/reimagined/market|living economy / stock market
+rivalsui|uplink/src/reimagined/rivals uplink/src/reimagined/zephyr|Rivals screen (trails, frames)
 rivalgoals|uplink/src/reimagined/rival|rival goals
 security|uplink/src/reimagined/security|security v2
 zephyr|uplink/src/reimagined/ui uplink/src/reimagined/zephyr|ZephyrOS shell / HUD

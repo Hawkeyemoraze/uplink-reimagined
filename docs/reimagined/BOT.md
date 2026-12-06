@@ -25,7 +25,9 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `mission ...` | mission templates: `templates`, `twists`, `view <company>`, `gen <id\|chain:id> [company]`, `roll <n>`, `board`, `accept <n>`, `done <n> [text]`, `tracked` (`MISSIONS.md`) |
 
 Rivals (`RIVALGOALS.md`): `rivals list|traces|hunts`, `rivals hit <company>`, `rivals goal <handle> earn|hit|shadow|frame [company]`,
-`rivals step <days>`, `rivals follow <trace>`, `rivals scrub <trace>`, `rivals grudge <handle> <n>`. Scenario: `tools\bot\scenarios\rivals.ps1`.
+`rivals step <days>`, `rivals follow <trace>`, `rivals scrub <trace>`, `rivals grudge <handle> <n>`; the Rivals screen:
+`rivals screen [open|close]`, `rivals trail <trace>`, `rivals locate <trace>`, `rivals strength <trace> <n>`.
+Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 

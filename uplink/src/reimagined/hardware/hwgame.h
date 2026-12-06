@@ -71,7 +71,7 @@ void RiHwOnNewGame ();
 
 // HW screen: the CPU line ("CPU rating: 218 (8C / 16T)") and the parts block
 // (processors, graphics cards, RAM) shown above the devices list.
-std::string RiHwCpuLine ();
+std::string RiHwCpuLine ( int maxWidth = 0 );    // maxWidth > 0: picks a shorter form that fits (pixels)
 std::string RiHwPartsText ();
 // Platform line for the gateway purchase screen.
 std::string RiHwPlatformText ( const char *gatewayname, int maxcpus );
