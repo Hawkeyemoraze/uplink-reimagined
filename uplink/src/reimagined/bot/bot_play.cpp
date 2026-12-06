@@ -51,6 +51,7 @@ struct Attempt {
     int type, pay, hops;
     long startSec, crackSec, fileSec, logSec, endSec;
     int traceLeftAtEnd;
+    bool dirty;
 };
 
 struct State {
@@ -58,12 +59,12 @@ struct State {
     Attempt cur;
     int stuck;
     Phase lastPhase;
-    int bail, hops;
-    int toolStage, homeSteps, logWait; std::string pendingLog, lastHop; std::set<int> baseline;
+    int bail, hops, skipLogsBelow;
+    int toolStage, homeSteps, logWait, retries; std::string pendingLog, lastHop; std::set<int> baseline;
     std::vector<Attempt> done;
     int paid, traced, bailed, failed;
     long earned;
-    State () : phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
+    State () : phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), skipLogsBelow ( 20 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), retries ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
 };
 State S;
 
@@ -175,14 +176,14 @@ std::string Start ()
     int idx = Field ( t, "index", -1 );
     if ( idx < 0 || idx >= p->missions.Size () ) return "error: no mission index\n";
     Mission *m = p->missions.GetData ( idx );
-    S.cur = Attempt ();
+    S.cur = Attempt (); S.cur.dirty = false;
     S.cur.ip = m->completionA; S.cur.file = m->completionB; S.cur.employer = m->employer; S.cur.type = m->TYPE; S.cur.pay = m->payment;
     S.cur.hops = S.hops; S.cur.startSec = S.cur.crackSec = S.cur.fileSec = S.cur.logSec = S.cur.endSec = GameSec (); S.cur.traceLeftAtEnd = -1;
     char cmd [128]; snprintf ( cmd, sizeof ( cmd ), "route %s %d", S.cur.ip.c_str (), S.hops );
     std::string r = X ( cmd );
     S.baseline.clear ();
     { std::string lg = X ( "logs" ); for ( size_t pos = 0; pos < lg.size (); ) { size_t nl = lg.find ( '\n', pos ); if ( nl == std::string::npos ) nl = lg.size (); if ( nl > pos && isdigit ( (unsigned char) lg [pos] ) ) S.baseline.insert ( atoi ( lg.c_str () + pos ) ); pos = nl + 1; } }
-    S.phase = LOGIN; S.stuck = 0; S.toolStage = 0; S.logWait = 0; S.lastHop = "";
+    S.phase = LOGIN; S.stuck = 0; S.toolStage = 0; S.logWait = 0; S.retries = 0; S.lastHop = "";
     Trace ( "START " + S.cur.ip + " file=" + S.cur.file + " " + r );
     return "started " + S.cur.ip + " " + S.cur.file + " " + r;
 }
@@ -239,7 +240,7 @@ std::string Step ()
             return std::string ( head ) + "waiting for a login screen [" + names + "] " + oid + "\n";
         }
         if ( S.toolStage == 3 ) {
-            if ( Caption ( "useridscreen_message" ).find ( "Invalid" ) != std::string::npos ) { Disconnect (); Finish ( "failed: login refused" ); return std::string ( head ) + "outcome=failed login\n"; }
+            if ( Caption ( "useridscreen_message" ).find ( "Invalid" ) != std::string::npos ) { std::string why = "failed: login refused (name [" + Caption ( "useridscreen_name" ) + "] code [" + Caption ( "useridscreen_code" ) + "] records " + X ( "peek " + ip ).substr ( 0, 120 ) + ")"; Disconnect (); Finish ( why ); return std::string ( head ) + "outcome=failed login\n"; }
             if ( ++S.logWait > 3 ) { S.logWait = 0; S.toolStage = 0; X ( "click useridscreen_proceed" ); return std::string ( head ) + "login did not advance: trying again\n"; }
             return std::string ( head ) + "waiting for the login\n";
         }
@@ -251,10 +252,12 @@ std::string Step ()
             if ( Has ( "useridscreen_name" ) && Caption ( "useridscreen_name" ).empty () ) { std::string c = X ( "click useridscreen_name" ); X ( "type admin" ); return std::string ( head ) + "typed admin (" + c.substr ( 0, 60 ) + ") now [" + Caption ( "useridscreen_name" ) + "]\n"; }
             if ( Caption ( codeBox ).empty () ) { X ( "run Password_Breaker" ); S.toolStage = 1; return std::string ( head ) + "started Password_Breaker\n"; }
         }
+        // window closed: if the box is still empty the tool gave up, so start it again (twice at most) instead of logging in blind
+        if ( Caption ( codeBox ).empty () && S.toolStage == 2 ) { S.toolStage = 0; if ( ++S.retries > 2 ) { Disconnect (); Finish ( "failed: Password_Breaker did not fill the code" ); return std::string ( head ) + "outcome=failed breaker\n"; } return std::string ( head ) + "breaker closed with an empty box: again\n"; }
         // window closed with the box filled: log in
         X ( Has ( "useridscreen_proceed" ) ? "click useridscreen_proceed" : "click passwordscreen_proceed" );
         S.toolStage = 3;
-        if ( Caption ( "useridscreen_message" ).find ( "Invalid" ) != std::string::npos ) { Disconnect (); Finish ( "failed: login refused" ); return std::string ( head ) + "outcome=failed login\n"; }
+        if ( Caption ( "useridscreen_message" ).find ( "Invalid" ) != std::string::npos ) { std::string why = "failed: login refused (name [" + Caption ( "useridscreen_name" ) + "] code [" + Caption ( "useridscreen_code" ) + "] records " + X ( "peek " + ip ).substr ( 0, 120 ) + ")"; Disconnect (); Finish ( why ); return std::string ( head ) + "outcome=failed login\n"; }
         return std::string ( head ) + "proceed\n";
     }
     case MENU: {
@@ -300,6 +303,7 @@ std::string Step ()
         return std::string ( head ) + "no file server screen\n";
     }
     case TOADMIN: {
+        if ( Field ( tr, "trace", 0 ) == 1 && left >= 0 && left <= S.skipLogsBelow ) { S.cur.logSec = GameSec (); S.cur.dirty = true; S.phase = LEAVE; return std::string ( head ) + "trace too close: leaving without clearing logs\n"; }
         // finished tool windows stay open: close them, then the file server, then Admin from the menu
         const char *closers [] = { "filedeleter_close ", "filecopier_close ", "logdeleter_close " };
         for ( size_t k = 0; k < 3; ++k ) { std::string c = FindPrefix ( closers [k] ); if ( !c.empty () ) { X ( "click " + c ); return std::string ( head ) + "closed a tool window\n"; } }
@@ -317,6 +321,7 @@ std::string Step ()
         return std::string ( head ) + "no Admin entry in the menu\n";
     }
     case LOGSCREEN: {
+        if ( Field ( tr, "trace", 0 ) == 1 && left >= 0 && left <= S.skipLogsBelow ) { S.cur.logSec = GameSec (); S.cur.dirty = true; S.phase = LEAVE; return std::string ( head ) + "trace too close: leaving without clearing logs\n"; }
         // admin menu: follow the entry that has Log in its caption
         for ( int i = 0; i < EclGetNumButtons (); ++i ) {
             Button *b = EclGetButtonAtIndex ( i );
@@ -385,8 +390,8 @@ std::string Log ()
     for ( size_t i = 0; i < S.done.size (); ++i ) {
         const Attempt &a = S.done [i];
         char buf [400];
-        snprintf ( buf, sizeof ( buf ), "%d|%s|%s|pay=%d|hops=%d|crack_s=%ld|file_s=%ld|logs_s=%ld|total_s=%ld|trace_left=%d|%s\n", (int) i, a.outcome.c_str (), a.employer.c_str (), a.pay, a.hops,
-                  a.crackSec - a.startSec, a.fileSec - a.crackSec, a.logSec - a.fileSec, a.endSec - a.startSec, a.traceLeftAtEnd, a.type == MISSION_STEALFILE ? "steal" : "destroy" );
+        snprintf ( buf, sizeof ( buf ), "%d|%s|%s|pay=%d|hops=%d|crack_s=%ld|file_s=%ld|logs_s=%ld|total_s=%ld|trace_left=%d|%s|%s\n", (int) i, a.outcome.c_str (), a.employer.c_str (), a.pay, a.hops,
+                  a.crackSec - a.startSec, a.fileSec - a.crackSec, a.logSec - a.fileSec, a.endSec - a.startSec, a.traceLeftAtEnd, a.type == MISSION_STEALFILE ? "steal" : "destroy", a.dirty ? "logs-left" : "logs-clean" );
         out += buf;
     }
     return out.empty () ? "none\n" : out;
@@ -417,7 +422,7 @@ std::string BotPlay ( const std::string &args )
     }
     if ( sub == "set" ) {
         char k [16]; int v = 0;
-        if ( sscanf ( rest.c_str (), "%15s %d", k, &v ) == 2 ) { if ( !strcmp ( k, "bail" ) ) S.bail = v; else if ( !strcmp ( k, "hops" ) ) S.hops = v; else return "error: set bail|hops <n>\n"; return "ok\n"; }
+        if ( sscanf ( rest.c_str (), "%15s %d", k, &v ) == 2 ) { if ( !strcmp ( k, "bail" ) ) S.bail = v; else if ( !strcmp ( k, "hops" ) ) S.hops = v; else if ( !strcmp ( k, "skiplogs" ) ) S.skipLogsBelow = v; else return "error: set bail|hops|skiplogs <n>\n"; return "ok\n"; }
         return "error: set bail|hops <n>\n";
     }
     if ( sub == "stats" ) return Stats ();
