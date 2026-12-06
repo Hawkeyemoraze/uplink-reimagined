@@ -2,6 +2,7 @@
 #include "stdafx.h"
 
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 
 #include <string>
@@ -28,6 +29,7 @@
 #include "reimagined/opening/opening.h"
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/stats/lifestats.h"
+#include "reimagined/difficulty/difficulty.h"
 #include "reimagined/story/story.h"
 #include "reimagined/story/story_game.h"
 
@@ -90,6 +92,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
     if ( stage == 0 ) {
         if ( RiDiffAgentPreset () != "agent" ) { error = "opening pacing must run on Agent"; return -1; }
         if ( RiOpeningBackground () != "thief" || !HasProgram ( "File_Copier" ) || RiStatGet ( "c6.background_thief" ) != 1 ) { error = "Thief background was not applied"; return -1; }
+        if ( !RiStoryFlag ( "c6.bg.thief" ) || RiStoryFlag ( "c6.perks_on" ) || fabsf ( RiDiff ( "trace_speed" ) - 0.9f ) > 0.001f ) { error = "Thief flag or % bonus (trace_speed x0.9, no perks on Agent) is wrong"; return -1; }
         RiStorySetFlag ( "c6.opening_opted_in", 1 );
         if ( !RiStoryRunBeat ( "opening", "offer" ) || !Accept ( "Day one: a quiet connection" ) || RiStoryMissionState ( "opening", "route" ) != RI_STORY_MISSION_ACCEPTED ) { error = "the opening BBS contract was not offered and accepted"; return -1; }
         return 50;

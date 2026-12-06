@@ -1,0 +1,569 @@
+// C6 background storyline: Hacktivist. Starts when this background is chosen (flag c6.bg.hacktivist). Perks are gated by flag c6.perks_on (Story preset).
+{
+ "format": 1,
+ "storyline": {
+  "id": "bg_hacktivist",
+  "start": {
+   "flag": "c6.bg.hacktivist"
+  },
+  "missions": [
+   {
+    "id": "m1",
+    "title": "First leak",
+    "employer": "Tamsin Reeve",
+    "contact": "bg.hacktivist.contact",
+    "payment": 550,
+    "difficulty": 1,
+    "details": "Tamsin needs a memo from a small company.",
+    "full_details": "Connect to {var:t1} ({var:t1.ip}) and copy \"Leaked memo\" to your gateway. It shows a decision that went to press release.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Leaked memo"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t1.ip}"
+      }
+     }
+    },
+    "done_subject": "First leak: done",
+    "done_body": "Payment sent. Thank you, Tamsin.",
+    "fail_subject": "First leak: off",
+    "fail_body": "The target is gone. Nothing lost. Tamsin."
+   },
+   {
+    "id": "m2",
+    "title": "The paper trail",
+    "employer": "Tamsin Reeve",
+    "contact": "bg.hacktivist.contact",
+    "payment": 1200,
+    "difficulty": 2,
+    "details": "Tamsin has a theory about a supplier.",
+    "full_details": "Connect to {var:t2} ({var:t2.ip}) and copy \"Supplier contract\" to your gateway. If she is right, it proves a story.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Supplier contract"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t2.ip}"
+      }
+     }
+    },
+    "done_subject": "The paper trail: done",
+    "done_body": "Payment sent. Thank you, Tamsin.",
+    "fail_subject": "The paper trail: off",
+    "fail_body": "The target is gone. Nothing lost. Tamsin."
+   },
+   {
+    "id": "m3",
+    "title": "The disclosure",
+    "employer": "Tamsin Reeve",
+    "contact": "bg.hacktivist.contact",
+    "payment": 3200,
+    "difficulty": 3,
+    "details": "Tamsin wants to publish a big one.",
+    "full_details": "Connect to {var:t3} ({var:t3.ip}) and copy \"Disclosure bundle\" to your gateway. She will publish it herself, under a name that is not yours.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Disclosure bundle"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t3.ip}"
+      }
+     }
+    },
+    "done_subject": "The disclosure: done",
+    "done_body": "Payment sent. Thank you, Tamsin.",
+    "fail_subject": "The disclosure: off",
+    "fail_body": "The target is gone. Nothing lost. Tamsin."
+   }
+  ],
+  "beats": [
+   {
+    "id": "intro",
+    "delay": "+2m",
+    "when": {
+     "flag": "c6.bg.hacktivist"
+    },
+    "do": [
+     {
+      "know_contact": "bg.hacktivist.contact"
+     },
+     {
+      "mail": "bg.hacktivist.intro"
+     }
+    ]
+   },
+   {
+    "id": "perks",
+    "delay": "+5m",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.hacktivist"
+      },
+      {
+       "flag": "c6.perks_on"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.perks"
+     }
+    ]
+   },
+   {
+    "id": "stocks",
+    "delay": "+8m",
+    "when": {
+     "flag": "c6.bg.hacktivist"
+    },
+    "do": [
+     {
+      "grant_shares": {
+       "count": 1,
+       "shares": 15
+      }
+     },
+     {
+      "mail": "bg.hacktivist.stocks"
+     }
+    ]
+   },
+   {
+    "id": "call",
+    "delay": "+25m",
+    "when": {
+     "flag": "c6.bg.hacktivist"
+    },
+    "do": [
+     {
+      "call": {
+       "dialogue": "bg.hacktivist.how"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m1",
+    "delay": "+12m",
+    "when": {
+     "flag": "c6.bg.hacktivist"
+    },
+    "do": [
+     {
+      "pick_server": {
+       "var": "t1",
+       "types": [
+        "internal"
+       ],
+       "security_max": 2
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t1.ip}",
+       "title": "Leaked memo",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t1.ip}"
+     },
+     {
+      "mission": "m1"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "after": {
+     "mission": "m1"
+    },
+    "delay": "+1d",
+    "when": {
+     "flag": "c6.bg.hacktivist"
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.m2offer"
+     },
+     {
+      "pick_server": {
+       "var": "t2",
+       "types": [
+        "internal"
+       ],
+       "security_max": 3
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t2.ip}",
+       "title": "Supplier contract",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t2.ip}"
+     },
+     {
+      "mission": "m2"
+     }
+    ]
+   },
+   {
+    "id": "m3a",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.hacktivist"
+      },
+      {
+       "flag": "c6.bg.hacktivist.cause"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Disclosure bundle",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3b",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.hacktivist"
+      },
+      {
+       "flag": "c6.bg.hacktivist.fight"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.m3offer_b"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Disclosure bundle",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3c",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+3d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.hacktivist"
+      },
+      {
+       "not": {
+        "flag": "c6.bg.hacktivist.cause"
+       }
+      },
+      {
+       "not": {
+        "flag": "c6.bg.hacktivist.fight"
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Disclosure bundle",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "r_feds",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.hacktivist"
+      },
+      {
+       "heat": {
+        "faction": "feds",
+        "min": 25
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.r_feds"
+     }
+    ]
+   },
+   {
+    "id": "r_rich",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.hacktivist"
+      },
+      {
+       "money": {
+        "min": 20000
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.r_rich"
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "after": {
+     "mission": "m3"
+    },
+    "delay": "+1h",
+    "when": {
+     "flag": "c6.bg.hacktivist"
+    },
+    "do": [
+     {
+      "mail": "bg.hacktivist.close"
+     },
+     {
+      "set_flag": "c6.bg.hacktivist.arc_done"
+     }
+    ]
+   }
+  ]
+ },
+ "contacts": [
+  {
+   "id": "bg.hacktivist.contact",
+   "name": "Tamsin Reeve",
+   "address": "tamsin@open-ledger.net",
+   "photo": 3,
+   "voice": 1,
+   "known": false,
+   "answers_calls": {
+    "flag": "c6.bg.hacktivist"
+   },
+   "default_reply": {
+    "subject": "Not now",
+    "body": "Busy. Later, {player}. Tamsin.",
+    "delay": "+30m"
+   }
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "bg.hacktivist.how",
+   "contact": "bg.hacktivist.contact",
+   "lines": [
+    {
+     "id": "a",
+     "say": "Tamsin: Are you in this for the cause or for the fight?",
+     "choices": [
+      {
+       "text": "The cause.",
+       "next": "b",
+       "actions": [
+        {
+         "set_flag": "c6.bg.hacktivist.cause"
+        }
+       ]
+      },
+      {
+       "text": "The fight.",
+       "next": "c",
+       "actions": [
+        {
+         "set_flag": "c6.bg.hacktivist.fight"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "say": "Then the work will matter. I will send you jobs that do something, not just jobs that pay.",
+     "end": true
+    },
+    {
+     "id": "c",
+     "say": "Then I will send jobs that hurt. Know the difference between hurting a company and hurting people.",
+     "end": true
+    }
+   ]
+  }
+ ],
+ "mails": [
+  {
+   "id": "bg.hacktivist.intro",
+   "from": "bg.hacktivist.contact",
+   "subject": "Welcome aboard, {player}",
+   "body": [
+    "Tamsin organised the campaign you joined and then left.",
+    "You joined a protest group that wrote letters. When the letters changed nothing, you learned the other kind of protest: leaks, defacements, quiet exposure. The group split, you did not.",
+    "Tamsin keeps a list of companies that deserve attention. She thinks Uplink is a good way to reach them.",
+    "You are now on the board. The first job will arrive shortly."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.perks",
+   "from": "bg.hacktivist.contact",
+   "subject": "What you start with",
+   "body": [
+    "Because you chose an easy road, you start with two perks:",
+    "Cause: A donor sends 1,200c (Story only).",
+    "Mask: Traces start 10% slower (Story only)."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.m2offer",
+   "from": "bg.hacktivist.contact",
+   "subject": "A bigger one",
+   "body": [
+    "Your last job went well. The next one is bigger.",
+    "Details in your mission list."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.m3offer_a",
+   "from": "bg.hacktivist.contact",
+   "subject": "The disclosure",
+   "body": [
+    "Then the work will matter. I will send you jobs that do something, not just jobs that pay.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.m3offer_b",
+   "from": "bg.hacktivist.contact",
+   "subject": "The disclosure",
+   "body": [
+    "Then I will send jobs that hurt. Know the difference between hurting a company and hurting people.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.close",
+   "from": "bg.hacktivist.contact",
+   "subject": "The disclosure",
+   "body": [
+    "It went out at nine this morning. Four editors called by ten. You did this. Tamsin."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.stocks",
+   "from": "bg.hacktivist.contact",
+   "subject": "Starter shares",
+   "body": [
+    "A few shares from an old account have been transferred to you. Check the stock market; they move with the world."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.r_feds",
+   "from": "bg.hacktivist.contact",
+   "subject": "Somebody is watching",
+   "body": [
+    "A reporter says an agency has our names. Burn the old account. Tamsin."
+   ]
+  },
+  {
+   "id": "bg.hacktivist.r_rich",
+   "from": "bg.hacktivist.contact",
+   "subject": "Fund the next one",
+   "body": [
+    "You can afford to underwrite a campaign now. I have three that need money. Tamsin."
+   ]
+  }
+ ]
+}

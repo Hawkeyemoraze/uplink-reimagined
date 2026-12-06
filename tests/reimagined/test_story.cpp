@@ -275,6 +275,20 @@ int main ()
     RiStoryTick ();
     CHECK ( RiStoryStarted ( "auto" ) && RiStoryBeatDone ( "auto", "hello" ) );
 
+    // ---- shipped background storylines (data/story/bg_*.json): all parse and validate
+    {
+        static const char *ids [] = { "thief", "breaker", "conartist", "sysadmin", "fence", "broker", "hacktivist", NULL };
+        for ( int k = 0; ids [k]; ++k ) {
+            std::string text, err;
+            RiJson bj;
+            CHECK ( RiReadWholeFile ( ( std::string ( RI_CONTENT_DIR ) + "/data/story/bg_" + ids [k] + ".json" ).c_str (), text ) );
+            CHECK ( RiJsonParse ( text, bj, err ) );
+            CHECK ( RiStoryAddFromJson ( bj, ( std::string ( "bg_" ) + ids [k] + ".json" ).c_str (), err ) );
+            const RiStorylineDef *def = RiStoryFind ( ( std::string ( "bg_" ) + ids [k] ).c_str () );
+            CHECK ( def && def->missions.size () == 3 && def->beats.size () >= 9 );   // actions such as grant_shares and call are game-registered
+        }
+    }
+
     // ---- shipped opening-day chain: valid data and an exact mid-chain save round trip
     std::string openingText, openingError;
     CHECK ( RiReadWholeFile ( ( std::string ( RI_CONTENT_DIR ) + "/data/story/opening.json" ).c_str (), openingText ) );

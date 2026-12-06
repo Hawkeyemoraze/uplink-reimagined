@@ -2,6 +2,7 @@
 #ifndef _included_reimagined_openingrules_h
 #define _included_reimagined_openingrules_h
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -15,11 +16,24 @@ struct RiOpeningTool
     int size;
 };
 
+// ReImagined: a perk is a small starting bonus, granted only on the Story preset.
+struct RiOpeningPerk
+{
+    RiOpeningPerk () : money ( 0 ), ratingSteps ( 0 ) {}
+    std::string id, title, tip;
+    int money, ratingSteps;
+    std::vector<RiOpeningTool> software;
+    std::vector<std::string> links, flags;
+    std::map<std::string, float> stats;         // knob -> multiplier
+};
+
 struct RiOpeningBackgroundDef
 {
     std::string id, title, tip;
     RiOpeningTool tool;
     int money = 0;                      // ReImagined: owner pick 14B, extra starting credits
+    std::map<std::string, float> stats; // knob -> multiplier, the background's % bonus (every difficulty)
+    std::vector<RiOpeningPerk> perks;   // two, Story preset only
 };
 
 struct RiOpeningData

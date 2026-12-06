@@ -1,0 +1,569 @@
+// C6 background storyline: Ex-broker. Starts when this background is chosen (flag c6.bg.broker). Perks are gated by flag c6.perks_on (Story preset).
+{
+ "format": 1,
+ "storyline": {
+  "id": "bg_broker",
+  "start": {
+   "flag": "c6.bg.broker"
+  },
+  "missions": [
+   {
+    "id": "m1",
+    "title": "First tip",
+    "employer": "Priya Lindqvist",
+    "contact": "bg.broker.contact",
+    "payment": 800,
+    "difficulty": 1,
+    "details": "Priya wants an earnings forecast from a small company.",
+    "full_details": "Connect to {var:t1} ({var:t1.ip}) and copy \"Earnings forecast\" to your gateway. Priya pays for early numbers.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Earnings forecast"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t1.ip}"
+      }
+     }
+    },
+    "done_subject": "First tip: done",
+    "done_body": "Payment sent. Thank you, Priya.",
+    "fail_subject": "First tip: off",
+    "fail_body": "The target is gone. Nothing lost. Priya."
+   },
+   {
+    "id": "m2",
+    "title": "Quiet merger",
+    "employer": "Priya Lindqvist",
+    "contact": "bg.broker.contact",
+    "payment": 1600,
+    "difficulty": 2,
+    "details": "Priya suspects a merger and wants proof.",
+    "full_details": "Connect to {var:t2} ({var:t2.ip}) and copy \"Merger memo\" to your gateway. Do not trade on it until she says so.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Merger memo"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t2.ip}"
+      }
+     }
+    },
+    "done_subject": "Quiet merger: done",
+    "done_body": "Payment sent. Thank you, Priya.",
+    "fail_subject": "Quiet merger: off",
+    "fail_body": "The target is gone. Nothing lost. Priya."
+   },
+   {
+    "id": "m3",
+    "title": "The audit trail",
+    "employer": "Priya Lindqvist",
+    "contact": "bg.broker.contact",
+    "payment": 3800,
+    "difficulty": 3,
+    "details": "Priya needs to know what the regulator has on you.",
+    "full_details": "Connect to {var:t3} ({var:t3.ip}) and copy \"Regulator working file\" to your gateway. Know what they know.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Regulator working file"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t3.ip}"
+      }
+     }
+    },
+    "done_subject": "The audit trail: done",
+    "done_body": "Payment sent. Thank you, Priya.",
+    "fail_subject": "The audit trail: off",
+    "fail_body": "The target is gone. Nothing lost. Priya."
+   }
+  ],
+  "beats": [
+   {
+    "id": "intro",
+    "delay": "+2m",
+    "when": {
+     "flag": "c6.bg.broker"
+    },
+    "do": [
+     {
+      "know_contact": "bg.broker.contact"
+     },
+     {
+      "mail": "bg.broker.intro"
+     }
+    ]
+   },
+   {
+    "id": "perks",
+    "delay": "+5m",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.broker"
+      },
+      {
+       "flag": "c6.perks_on"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.broker.perks"
+     }
+    ]
+   },
+   {
+    "id": "stocks",
+    "delay": "+8m",
+    "when": {
+     "flag": "c6.bg.broker"
+    },
+    "do": [
+     {
+      "grant_shares": {
+       "count": 3,
+       "shares": 25
+      }
+     },
+     {
+      "mail": "bg.broker.stocks"
+     }
+    ]
+   },
+   {
+    "id": "call",
+    "delay": "+25m",
+    "when": {
+     "flag": "c6.bg.broker"
+    },
+    "do": [
+     {
+      "call": {
+       "dialogue": "bg.broker.how"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m1",
+    "delay": "+12m",
+    "when": {
+     "flag": "c6.bg.broker"
+    },
+    "do": [
+     {
+      "pick_server": {
+       "var": "t1",
+       "types": [
+        "internal"
+       ],
+       "security_max": 2
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t1.ip}",
+       "title": "Earnings forecast",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t1.ip}"
+     },
+     {
+      "mission": "m1"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "after": {
+     "mission": "m1"
+    },
+    "delay": "+1d",
+    "when": {
+     "flag": "c6.bg.broker"
+    },
+    "do": [
+     {
+      "mail": "bg.broker.m2offer"
+     },
+     {
+      "pick_server": {
+       "var": "t2",
+       "types": [
+        "internal"
+       ],
+       "security_max": 3
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t2.ip}",
+       "title": "Merger memo",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t2.ip}"
+     },
+     {
+      "mission": "m2"
+     }
+    ]
+   },
+   {
+    "id": "m3a",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.broker"
+      },
+      {
+       "flag": "c6.bg.broker.careful"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.broker.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Regulator working file",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3b",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.broker"
+      },
+      {
+       "flag": "c6.bg.broker.bold"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.broker.m3offer_b"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Regulator working file",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3c",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+3d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.broker"
+      },
+      {
+       "not": {
+        "flag": "c6.bg.broker.careful"
+       }
+      },
+      {
+       "not": {
+        "flag": "c6.bg.broker.bold"
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.broker.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Regulator working file",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "r_feds",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.broker"
+      },
+      {
+       "heat": {
+        "faction": "feds",
+        "min": 25
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.broker.r_feds"
+     }
+    ]
+   },
+   {
+    "id": "r_rich",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.broker"
+      },
+      {
+       "money": {
+        "min": 30000
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.broker.r_rich"
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "after": {
+     "mission": "m3"
+    },
+    "delay": "+1h",
+    "when": {
+     "flag": "c6.bg.broker"
+    },
+    "do": [
+     {
+      "mail": "bg.broker.close"
+     },
+     {
+      "set_flag": "c6.bg.broker.arc_done"
+     }
+    ]
+   }
+  ]
+ },
+ "contacts": [
+  {
+   "id": "bg.broker.contact",
+   "name": "Priya Lindqvist",
+   "address": "priya@lindqvist-capital.net",
+   "photo": 3,
+   "voice": 1,
+   "known": false,
+   "answers_calls": {
+    "flag": "c6.bg.broker"
+   },
+   "default_reply": {
+    "subject": "Not now",
+    "body": "Busy. Later, {player}. Priya.",
+    "delay": "+30m"
+   }
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "bg.broker.how",
+   "contact": "bg.broker.contact",
+   "lines": [
+    {
+     "id": "a",
+     "say": "Priya: The regulator will notice, eventually. Are you ready for that?",
+     "choices": [
+      {
+       "text": "I am careful now.",
+       "next": "b",
+       "actions": [
+        {
+         "set_flag": "c6.bg.broker.careful"
+        }
+       ]
+      },
+      {
+       "text": "I will not get caught again.",
+       "next": "c",
+       "actions": [
+        {
+         "set_flag": "c6.bg.broker.bold"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "say": "Careful is what everyone says before their second letter from the FCC. Keep receipts. I will send what I can.",
+     "end": true
+    },
+    {
+     "id": "c",
+     "say": "Overconfidence is the same bug in a different suit. Have an exit plan. I will help you build it.",
+     "end": true
+    }
+   ]
+  }
+ ],
+ "mails": [
+  {
+   "id": "bg.broker.intro",
+   "from": "bg.broker.contact",
+   "subject": "Welcome aboard, {player}",
+   "body": [
+    "Priya was your old desk partner, now at a competitor.",
+    "You traded on a tip once. The tip was good, the desk was proud, the regulator was not. You lost your licence but kept the portfolio and the instinct. Uplink pays more than a settlement.",
+    "Priya sent you the application. \"Use what you know. Just do not trade on the same tip twice.\"",
+    "You are now on the board. The first job will arrive shortly."
+   ]
+  },
+  {
+   "id": "bg.broker.perks",
+   "from": "bg.broker.contact",
+   "subject": "What you start with",
+   "body": [
+    "Because you chose an easy road, you start with two perks:",
+    "Market Sense: FCC audits another 10% rarer (Story only).",
+    "Old Contacts: An extra 1,000c bonus from your old firm (Story only)."
+   ]
+  },
+  {
+   "id": "bg.broker.m2offer",
+   "from": "bg.broker.contact",
+   "subject": "A bigger one",
+   "body": [
+    "Your last job went well. The next one is bigger.",
+    "Details in your mission list."
+   ]
+  },
+  {
+   "id": "bg.broker.m3offer_a",
+   "from": "bg.broker.contact",
+   "subject": "The audit trail",
+   "body": [
+    "Careful is what everyone says before their second letter from the FCC. Keep receipts. I will send what I can.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.broker.m3offer_b",
+   "from": "bg.broker.contact",
+   "subject": "The audit trail",
+   "body": [
+    "Overconfidence is the same bug in a different suit. Have an exit plan. I will help you build it.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.broker.close",
+   "from": "bg.broker.contact",
+   "subject": "The audit trail",
+   "body": [
+    "They have less than I feared. You are clear for now. I would not trade on a Friday. Priya."
+   ]
+  },
+  {
+   "id": "bg.broker.stocks",
+   "from": "bg.broker.contact",
+   "subject": "Starter shares",
+   "body": [
+    "A few shares from an old account have been transferred to you. Check the stock market; they move with the world."
+   ]
+  },
+  {
+   "id": "bg.broker.r_feds",
+   "from": "bg.broker.contact",
+   "subject": "The regulator is asking",
+   "body": [
+    "They have your name on a list again. Stop trading for a week. Priya."
+   ]
+  },
+  {
+   "id": "bg.broker.r_rich",
+   "from": "bg.broker.contact",
+   "subject": "Size matters",
+   "body": [
+    "Orders this big move prices and draw attention. Split them. Priya."
+   ]
+  }
+ ]
+}

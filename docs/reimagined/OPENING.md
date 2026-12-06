@@ -47,14 +47,30 @@ The agent-creation screen has a cycling **Background** control beside Difficulty
 The chosen background is also shown on Agent Status. Mods can add, replace or remove definitions under
 `data/opening/`; invalid rows are skipped with `DATA :` warnings.
 
-| Choice | One starting tool | Version |
-|---|---|---:|
-| Thief | File_Copier | 1 |
-| Breaker | Password_Breaker | 1 |
-| Con artist | Social_Engineer | 1 |
+Seven backgrounds, each defined in `data/opening/base.json` (tool, money, `stats`, `perks`) with its own
+storyline `data/story/bg_<id>.json` (contact, backstory mail, a dialogue call, three missions, reactive beats).
 
-A background grants no money, rating, extra hardware or additional software. If the gateway already has the
-named program, no duplicate is added. Application is idempotent across repeated registration calls and loads.
+| Background | Tool | Money | % bonus (knob x) | Perks (Story preset only) | Stocks |
+|---|---|---:|---|---|---|
+| Thief | File_Copier v1 | 1,000 | `trace_speed` 0.90 (traces 10% slower) | Quiet Hands, Fence Contact (+1,500c) | none |
+| Breaker | Password_Breaker v1 | 1,000 | `crack_time` 0.85 | Quick Study (Breaker v2), Skeleton Key (crack x0.90, Firewall Bypass) | none |
+| Con artist | Social_Engineer v1 | 1,000 | `c3_suspicion_decay` 1.20 | Smooth Talker, Mark Sheet (+800c) | 1 company x 5 |
+| Ex-sysadmin | Log_Deleter v1 | 800 | `c7_discovery` 0.85 | Insider Knowledge, Clean Exit (Trace Tracker v1) | 1 x 10 |
+| Fence | File_Copier v1 | 2,500 | `c8_market_price` 0.85 | Black Market, Shady Credit (+2,000c) | none |
+| Ex-broker | Social_Engineer v1 | 2,000 | `b5_fcc_audit` 0.80 | Market Sense, Old Contacts (+1,000c) | 3 x 25 |
+| Hacktivist | Password_Breaker v1 | 500 | `rating_gain` 1.15 | Cause (+1,200c), Mask (trace x0.90) | 1 x 15 |
+
+- The % bonus is a multiplier on a difficulty knob. `RiDiff` multiplies it in through
+  `RiDiffSetScaleProvider`, so it reaches every place that knob is used, on all presets. Perk `stats` stack on top.
+- Perks apply once, on registration, only on the Story preset. They set `c6.perks_on` and `c6.perk.<id>`.
+- Applying a background sets `c6.bg.<id>`, which starts its storyline. Dialogue choices set `c6.bg.<id>.<choice>`.
+  Later beats branch on those flags, on heat (`feds`) and on money, and the third mission offer differs by choice.
+- Starting shares come from the story action `grant_shares` (`{count, shares}`): free shares in tradeable,
+  unprotected, non-bank companies. It runs a few game minutes in, once the market is seeded.
+- A mod adds a background by id in `data/opening/` and a `data/story/bg_<id>.json`. No save changes: the
+  `C6.opening` block is unchanged, everything else lives in story flags and the existing story block.
+- Mission targets are random low-security internal (later mainframe) systems, as for opening day; a missing
+  target fails the mission normally.
 
 ## Stats and achievements
 

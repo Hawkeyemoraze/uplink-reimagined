@@ -1,0 +1,569 @@
+// C6 background storyline: Con artist. Starts when this background is chosen (flag c6.bg.conartist). Perks are gated by flag c6.perks_on (Story preset).
+{
+ "format": 1,
+ "storyline": {
+  "id": "bg_conartist",
+  "start": {
+   "flag": "c6.bg.conartist"
+  },
+  "missions": [
+   {
+    "id": "m1",
+    "title": "A friendly voice",
+    "employer": "Cosima Hale",
+    "contact": "bg.conartist.contact",
+    "payment": 650,
+    "difficulty": 1,
+    "details": "Cosima needs an employee directory from a small company.",
+    "full_details": "Connect to {var:t1} ({var:t1.ip}) and copy \"Staff directory\" to your gateway. Use whatever you can talk your way through.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Staff directory"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t1.ip}"
+      }
+     }
+    },
+    "done_subject": "A friendly voice: done",
+    "done_body": "Payment sent. Thank you, Cosima.",
+    "fail_subject": "A friendly voice: off",
+    "fail_body": "The target is gone. Nothing lost. Cosima."
+   },
+   {
+    "id": "m2",
+    "title": "Borrowed authority",
+    "employer": "Cosima Hale",
+    "contact": "bg.conartist.contact",
+    "payment": 1400,
+    "difficulty": 2,
+    "details": "Cosima wants an internal memo that names a regional director.",
+    "full_details": "Connect to {var:t2} ({var:t2.ip}) and copy \"Regional memo\" to your gateway. The name inside it is the voice you will need next.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Regional memo"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t2.ip}"
+      }
+     }
+    },
+    "done_subject": "Borrowed authority: done",
+    "done_body": "Payment sent. Thank you, Cosima.",
+    "fail_subject": "Borrowed authority: off",
+    "fail_body": "The target is gone. Nothing lost. Cosima."
+   },
+   {
+    "id": "m3",
+    "title": "The big pitch",
+    "employer": "Cosima Hale",
+    "contact": "bg.conartist.contact",
+    "payment": 3500,
+    "difficulty": 3,
+    "details": "Cosima has a client who wants a shell company set up properly.",
+    "full_details": "Connect to {var:t3} ({var:t3.ip}) and copy \"Board resolution\" to your gateway. It is the last piece before Cosima can issue the documents.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Board resolution"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t3.ip}"
+      }
+     }
+    },
+    "done_subject": "The big pitch: done",
+    "done_body": "Payment sent. Thank you, Cosima.",
+    "fail_subject": "The big pitch: off",
+    "fail_body": "The target is gone. Nothing lost. Cosima."
+   }
+  ],
+  "beats": [
+   {
+    "id": "intro",
+    "delay": "+2m",
+    "when": {
+     "flag": "c6.bg.conartist"
+    },
+    "do": [
+     {
+      "know_contact": "bg.conartist.contact"
+     },
+     {
+      "mail": "bg.conartist.intro"
+     }
+    ]
+   },
+   {
+    "id": "perks",
+    "delay": "+5m",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.conartist"
+      },
+      {
+       "flag": "c6.perks_on"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.perks"
+     }
+    ]
+   },
+   {
+    "id": "stocks",
+    "delay": "+8m",
+    "when": {
+     "flag": "c6.bg.conartist"
+    },
+    "do": [
+     {
+      "grant_shares": {
+       "count": 1,
+       "shares": 5
+      }
+     },
+     {
+      "mail": "bg.conartist.stocks"
+     }
+    ]
+   },
+   {
+    "id": "call",
+    "delay": "+25m",
+    "when": {
+     "flag": "c6.bg.conartist"
+    },
+    "do": [
+     {
+      "call": {
+       "dialogue": "bg.conartist.how"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m1",
+    "delay": "+12m",
+    "when": {
+     "flag": "c6.bg.conartist"
+    },
+    "do": [
+     {
+      "pick_server": {
+       "var": "t1",
+       "types": [
+        "internal"
+       ],
+       "security_max": 2
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t1.ip}",
+       "title": "Staff directory",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t1.ip}"
+     },
+     {
+      "mission": "m1"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "after": {
+     "mission": "m1"
+    },
+    "delay": "+1d",
+    "when": {
+     "flag": "c6.bg.conartist"
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.m2offer"
+     },
+     {
+      "pick_server": {
+       "var": "t2",
+       "types": [
+        "internal"
+       ],
+       "security_max": 3
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t2.ip}",
+       "title": "Regional memo",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t2.ip}"
+     },
+     {
+      "mission": "m2"
+     }
+    ]
+   },
+   {
+    "id": "m3a",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.conartist"
+      },
+      {
+       "flag": "c6.bg.conartist.use"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Board resolution",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3b",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.conartist"
+      },
+      {
+       "flag": "c6.bg.conartist.careful"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.m3offer_b"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Board resolution",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3c",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+3d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.conartist"
+      },
+      {
+       "not": {
+        "flag": "c6.bg.conartist.use"
+       }
+      },
+      {
+       "not": {
+        "flag": "c6.bg.conartist.careful"
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Board resolution",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "r_feds",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.conartist"
+      },
+      {
+       "heat": {
+        "faction": "feds",
+        "min": 25
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.r_feds"
+     }
+    ]
+   },
+   {
+    "id": "r_rich",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.conartist"
+      },
+      {
+       "money": {
+        "min": 25000
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.r_rich"
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "after": {
+     "mission": "m3"
+    },
+    "delay": "+1h",
+    "when": {
+     "flag": "c6.bg.conartist"
+    },
+    "do": [
+     {
+      "mail": "bg.conartist.close"
+     },
+     {
+      "set_flag": "c6.bg.conartist.arc_done"
+     }
+    ]
+   }
+  ]
+ },
+ "contacts": [
+  {
+   "id": "bg.conartist.contact",
+   "name": "Cosima Hale",
+   "address": "cosima@hale-and-wrenn.net",
+   "photo": 3,
+   "voice": 1,
+   "known": false,
+   "answers_calls": {
+    "flag": "c6.bg.conartist"
+   },
+   "default_reply": {
+    "subject": "Not now",
+    "body": "Busy. Later, {player}. Cosima.",
+    "delay": "+30m"
+   }
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "bg.conartist.how",
+   "contact": "bg.conartist.contact",
+   "lines": [
+    {
+     "id": "a",
+     "say": "Cosima: People believe whoever sounds most certain. Is that something you want to use, or something you want to be careful about?",
+     "choices": [
+      {
+       "text": "Use it.",
+       "next": "b",
+       "actions": [
+        {
+         "set_flag": "c6.bg.conartist.use"
+        }
+       ]
+      },
+      {
+       "text": "Be careful.",
+       "next": "c",
+       "actions": [
+        {
+         "set_flag": "c6.bg.conartist.careful"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "say": "Fine. But a good liar remembers who they lied to. Keep a list.",
+     "end": true
+    },
+    {
+     "id": "c",
+     "say": "Careful liars live longest. I will send you work that rewards that.",
+     "end": true
+    }
+   ]
+  }
+ ],
+ "mails": [
+  {
+   "id": "bg.conartist.intro",
+   "from": "bg.conartist.contact",
+   "subject": "Welcome aboard, {player}",
+   "body": [
+    "Cosima ran the call centre where you learned to sound like anyone.",
+    "You worked a call centre for eighteen months and made a game of it: every call a role, every role a small lie. The day you convinced a branch manager you were his own regional director, you knew the lie was bigger than the job.",
+    "Cosima fired you politely and pointed you at Uplink. \"You are wasted on customers. Companies are easier to fool.\"",
+    "You are now on the board. The first job will arrive shortly."
+   ]
+  },
+  {
+   "id": "bg.conartist.perks",
+   "from": "bg.conartist.contact",
+   "subject": "What you start with",
+   "body": [
+    "Because you chose an easy road, you start with two perks:",
+    "Smooth Talker: Suspicion fades another 15% faster (Story only).",
+    "Mark Sheet: A friendly contact and 800c from a past mark (Story only)."
+   ]
+  },
+  {
+   "id": "bg.conartist.m2offer",
+   "from": "bg.conartist.contact",
+   "subject": "A bigger one",
+   "body": [
+    "Your last job went well. The next one is bigger.",
+    "Details in your mission list."
+   ]
+  },
+  {
+   "id": "bg.conartist.m3offer_a",
+   "from": "bg.conartist.contact",
+   "subject": "The big pitch",
+   "body": [
+    "Fine. But a good liar remembers who they lied to. Keep a list.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.conartist.m3offer_b",
+   "from": "bg.conartist.contact",
+   "subject": "The big pitch",
+   "body": [
+    "Careful liars live longest. I will send you work that rewards that.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.conartist.close",
+   "from": "bg.conartist.contact",
+   "subject": "The big pitch",
+   "body": [
+    "The shell company is real now. You are its secretary. Never sign anything. Cosima."
+   ]
+  },
+  {
+   "id": "bg.conartist.stocks",
+   "from": "bg.conartist.contact",
+   "subject": "Starter shares",
+   "body": [
+    "A few shares from an old account have been transferred to you. Check the stock market; they move with the world."
+   ]
+  },
+  {
+   "id": "bg.conartist.r_feds",
+   "from": "bg.conartist.contact",
+   "subject": "A little too much confidence",
+   "body": [
+    "Somebody is asking questions about the director who called last week. Stop using that voice for a while. Cosima."
+   ]
+  },
+  {
+   "id": "bg.conartist.r_rich",
+   "from": "bg.conartist.contact",
+   "subject": "Never mix it",
+   "body": [
+    "Do not spend big in the same account that earned it. Launder like a professional. Cosima."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,543 @@
+// C6 background storyline: Fence. Starts when this background is chosen (flag c6.bg.fence). Perks are gated by flag c6.perks_on (Story preset).
+{
+ "format": 1,
+ "storyline": {
+  "id": "bg_fence",
+  "start": {
+   "flag": "c6.bg.fence"
+  },
+  "missions": [
+   {
+    "id": "m1",
+    "title": "First inventory",
+    "employer": "Old Man Teague",
+    "contact": "bg.fence.contact",
+    "payment": 900,
+    "difficulty": 1,
+    "details": "Teague wants a client list to sell on.",
+    "full_details": "Connect to {var:t1} ({var:t1.ip}) and copy \"Client inventory\" to your gateway. It is a shopping list for people who buy data.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Client inventory"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t1.ip}"
+      }
+     }
+    },
+    "done_subject": "First inventory: done",
+    "done_body": "Payment sent. Thank you, Old.",
+    "fail_subject": "First inventory: off",
+    "fail_body": "The target is gone. Nothing lost. Old."
+   },
+   {
+    "id": "m2",
+    "title": "Rare stock",
+    "employer": "Old Man Teague",
+    "contact": "bg.fence.contact",
+    "payment": 1800,
+    "difficulty": 2,
+    "details": "A buyer wants a very specific file.",
+    "full_details": "Connect to {var:t2} ({var:t2.ip}) and copy \"Rare design file\" to your gateway. The buyer pays well and asks nothing.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Rare design file"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t2.ip}"
+      }
+     }
+    },
+    "done_subject": "Rare stock: done",
+    "done_body": "Payment sent. Thank you, Old.",
+    "fail_subject": "Rare stock: off",
+    "fail_body": "The target is gone. Nothing lost. Old."
+   },
+   {
+    "id": "m3",
+    "title": "The auction",
+    "employer": "Old Man Teague",
+    "contact": "bg.fence.contact",
+    "payment": 4000,
+    "difficulty": 3,
+    "details": "Teague has found a buyer for something big.",
+    "full_details": "Connect to {var:t3} ({var:t3.ip}) and copy \"Auction lot\" to your gateway. Teague will run the auction himself.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Auction lot"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t3.ip}"
+      }
+     }
+    },
+    "done_subject": "The auction: done",
+    "done_body": "Payment sent. Thank you, Old.",
+    "fail_subject": "The auction: off",
+    "fail_body": "The target is gone. Nothing lost. Old."
+   }
+  ],
+  "beats": [
+   {
+    "id": "intro",
+    "delay": "+2m",
+    "when": {
+     "flag": "c6.bg.fence"
+    },
+    "do": [
+     {
+      "know_contact": "bg.fence.contact"
+     },
+     {
+      "mail": "bg.fence.intro"
+     }
+    ]
+   },
+   {
+    "id": "perks",
+    "delay": "+5m",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.fence"
+      },
+      {
+       "flag": "c6.perks_on"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.fence.perks"
+     }
+    ]
+   },
+   {
+    "id": "call",
+    "delay": "+25m",
+    "when": {
+     "flag": "c6.bg.fence"
+    },
+    "do": [
+     {
+      "call": {
+       "dialogue": "bg.fence.how"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m1",
+    "delay": "+12m",
+    "when": {
+     "flag": "c6.bg.fence"
+    },
+    "do": [
+     {
+      "pick_server": {
+       "var": "t1",
+       "types": [
+        "internal"
+       ],
+       "security_max": 2
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t1.ip}",
+       "title": "Client inventory",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t1.ip}"
+     },
+     {
+      "mission": "m1"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "after": {
+     "mission": "m1"
+    },
+    "delay": "+1d",
+    "when": {
+     "flag": "c6.bg.fence"
+    },
+    "do": [
+     {
+      "mail": "bg.fence.m2offer"
+     },
+     {
+      "pick_server": {
+       "var": "t2",
+       "types": [
+        "internal"
+       ],
+       "security_max": 3
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t2.ip}",
+       "title": "Rare design file",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t2.ip}"
+     },
+     {
+      "mission": "m2"
+     }
+    ]
+   },
+   {
+    "id": "m3a",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.fence"
+      },
+      {
+       "flag": "c6.bg.fence.price"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.fence.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Auction lot",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3b",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.fence"
+      },
+      {
+       "flag": "c6.bg.fence.clean"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.fence.m3offer_b"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Auction lot",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3c",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+3d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.fence"
+      },
+      {
+       "not": {
+        "flag": "c6.bg.fence.price"
+       }
+      },
+      {
+       "not": {
+        "flag": "c6.bg.fence.clean"
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.fence.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Auction lot",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "r_feds",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.fence"
+      },
+      {
+       "heat": {
+        "faction": "feds",
+        "min": 25
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.fence.r_feds"
+     }
+    ]
+   },
+   {
+    "id": "r_rich",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.fence"
+      },
+      {
+       "money": {
+        "min": 30000
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.fence.r_rich"
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "after": {
+     "mission": "m3"
+    },
+    "delay": "+1h",
+    "when": {
+     "flag": "c6.bg.fence"
+    },
+    "do": [
+     {
+      "mail": "bg.fence.close"
+     },
+     {
+      "set_flag": "c6.bg.fence.arc_done"
+     }
+    ]
+   }
+  ]
+ },
+ "contacts": [
+  {
+   "id": "bg.fence.contact",
+   "name": "Old Man Teague",
+   "address": "teague@rag-and-bone.net",
+   "photo": 3,
+   "voice": 1,
+   "known": false,
+   "answers_calls": {
+    "flag": "c6.bg.fence"
+   },
+   "default_reply": {
+    "subject": "Not now",
+    "body": "Busy. Later, {player}. Old.",
+    "delay": "+30m"
+   }
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "bg.fence.how",
+   "contact": "bg.fence.contact",
+   "lines": [
+    {
+     "id": "a",
+     "say": "Teague: Everything has a price. Do you want to know what yours is?",
+     "choices": [
+      {
+       "text": "Name it.",
+       "next": "b",
+       "actions": [
+        {
+         "set_flag": "c6.bg.fence.price"
+        }
+       ]
+      },
+      {
+       "text": "I do not sell myself.",
+       "next": "c",
+       "actions": [
+        {
+         "set_flag": "c6.bg.fence.clean"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "say": "Everything you take, you can sell. Everything you sell, someone else can steal. Remember who is buying.",
+     "end": true
+    },
+    {
+     "id": "c",
+     "say": "Good. Sell what you take. Not your name. Keep both hands clean.",
+     "end": true
+    }
+   ]
+  }
+ ],
+ "mails": [
+  {
+   "id": "bg.fence.intro",
+   "from": "bg.fence.contact",
+   "subject": "Welcome aboard, {player}",
+   "body": [
+    "Teague taught you everything about what a stolen thing is really worth.",
+    "You sold stolen goods for twelve years. Names, addresses, serial numbers: you kept everything in your head. The day a client asked you to sell a database instead of a watch, you understood where the real money had moved.",
+    "Teague retired and gave you his list of contacts. \"Keep the shop,\" he said. \"Open another one online.\"",
+    "You are now on the board. The first job will arrive shortly."
+   ]
+  },
+  {
+   "id": "bg.fence.perks",
+   "from": "bg.fence.contact",
+   "subject": "What you start with",
+   "body": [
+    "Because you chose an easy road, you start with two perks:",
+    "Black Market: Exchange prices another 10% lower (Story only).",
+    "Shady Credit: A 2,000c advance you never repay (Story only)."
+   ]
+  },
+  {
+   "id": "bg.fence.m2offer",
+   "from": "bg.fence.contact",
+   "subject": "A bigger one",
+   "body": [
+    "Your last job went well. The next one is bigger.",
+    "Details in your mission list."
+   ]
+  },
+  {
+   "id": "bg.fence.m3offer_a",
+   "from": "bg.fence.contact",
+   "subject": "The auction",
+   "body": [
+    "Everything you take, you can sell. Everything you sell, someone else can steal. Remember who is buying.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.fence.m3offer_b",
+   "from": "bg.fence.contact",
+   "subject": "The auction",
+   "body": [
+    "Good. Sell what you take. Not your name. Keep both hands clean.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.fence.close",
+   "from": "bg.fence.contact",
+   "subject": "The auction",
+   "body": [
+    "The lot went to a bidder I did not know. The price was ridiculous. I have retired properly now. You keep the shop. Teague."
+   ]
+  },
+  {
+   "id": "bg.fence.r_feds",
+   "from": "bg.fence.contact",
+   "subject": "A buyer went quiet",
+   "body": [
+    "One of my usual buyers is under investigation. Do not sell to anyone new until I say so. Teague."
+   ]
+  },
+  {
+   "id": "bg.fence.r_rich",
+   "from": "bg.fence.contact",
+   "subject": "Diversify",
+   "body": [
+    "You are sitting on cash. Put some of it into the market before inflation notices. Teague."
+   ]
+  }
+ ]
+}

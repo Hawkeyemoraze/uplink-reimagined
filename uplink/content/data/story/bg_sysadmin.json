@@ -1,0 +1,569 @@
+// C6 background storyline: Ex-sysadmin. Starts when this background is chosen (flag c6.bg.sysadmin). Perks are gated by flag c6.perks_on (Story preset).
+{
+ "format": 1,
+ "storyline": {
+  "id": "bg_sysadmin",
+  "start": {
+   "flag": "c6.bg.sysadmin"
+  },
+  "missions": [
+   {
+    "id": "m1",
+    "title": "Cover the exit",
+    "employer": "Ibrahim Sorel",
+    "contact": "bg.sysadmin.contact",
+    "payment": 700,
+    "difficulty": 1,
+    "details": "Ibrahim needs a log of failed logins from a small company.",
+    "full_details": "Connect to {var:t1} ({var:t1.ip}) and copy \"Failed login report\" to your gateway. It shows who has been trying to get in.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Failed login report"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t1.ip}"
+      }
+     }
+    },
+    "done_subject": "Cover the exit: done",
+    "done_body": "Payment sent. Thank you, Ibrahim.",
+    "fail_subject": "Cover the exit: off",
+    "fail_body": "The target is gone. Nothing lost. Ibrahim."
+   },
+   {
+    "id": "m2",
+    "title": "The audit that never was",
+    "employer": "Ibrahim Sorel",
+    "contact": "bg.sysadmin.contact",
+    "payment": 1400,
+    "difficulty": 2,
+    "details": "Ibrahim wants the real audit, not the one the board saw.",
+    "full_details": "Connect to {var:t2} ({var:t2.ip}) and copy \"Internal audit\" to your gateway. It lists everything the board decided not to fix.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Internal audit"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t2.ip}"
+      }
+     }
+    },
+    "done_subject": "The audit that never was: done",
+    "done_body": "Payment sent. Thank you, Ibrahim.",
+    "fail_subject": "The audit that never was: off",
+    "fail_body": "The target is gone. Nothing lost. Ibrahim."
+   },
+   {
+    "id": "m3",
+    "title": "The old pager",
+    "employer": "Ibrahim Sorel",
+    "contact": "bg.sysadmin.contact",
+    "payment": 3500,
+    "difficulty": 3,
+    "details": "Your old employer has a new breach and a new sysadmin who is out of their depth.",
+    "full_details": "Connect to {var:t3} ({var:t3.ip}) and copy \"Breach timeline\" to your gateway. Ibrahim wants to hand it to someone who can use it.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Breach timeline"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t3.ip}"
+      }
+     }
+    },
+    "done_subject": "The old pager: done",
+    "done_body": "Payment sent. Thank you, Ibrahim.",
+    "fail_subject": "The old pager: off",
+    "fail_body": "The target is gone. Nothing lost. Ibrahim."
+   }
+  ],
+  "beats": [
+   {
+    "id": "intro",
+    "delay": "+2m",
+    "when": {
+     "flag": "c6.bg.sysadmin"
+    },
+    "do": [
+     {
+      "know_contact": "bg.sysadmin.contact"
+     },
+     {
+      "mail": "bg.sysadmin.intro"
+     }
+    ]
+   },
+   {
+    "id": "perks",
+    "delay": "+5m",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.sysadmin"
+      },
+      {
+       "flag": "c6.perks_on"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.perks"
+     }
+    ]
+   },
+   {
+    "id": "stocks",
+    "delay": "+8m",
+    "when": {
+     "flag": "c6.bg.sysadmin"
+    },
+    "do": [
+     {
+      "grant_shares": {
+       "count": 1,
+       "shares": 10
+      }
+     },
+     {
+      "mail": "bg.sysadmin.stocks"
+     }
+    ]
+   },
+   {
+    "id": "call",
+    "delay": "+25m",
+    "when": {
+     "flag": "c6.bg.sysadmin"
+    },
+    "do": [
+     {
+      "call": {
+       "dialogue": "bg.sysadmin.how"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m1",
+    "delay": "+12m",
+    "when": {
+     "flag": "c6.bg.sysadmin"
+    },
+    "do": [
+     {
+      "pick_server": {
+       "var": "t1",
+       "types": [
+        "internal"
+       ],
+       "security_max": 2
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t1.ip}",
+       "title": "Failed login report",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t1.ip}"
+     },
+     {
+      "mission": "m1"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "after": {
+     "mission": "m1"
+    },
+    "delay": "+1d",
+    "when": {
+     "flag": "c6.bg.sysadmin"
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.m2offer"
+     },
+     {
+      "pick_server": {
+       "var": "t2",
+       "types": [
+        "internal"
+       ],
+       "security_max": 3
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t2.ip}",
+       "title": "Internal audit",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t2.ip}"
+     },
+     {
+      "mission": "m2"
+     }
+    ]
+   },
+   {
+    "id": "m3a",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.sysadmin"
+      },
+      {
+       "flag": "c6.bg.sysadmin.notice"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Breach timeline",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3b",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.sysadmin"
+      },
+      {
+       "flag": "c6.bg.sysadmin.leave"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.m3offer_b"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Breach timeline",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3c",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+3d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.sysadmin"
+      },
+      {
+       "not": {
+        "flag": "c6.bg.sysadmin.notice"
+       }
+      },
+      {
+       "not": {
+        "flag": "c6.bg.sysadmin.leave"
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Breach timeline",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "r_feds",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.sysadmin"
+      },
+      {
+       "heat": {
+        "faction": "feds",
+        "min": 25
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.r_feds"
+     }
+    ]
+   },
+   {
+    "id": "r_rich",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.sysadmin"
+      },
+      {
+       "money": {
+        "min": 25000
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.r_rich"
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "after": {
+     "mission": "m3"
+    },
+    "delay": "+1h",
+    "when": {
+     "flag": "c6.bg.sysadmin"
+    },
+    "do": [
+     {
+      "mail": "bg.sysadmin.close"
+     },
+     {
+      "set_flag": "c6.bg.sysadmin.arc_done"
+     }
+    ]
+   }
+  ]
+ },
+ "contacts": [
+  {
+   "id": "bg.sysadmin.contact",
+   "name": "Ibrahim Sorel",
+   "address": "ibrahim@aftermath-it.net",
+   "photo": 3,
+   "voice": 1,
+   "known": false,
+   "answers_calls": {
+    "flag": "c6.bg.sysadmin"
+   },
+   "default_reply": {
+    "subject": "Not now",
+    "body": "Busy. Later, {player}. Ibrahim.",
+    "delay": "+30m"
+   }
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "bg.sysadmin.how",
+   "contact": "bg.sysadmin.contact",
+   "lines": [
+    {
+     "id": "a",
+     "say": "Ibrahim: What do you want to do with what you know about the old company?",
+     "choices": [
+      {
+       "text": "Make them notice.",
+       "next": "b",
+       "actions": [
+        {
+         "set_flag": "c6.bg.sysadmin.notice"
+        }
+       ]
+      },
+      {
+       "text": "Leave them alone.",
+       "next": "c",
+       "actions": [
+        {
+         "set_flag": "c6.bg.sysadmin.leave"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "say": "Understood. I will point you at the places where the pain is cheapest to cause.",
+     "end": true
+    },
+    {
+     "id": "c",
+     "say": "Good. Nothing you take from them is worth the reference you would lose. We will find other targets.",
+     "end": true
+    }
+   ]
+  }
+ ],
+ "mails": [
+  {
+   "id": "bg.sysadmin.intro",
+   "from": "bg.sysadmin.contact",
+   "subject": "Welcome aboard, {player}",
+   "body": [
+    "Ibrahim was your old team lead before the layoffs.",
+    "You kept a mid-size company running for nine years. When you reported a breach to the board, they thanked you, then eliminated your department the next quarter. You still have the pager.",
+    "Ibrahim, now freelancing, put your name on Uplink. \"You know where they hide things,\" he wrote. \"Let me know when you find the same hole again.\"",
+    "You are now on the board. The first job will arrive shortly."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.perks",
+   "from": "bg.sysadmin.contact",
+   "subject": "What you start with",
+   "body": [
+    "Because you chose an easy road, you start with two perks:",
+    "Insider Knowledge: Implant discovery another 10% lower (Story only).",
+    "Clean Exit: A Trace Tracker v1 for the move out (Story only)."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.m2offer",
+   "from": "bg.sysadmin.contact",
+   "subject": "A bigger one",
+   "body": [
+    "Your last job went well. The next one is bigger.",
+    "Details in your mission list."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.m3offer_a",
+   "from": "bg.sysadmin.contact",
+   "subject": "The old pager",
+   "body": [
+    "Understood. I will point you at the places where the pain is cheapest to cause.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.m3offer_b",
+   "from": "bg.sysadmin.contact",
+   "subject": "The old pager",
+   "body": [
+    "Good. Nothing you take from them is worth the reference you would lose. We will find other targets.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.close",
+   "from": "bg.sysadmin.contact",
+   "subject": "The old pager",
+   "body": [
+    "They called you. You did not pick up. The timeline will do. Ibrahim."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.stocks",
+   "from": "bg.sysadmin.contact",
+   "subject": "Starter shares",
+   "body": [
+    "A few shares from an old account have been transferred to you. Check the stock market; they move with the world."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.r_feds",
+   "from": "bg.sysadmin.contact",
+   "subject": "They are reading logs",
+   "body": [
+    "Someone on their side is auditing the logs you did not clean. Clean harder. Ibrahim."
+   ]
+  },
+  {
+   "id": "bg.sysadmin.r_rich",
+   "from": "bg.sysadmin.contact",
+   "subject": "Consider a hardened gateway",
+   "body": [
+    "You are carrying real money now. Invest in security before the next big job. Ibrahim."
+   ]
+  }
+ ]
+}

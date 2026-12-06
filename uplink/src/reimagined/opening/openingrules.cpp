@@ -11,6 +11,20 @@ bool GoodId ( const std::string &id )
     return true;
 }
 
+
+void ParseStats ( const RiJson *o, std::map<std::string, float> &out )
+{
+    if ( !o || !o->IsObject () ) return;
+    for ( size_t i = 0; i < o->members.size (); ++i )
+        if ( o->members [i].second.IsNumber () && o->members [i].second.number > 0 ) out [o->members [i].first] = (float) o->members [i].second.number;
+}
+
+void ParseStrings ( const RiJson *a, std::vector<std::string> &out )
+{
+    if ( !a || !a->IsArray () ) return;
+    for ( size_t i = 0; i < a->items.size (); ++i ) if ( a->items [i].IsString () ) out.push_back ( a->items [i].string );
+}
+
 }
 
 const RiOpeningBackgroundDef *RiOpeningData::Find ( const std::string &id ) const
@@ -37,6 +51,31 @@ void RiOpeningMerge ( const RiJson &root, const std::string &source, RiOpeningDa
         b.title = row.GetString ( "title", "" );
         b.tip = row.GetString ( "tip", "" );
         b.money = row.GetInt ( "money", 0 );
+        ParseStats ( row.Get ( "stats" ), b.stats );
+        const RiJson *perks = row.Get ( "perks" );
+        if ( perks && perks->IsArray () ) for ( size_t k = 0; k < perks->items.size (); ++k ) {
+            const RiJson &pr = perks->items [k];
+            RiOpeningPerk perk;
+            perk.id = pr.GetString ( "id", "" );
+            perk.title = pr.GetString ( "title", perk.id.c_str () );
+            perk.tip = pr.GetString ( "tip", "" );
+            perk.money = pr.GetInt ( "money", 0 );
+            perk.ratingSteps = pr.GetInt ( "rating_steps", 0 );
+            ParseStats ( pr.Get ( "stats" ), perk.stats );
+            ParseStrings ( pr.Get ( "links" ), perk.links );
+            ParseStrings ( pr.Get ( "flags" ), perk.flags );
+            const RiJson *sw = pr.Get ( "software" );
+            if ( sw && sw->IsArray () ) for ( size_t m = 0; m < sw->items.size (); ++m ) {
+                RiOpeningTool t;
+                t.name = sw->items [m].GetString ( "name", "" );
+                t.type = sw->items [m].GetString ( "type", "other" );
+                const RiJson *v = sw->items [m].Get ( "version" );
+                if ( v && v->IsNumber () ) t.version = v->number;
+                t.size = sw->items [m].GetInt ( "size", 1 );
+                if ( !t.name.empty () && t.size >= 1 && t.version > 0 ) perk.software.push_back ( t );
+            }
+            if ( GoodId ( perk.id ) ) b.perks.push_back ( perk );
+        }
         const RiJson *tool = row.Get ( "tool" );
         if ( tool && tool->IsObject () ) {
             b.tool.name = tool->GetString ( "name", "" );

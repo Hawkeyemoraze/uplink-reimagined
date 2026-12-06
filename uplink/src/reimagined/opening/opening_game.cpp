@@ -14,6 +14,8 @@
 #include "game/game.h"
 #include "game/data/data.h"
 #include "world/world.h"
+#include "world/company/company.h"
+#include "world/computer/computer.h"
 #include "world/player.h"
 #include "world/person.h"
 #include "world/computer/databank.h"
@@ -23,6 +25,10 @@
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/saveio.h"
 #include "reimagined/data/gamedata.h"
+#include "reimagined/difficulty/difficulty.h"
+#include "reimagined/market/market.h"
+#include "reimagined/market/market_game.h"
+#include "reimagined/story/actions.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/opening/opening.h"
 #include "reimagined/stats/lifestats.h"
@@ -87,6 +93,51 @@ bool C_ServerExists ( const RiJson &a, const RiCondContext *ctx )
 }
 RI_REGISTER_COND ( "server_exists", C_ServerExists );
 
+// ---- ReImagined: the background's recurring effects --------------------------------------
+// The % bonus is a multiplier on a difficulty knob, read through RiDiff, so it works wherever that
+// knob is used for the whole game. Perks apply on the Story preset only and set "c6.perk.<id>" flags
+// that the background's storyline (data/story/bg_*.json) reads for later beats.
+
+bool PerksOn () { return RiStoryFlag ( "c6.perks_on" ); }
+
+float Scale ( const char *knob )
+{
+    if ( g_state.background.empty () || !knob ) return 1.0f;
+    const RiOpeningBackgroundDef *bg = g_data.Find ( g_state.background );
+    if ( !bg ) return 1.0f;
+    float v = 1.0f;
+    std::map<std::string, float>::const_iterator it = bg->stats.find ( knob );
+    if ( it != bg->stats.end () ) v *= it->second;
+    if ( PerksOn () ) for ( size_t i = 0; i < bg->perks.size (); ++i ) {
+        it = bg->perks [i].stats.find ( knob );
+        if ( it != bg->perks [i].stats.end () ) v *= it->second;
+    }
+    return v;
+}
+
+struct ScaleInstaller { ScaleInstaller () { RiDiffSetScaleProvider ( Scale ); } };
+ScaleInstaller g_installScale;
+
+// { "grant_shares": { "count": 2, "shares": 20 } }: free shares in tradeable, unprotected, non-bank companies.
+void A_GrantShares ( const RiJson &a, RiActionContext & )
+{
+    if ( !game || !game->GetWorld () || !a.IsObject () ) return;
+    int count = a.GetInt ( "count", 1 ), shares = a.GetInt ( "shares", 10 );
+    Player *player = game->GetWorld ()->GetPlayer ();
+    RiMarket &market = RiMarketGet ();
+    for ( int i = 0; i < market.NumCompanies () && count > 0; ++i ) {
+        const RiMktCompany *mc = market.GetCompany ( i );
+        if ( !mc || mc->isBank || mc->isProtected || !mc->IsTrading () ) continue;
+        Company *c = game->GetWorld ()->GetCompany ( (char *) mc->name.c_str () );
+        if ( !c || player->NumSharesOwned ( (char *) mc->name.c_str () ) > 0 ) continue;
+        int cost = shares * c->GetSharePrice ();
+        player->ChangeBalance ( cost, "Opening background" );          // Player::TradeShares charges, so credit the cost first
+        player->TradeShares ( (char *) mc->name.c_str (), shares );
+        --count;
+    }
+}
+RI_REGISTER_ACTION ( "grant_shares", A_GrantShares );
+
 void Refresh ()
 {
     Button *b = EclGetButton ( (char *) "ri_c6_background" );
@@ -146,6 +197,27 @@ void RiOpeningApplyBackground ()
     if ( !bg ) { printf ( "DATA : saved opening background \"%s\" is not defined\n", g_state.background.c_str () ); return; }
     Player *player = game->GetWorld ()->GetPlayer ();
     if ( bg->money > 0 ) player->ChangeBalance ( bg->money, (char *) UT ( "reimagined.c6.background_money", "Opening background" ) );
+    RiStorySetFlag ( ( "c6.bg." + bg->id ).c_str (), 1 );                   // ReImagined: the background's storyline reads these
+    if ( strcmp ( RiDiffPreset (), "story" ) == 0 ) {                      // perks: Story preset only
+        RiStorySetFlag ( "c6.perks_on", 1 );
+        for ( size_t p = 0; p < bg->perks.size (); ++p ) {
+            const RiOpeningPerk &perk = bg->perks [p];
+            RiStorySetFlag ( ( "c6.perk." + perk.id ).c_str (), 1 );
+            if ( perk.money > 0 ) player->ChangeBalance ( perk.money, (char *) UT ( "reimagined.c6.perk_money", "Background perk" ) );
+            for ( size_t k = 0; k < perk.software.size (); ++k ) {
+                Data *d = new Data ();
+                d->SetTitle ( (char *) perk.software [k].name.c_str () );
+                d->SetDetails ( DATATYPE_PROGRAM, perk.software [k].size, 0, 0, (float) perk.software [k].version, SoftwareType ( perk.software [k].type ) );
+                if ( !player->gateway.databank.PutData ( d ) ) delete d;
+            }
+            for ( size_t k = 0; k < perk.links.size (); ++k ) {
+                Computer *c = RiCondFindComputer ( perk.links [k] );
+                if ( c && !player->HasLink ( c->ip ) ) player->GiveLink ( c->ip );
+            }
+            for ( size_t k = 0; k < perk.flags.size (); ++k ) RiStorySetFlag ( perk.flags [k].c_str (), 1 );
+            if ( perk.ratingSteps > 0 ) player->rating.SetUplinkRating ( 1 + perk.ratingSteps );
+        }
+    }
     for ( int i = 0; i < player->gateway.databank.GetDataSize (); ++i ) {
         Data *d = player->gateway.databank.GetDataFile ( i );
         if ( d && d->TYPE == DATATYPE_PROGRAM && bg->tool.name == d->title ) return;

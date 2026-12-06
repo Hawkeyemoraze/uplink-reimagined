@@ -1,0 +1,543 @@
+// C6 background storyline: Breaker. Starts when this background is chosen (flag c6.bg.breaker). Perks are gated by flag c6.perks_on (Story preset).
+{
+ "format": 1,
+ "storyline": {
+  "id": "bg_breaker",
+  "start": {
+   "flag": "c6.bg.breaker"
+  },
+  "missions": [
+   {
+    "id": "m1",
+    "title": "The apprentice test",
+    "employer": "Maru Okonkwo",
+    "contact": "bg.breaker.contact",
+    "payment": 650,
+    "difficulty": 1,
+    "details": "Maru wants a password list copied from a small internal server.",
+    "full_details": "Connect to {var:t1} ({var:t1.ip}), break the login and copy \"Password list\" to your gateway. Maru keeps a collection of other people's locks.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Password list"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t1.ip}"
+      }
+     }
+    },
+    "done_subject": "The apprentice test: done",
+    "done_body": "Payment sent. Thank you, Maru.",
+    "fail_subject": "The apprentice test: off",
+    "fail_body": "The target is gone. Nothing lost. Maru."
+   },
+   {
+    "id": "m2",
+    "title": "Vault logic",
+    "employer": "Maru Okonkwo",
+    "contact": "bg.breaker.contact",
+    "payment": 1400,
+    "difficulty": 2,
+    "details": "Maru needs the design file for a bank vault controller.",
+    "full_details": "Connect to {var:t2} ({var:t2.ip}) and copy \"Vault controller spec\" to your gateway. She is studying how banks build their locks.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Vault controller spec"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t2.ip}"
+      }
+     }
+    },
+    "done_subject": "Vault logic: done",
+    "done_body": "Payment sent. Thank you, Maru.",
+    "fail_subject": "Vault logic: off",
+    "fail_body": "The target is gone. Nothing lost. Maru."
+   },
+   {
+    "id": "m3",
+    "title": "The master key",
+    "employer": "Maru Okonkwo",
+    "contact": "bg.breaker.contact",
+    "payment": 3500,
+    "difficulty": 3,
+    "details": "Maru has a theory about a master credential file.",
+    "full_details": "Connect to {var:t3} ({var:t3.ip}) and copy \"Master credential set\" to your gateway. If Maru is right, it opens every vault in the district.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Master credential set"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t3.ip}"
+      }
+     }
+    },
+    "done_subject": "The master key: done",
+    "done_body": "Payment sent. Thank you, Maru.",
+    "fail_subject": "The master key: off",
+    "fail_body": "The target is gone. Nothing lost. Maru."
+   }
+  ],
+  "beats": [
+   {
+    "id": "intro",
+    "delay": "+2m",
+    "when": {
+     "flag": "c6.bg.breaker"
+    },
+    "do": [
+     {
+      "know_contact": "bg.breaker.contact"
+     },
+     {
+      "mail": "bg.breaker.intro"
+     }
+    ]
+   },
+   {
+    "id": "perks",
+    "delay": "+5m",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.breaker"
+      },
+      {
+       "flag": "c6.perks_on"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.perks"
+     }
+    ]
+   },
+   {
+    "id": "call",
+    "delay": "+25m",
+    "when": {
+     "flag": "c6.bg.breaker"
+    },
+    "do": [
+     {
+      "call": {
+       "dialogue": "bg.breaker.how"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m1",
+    "delay": "+12m",
+    "when": {
+     "flag": "c6.bg.breaker"
+    },
+    "do": [
+     {
+      "pick_server": {
+       "var": "t1",
+       "types": [
+        "internal"
+       ],
+       "security_max": 2
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t1.ip}",
+       "title": "Password list",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t1.ip}"
+     },
+     {
+      "mission": "m1"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "after": {
+     "mission": "m1"
+    },
+    "delay": "+1d",
+    "when": {
+     "flag": "c6.bg.breaker"
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.m2offer"
+     },
+     {
+      "pick_server": {
+       "var": "t2",
+       "types": [
+        "internal"
+       ],
+       "security_max": 3
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t2.ip}",
+       "title": "Vault controller spec",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t2.ip}"
+     },
+     {
+      "mission": "m2"
+     }
+    ]
+   },
+   {
+    "id": "m3a",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.breaker"
+      },
+      {
+       "flag": "c6.bg.breaker.patient"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Master credential set",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3b",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.breaker"
+      },
+      {
+       "flag": "c6.bg.breaker.proud"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.m3offer_b"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Master credential set",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3c",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+3d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.breaker"
+      },
+      {
+       "not": {
+        "flag": "c6.bg.breaker.patient"
+       }
+      },
+      {
+       "not": {
+        "flag": "c6.bg.breaker.proud"
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Master credential set",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "r_feds",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.breaker"
+      },
+      {
+       "heat": {
+        "faction": "feds",
+        "min": 25
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.r_feds"
+     }
+    ]
+   },
+   {
+    "id": "r_rich",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.breaker"
+      },
+      {
+       "money": {
+        "min": 25000
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.r_rich"
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "after": {
+     "mission": "m3"
+    },
+    "delay": "+1h",
+    "when": {
+     "flag": "c6.bg.breaker"
+    },
+    "do": [
+     {
+      "mail": "bg.breaker.close"
+     },
+     {
+      "set_flag": "c6.bg.breaker.arc_done"
+     }
+    ]
+   }
+  ]
+ },
+ "contacts": [
+  {
+   "id": "bg.breaker.contact",
+   "name": "Maru Okonkwo",
+   "address": "maru@lockshop.net",
+   "photo": 3,
+   "voice": 1,
+   "known": false,
+   "answers_calls": {
+    "flag": "c6.bg.breaker"
+   },
+   "default_reply": {
+    "subject": "Not now",
+    "body": "Busy. Later, {player}. Maru.",
+    "delay": "+30m"
+   }
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "bg.breaker.how",
+   "contact": "bg.breaker.contact",
+   "lines": [
+    {
+     "id": "a",
+     "say": "Maru: I taught you everything I know. Do you want to know what I never taught you?",
+     "choices": [
+      {
+       "text": "Yes. Tell me.",
+       "next": "b",
+       "actions": [
+        {
+         "set_flag": "c6.bg.breaker.patient"
+        }
+       ]
+      },
+      {
+       "text": "I already know enough.",
+       "next": "c",
+       "actions": [
+        {
+         "set_flag": "c6.bg.breaker.proud"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "say": "Patience. A locked thing is only locked until you stop being in a hurry. The trace is the hurry. Do not be in a hurry.",
+     "end": true
+    },
+    {
+     "id": "c",
+     "say": "Then you will learn it the hard way, like I did. Do not pretend it was luck when you fail.",
+     "end": true
+    }
+   ]
+  }
+ ],
+ "mails": [
+  {
+   "id": "bg.breaker.intro",
+   "from": "bg.breaker.contact",
+   "subject": "Welcome aboard, {player}",
+   "body": [
+    "Maru taught you locks at the shop where you swept the floor.",
+    "You started as an apprentice at a locksmith. By your second year you could open anything the shop sold. By your third you noticed the bank vault in the next street used the same keypad logic as the safes in the window.",
+    "Maru taught you the trade, then pointed you at Uplink. \"Doors are doors,\" she said. \"These ones just have more numbers.\"",
+    "You are now on the board. The first job will arrive shortly."
+   ]
+  },
+  {
+   "id": "bg.breaker.perks",
+   "from": "bg.breaker.contact",
+   "subject": "What you start with",
+   "body": [
+    "Because you chose an easy road, you start with two perks:",
+    "Quick Study: A Password Breaker v2 starts on your gateway (Story only).",
+    "Skeleton Key: Cracking another 10% faster and a Firewall Bypass v1 (Story only)."
+   ]
+  },
+  {
+   "id": "bg.breaker.m2offer",
+   "from": "bg.breaker.contact",
+   "subject": "A bigger one",
+   "body": [
+    "Your last job went well. The next one is bigger.",
+    "Details in your mission list."
+   ]
+  },
+  {
+   "id": "bg.breaker.m3offer_a",
+   "from": "bg.breaker.contact",
+   "subject": "The master key",
+   "body": [
+    "Patience. A locked thing is only locked until you stop being in a hurry. The trace is the hurry. Do not be in a hurry.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.breaker.m3offer_b",
+   "from": "bg.breaker.contact",
+   "subject": "The master key",
+   "body": [
+    "Then you will learn it the hard way, like I did. Do not pretend it was luck when you fail.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.breaker.close",
+   "from": "bg.breaker.contact",
+   "subject": "The master key",
+   "body": [
+    "The credential set opened exactly one vault: the shop's old one. Inside was my father's ledger. Thank you for finding it. Maru."
+   ]
+  },
+  {
+   "id": "bg.breaker.r_feds",
+   "from": "bg.breaker.contact",
+   "subject": "Locks are watching",
+   "body": [
+    "They have started logging attempts, not just successes. Stagger your tries. Maru."
+   ]
+  },
+  {
+   "id": "bg.breaker.r_rich",
+   "from": "bg.breaker.contact",
+   "subject": "Buy a better breaker",
+   "body": [
+    "You have outgrown the starter. Spend some of that on the next version. Maru."
+   ]
+  }
+ ]
+}

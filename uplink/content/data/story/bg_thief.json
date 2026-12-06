@@ -1,0 +1,543 @@
+// C6 background storyline: Thief. Starts when this background is chosen (flag c6.bg.thief). Perks are gated by flag c6.perks_on (Story preset).
+{
+ "format": 1,
+ "storyline": {
+  "id": "bg_thief",
+  "start": {
+   "flag": "c6.bg.thief"
+  },
+  "missions": [
+   {
+    "id": "m1",
+    "title": "The Fenn Street ledger",
+    "employer": "Dellie Vance",
+    "contact": "bg.thief.contact",
+    "payment": 700,
+    "difficulty": 1,
+    "details": "Dellie wants a client ledger copied from a small company.",
+    "full_details": "Connect to {var:t1} ({var:t1.ip}). Copy the file \"Fenn Street ledger\" to your gateway. Dellie sells ledgers to people who are not the owners.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Fenn Street ledger"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t1.ip}"
+      }
+     }
+    },
+    "done_subject": "The Fenn Street ledger: done",
+    "done_body": "Payment sent. Thank you, Dellie.",
+    "fail_subject": "The Fenn Street ledger: off",
+    "fail_body": "The target is gone. Nothing lost. Dellie."
+   },
+   {
+    "id": "m2",
+    "title": "Second hand goods",
+    "employer": "Dellie Vance",
+    "contact": "bg.thief.contact",
+    "payment": 1400,
+    "difficulty": 2,
+    "details": "A mid-size internal server has a shipping manifest Dellie can sell twice.",
+    "full_details": "Connect to {var:t2} ({var:t2.ip}) and copy \"Shipping manifest\" to your gateway. Watch the trace: you have Quiet Hands only if you have the perk.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Shipping manifest"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t2.ip}"
+      }
+     }
+    },
+    "done_subject": "Second hand goods: done",
+    "done_body": "Payment sent. Thank you, Dellie.",
+    "fail_subject": "Second hand goods: off",
+    "fail_body": "The target is gone. Nothing lost. Dellie."
+   },
+   {
+    "id": "m3",
+    "title": "The last jeweller",
+    "employer": "Dellie Vance",
+    "contact": "bg.thief.contact",
+    "payment": 3500,
+    "difficulty": 3,
+    "details": "The old Fenn Street job comes back around, on a server this time.",
+    "full_details": "Connect to {var:t3} ({var:t3.ip}) and copy \"Fenn Street audit\" to your gateway. It is the report that names who tipped the jeweller. Do what you like with the name.",
+    "complete": {
+     "file_on_gateway": {
+      "title": "Fenn Street audit"
+     }
+    },
+    "fail_when": {
+     "not": {
+      "server_exists": {
+       "server": "{var:t3.ip}"
+      }
+     }
+    },
+    "done_subject": "The last jeweller: done",
+    "done_body": "Payment sent. Thank you, Dellie.",
+    "fail_subject": "The last jeweller: off",
+    "fail_body": "The target is gone. Nothing lost. Dellie."
+   }
+  ],
+  "beats": [
+   {
+    "id": "intro",
+    "delay": "+2m",
+    "when": {
+     "flag": "c6.bg.thief"
+    },
+    "do": [
+     {
+      "know_contact": "bg.thief.contact"
+     },
+     {
+      "mail": "bg.thief.intro"
+     }
+    ]
+   },
+   {
+    "id": "perks",
+    "delay": "+5m",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.thief"
+      },
+      {
+       "flag": "c6.perks_on"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.thief.perks"
+     }
+    ]
+   },
+   {
+    "id": "call",
+    "delay": "+25m",
+    "when": {
+     "flag": "c6.bg.thief"
+    },
+    "do": [
+     {
+      "call": {
+       "dialogue": "bg.thief.how"
+      }
+     }
+    ]
+   },
+   {
+    "id": "m1",
+    "delay": "+12m",
+    "when": {
+     "flag": "c6.bg.thief"
+    },
+    "do": [
+     {
+      "pick_server": {
+       "var": "t1",
+       "types": [
+        "internal"
+       ],
+       "security_max": 2
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t1.ip}",
+       "title": "Fenn Street ledger",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t1.ip}"
+     },
+     {
+      "mission": "m1"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "after": {
+     "mission": "m1"
+    },
+    "delay": "+1d",
+    "when": {
+     "flag": "c6.bg.thief"
+    },
+    "do": [
+     {
+      "mail": "bg.thief.m2offer"
+     },
+     {
+      "pick_server": {
+       "var": "t2",
+       "types": [
+        "internal"
+       ],
+       "security_max": 3
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t2.ip}",
+       "title": "Shipping manifest",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t2.ip}"
+     },
+     {
+      "mission": "m2"
+     }
+    ]
+   },
+   {
+    "id": "m3a",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.thief"
+      },
+      {
+       "flag": "c6.bg.thief.ran"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.thief.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Fenn Street audit",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3b",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+2d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.thief"
+      },
+      {
+       "flag": "c6.bg.thief.paid"
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.thief.m3offer_b"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Fenn Street audit",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "m3c",
+    "after": {
+     "mission": "m2"
+    },
+    "delay": "+3d",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.thief"
+      },
+      {
+       "not": {
+        "flag": "c6.bg.thief.ran"
+       }
+      },
+      {
+       "not": {
+        "flag": "c6.bg.thief.paid"
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.thief.m3offer_a"
+     },
+     {
+      "pick_server": {
+       "var": "t3",
+       "types": [
+        "internal",
+        "mainframe"
+       ],
+       "security_max": 4
+      }
+     },
+     {
+      "file": {
+       "server": "{var:t3.ip}",
+       "title": "Fenn Street audit",
+       "size": 1
+      }
+     },
+     {
+      "link": "{var:t3.ip}"
+     },
+     {
+      "mission": "m3"
+     }
+    ]
+   },
+   {
+    "id": "r_feds",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.thief"
+      },
+      {
+       "heat": {
+        "faction": "feds",
+        "min": 25
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.thief.r_feds"
+     }
+    ]
+   },
+   {
+    "id": "r_rich",
+    "when": {
+     "all": [
+      {
+       "flag": "c6.bg.thief"
+      },
+      {
+       "money": {
+        "min": 25000
+       }
+      }
+     ]
+    },
+    "do": [
+     {
+      "mail": "bg.thief.r_rich"
+     }
+    ]
+   },
+   {
+    "id": "close",
+    "after": {
+     "mission": "m3"
+    },
+    "delay": "+1h",
+    "when": {
+     "flag": "c6.bg.thief"
+    },
+    "do": [
+     {
+      "mail": "bg.thief.close"
+     },
+     {
+      "set_flag": "c6.bg.thief.arc_done"
+     }
+    ]
+   }
+  ]
+ },
+ "contacts": [
+  {
+   "id": "bg.thief.contact",
+   "name": "Dellie Vance",
+   "address": "dellie@backdoor-trading.net",
+   "photo": 3,
+   "voice": 1,
+   "known": false,
+   "answers_calls": {
+    "flag": "c6.bg.thief"
+   },
+   "default_reply": {
+    "subject": "Not now",
+    "body": "Busy. Later, {player}. Dellie.",
+    "delay": "+30m"
+   }
+  }
+ ],
+ "dialogues": [
+  {
+   "id": "bg.thief.how",
+   "contact": "bg.thief.contact",
+   "lines": [
+    {
+     "id": "a",
+     "say": "Dellie: You are on the board now. Tell me honestly, why did you really leave the street?",
+     "choices": [
+      {
+       "text": "The job went wrong. I ran.",
+       "next": "b",
+       "actions": [
+        {
+         "set_flag": "c6.bg.thief.ran"
+        }
+       ]
+      },
+      {
+       "text": "Money. The street pays nothing.",
+       "next": "c",
+       "actions": [
+        {
+         "set_flag": "c6.bg.thief.paid"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "say": "Then you run in here too, and you do not look back. Good. Fences and thieves both do better when the client list is longer than the sentence.",
+     "end": true
+    },
+    {
+     "id": "c",
+     "say": "Money is the best reason there is. Keep that attitude and nothing here will ever feel personal.",
+     "end": true
+    }
+   ]
+  }
+ ],
+ "mails": [
+  {
+   "id": "bg.thief.intro",
+   "from": "bg.thief.contact",
+   "subject": "Welcome aboard, {player}",
+   "body": [
+    "Dellie ran a pawnshop that never asked where anything came from.",
+    "You spent six years lifting things you could carry. The last job, a jeweller on Fenn Street, went wrong in the way that makes you stop trusting alarms: the box you cracked held nothing but a network cable and a note that said \"try Uplink\".",
+    "Dellie, who buys what you take, set up your account and told you to stay out of the physical world for a while. A gateway is a safer kind of crowbar.",
+    "You are now on the board. The first job will arrive shortly."
+   ]
+  },
+  {
+   "id": "bg.thief.perks",
+   "from": "bg.thief.contact",
+   "subject": "What you start with",
+   "body": [
+    "Because you chose an easy road, you start with two perks:",
+    "Quiet Hands: Traces start 10% slower again (Story only).",
+    "Fence Contact: A fence pays 1,500c up front and tips you off to jobs."
+   ]
+  },
+  {
+   "id": "bg.thief.m2offer",
+   "from": "bg.thief.contact",
+   "subject": "A bigger one",
+   "body": [
+    "Your last job went well. The next one is bigger.",
+    "Details in your mission list."
+   ]
+  },
+  {
+   "id": "bg.thief.m3offer_a",
+   "from": "bg.thief.contact",
+   "subject": "The last jeweller",
+   "body": [
+    "Then you run in here too, and you do not look back. Good. Fences and thieves both do better when the client list is longer than the sentence.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.thief.m3offer_b",
+   "from": "bg.thief.contact",
+   "subject": "The last jeweller",
+   "body": [
+    "Money is the best reason there is. Keep that attitude and nothing here will ever feel personal.",
+    "The job is in your mission list."
+   ]
+  },
+  {
+   "id": "bg.thief.close",
+   "from": "bg.thief.contact",
+   "subject": "The jeweller",
+   "body": [
+    "You gave the name to Dellie. Fenn Street is closed now. Whatever you were running from does not know your address any more. Stay careful. Dellie."
+   ]
+  },
+  {
+   "id": "bg.thief.r_feds",
+   "from": "bg.thief.contact",
+   "subject": "Hot goods",
+   "body": [
+    "Your name is going around. Cool off before the next sale. Dellie."
+   ]
+  },
+  {
+   "id": "bg.thief.r_rich",
+   "from": "bg.thief.contact",
+   "subject": "Retire?",
+   "body": [
+    "You have enough to stop. People who stop stay free. People who keep going get ideas. Dellie."
+   ]
+  }
+ ]
+}

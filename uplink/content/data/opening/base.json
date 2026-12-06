@@ -1,12 +1,246 @@
-// C6 opening day: optional, one-tool starting backgrounds. Later data layers replace rows by id.
+// C6 opening day: optional starting backgrounds. Each has a starting tool, money, a % bonus (stats are multipliers on difficulty knobs)
+// and two Story-preset perks. Story content for each is data/story/bg_<id>.json. Later data layers replace rows by id.
 {
-    "format": 1,
-    "backgrounds": [
-        { "id": "thief", "title": "Thief", "tip": "Start with File Copier v1. For agents who prefer to leave with the goods.",
-          "money": 1000, "tool": { "name": "File_Copier", "type": "fileutil", "version": 1, "size": 1 } },
-        { "id": "breaker", "title": "Breaker", "tip": "Start with Password Breaker v1. For agents who prefer the direct approach.",
-          "money": 1000, "tool": { "name": "Password_Breaker", "type": "cracker", "version": 1, "size": 2 } },
-        { "id": "conartist", "title": "Con artist", "tip": "Start with Social Engineer v1. For agents who would rather ask than break in.",
-          "money": 1000, "tool": { "name": "Social_Engineer", "type": "other", "version": 1, "size": 3 } }
-    ]
+ "format": 1,
+ "backgrounds": [
+  {
+   "id": "thief",
+   "title": "Thief",
+   "tip": "File Copier v1. Traces on you run 10% slower. Perks (Story): Quiet Hands, Fence Contact.",
+   "money": 1000,
+   "tool": {
+    "name": "File_Copier",
+    "type": "fileutil",
+    "version": 1,
+    "size": 1
+   },
+   "stats": {
+    "trace_speed": 0.9
+   },
+   "perks": [
+    {
+     "id": "quiet_hands",
+     "title": "Quiet Hands",
+     "tip": "Traces start 10% slower again (Story only).",
+     "stats": {
+      "trace_speed": 0.9
+     }
+    },
+    {
+     "id": "fence_contact",
+     "title": "Fence Contact",
+     "tip": "A fence pays 1,500c up front and tips you off to jobs.",
+     "money": 1500
+    }
+   ]
+  },
+  {
+   "id": "breaker",
+   "title": "Breaker",
+   "tip": "Password Breaker v1. Cracking is 15% faster. Perks (Story): Quick Study, Skeleton Key.",
+   "money": 1000,
+   "tool": {
+    "name": "Password_Breaker",
+    "type": "cracker",
+    "version": 1,
+    "size": 2
+   },
+   "stats": {
+    "crack_time": 0.85
+   },
+   "perks": [
+    {
+     "id": "quick_study",
+     "title": "Quick Study",
+     "tip": "A Password Breaker v2 starts on your gateway (Story only).",
+     "software": [
+      {
+       "name": "Password_Breaker",
+       "type": "cracker",
+       "version": 2,
+       "size": 2
+      }
+     ]
+    },
+    {
+     "id": "skeleton_key",
+     "title": "Skeleton Key",
+     "tip": "Cracking another 10% faster and a Firewall Bypass v1 (Story only).",
+     "stats": {
+      "crack_time": 0.9
+     },
+     "software": [
+      {
+       "name": "Firewall_Bypass",
+       "type": "bypasser",
+       "version": 1,
+       "size": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conartist",
+   "title": "Con artist",
+   "tip": "Social Engineer v1. Suspicion fades 20% faster. Perks (Story): Smooth Talker, Mark Sheet.",
+   "money": 1000,
+   "tool": {
+    "name": "Social_Engineer",
+    "type": "other",
+    "version": 1,
+    "size": 3
+   },
+   "stats": {
+    "c3_suspicion_decay": 1.2
+   },
+   "perks": [
+    {
+     "id": "smooth_talker",
+     "title": "Smooth Talker",
+     "tip": "Suspicion fades another 15% faster (Story only).",
+     "stats": {
+      "c3_suspicion_decay": 1.15
+     }
+    },
+    {
+     "id": "mark_sheet",
+     "title": "Mark Sheet",
+     "tip": "A friendly contact and 800c from a past mark (Story only).",
+     "money": 800
+    }
+   ]
+  },
+  {
+   "id": "sysadmin",
+   "title": "Ex-sysadmin",
+   "tip": "Log_Deleter v1. Implants are 15% harder to discover. Perks (Story): Insider Knowledge, Clean Exit.",
+   "money": 800,
+   "tool": {
+    "name": "Log_Deleter",
+    "type": "security",
+    "version": 1,
+    "size": 1
+   },
+   "stats": {
+    "c7_discovery": 0.85
+   },
+   "perks": [
+    {
+     "id": "insider_knowledge",
+     "title": "Insider Knowledge",
+     "tip": "Implant discovery another 10% lower (Story only).",
+     "stats": {
+      "c7_discovery": 0.9
+     }
+    },
+    {
+     "id": "clean_exit",
+     "title": "Clean Exit",
+     "tip": "A Trace Tracker v1 for the move out (Story only).",
+     "software": [
+      {
+       "name": "Trace_Tracker",
+       "type": "security",
+       "version": 1,
+       "size": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fence",
+   "title": "Fence",
+   "tip": "Starts rich. Exchange prices are 15% lower for you. Perks (Story): Black Market, Shady Credit.",
+   "money": 2500,
+   "tool": {
+    "name": "File_Copier",
+    "type": "fileutil",
+    "version": 1,
+    "size": 1
+   },
+   "stats": {
+    "c8_market_price": 0.85
+   },
+   "perks": [
+    {
+     "id": "black_market",
+     "title": "Black Market",
+     "tip": "Exchange prices another 10% lower (Story only).",
+     "stats": {
+      "c8_market_price": 0.9
+     }
+    },
+    {
+     "id": "shady_credit",
+     "title": "Shady Credit",
+     "tip": "A 2,000c advance you never repay (Story only).",
+     "money": 2000
+    }
+   ]
+  },
+  {
+   "id": "broker",
+   "title": "Ex-broker",
+   "tip": "A starter portfolio and cheaper FCC audits. Perks (Story): Market Sense, Old Contacts.",
+   "money": 2000,
+   "tool": {
+    "name": "Social_Engineer",
+    "type": "other",
+    "version": 1,
+    "size": 3
+   },
+   "stats": {
+    "b5_fcc_audit": 0.8
+   },
+   "perks": [
+    {
+     "id": "market_sense",
+     "title": "Market Sense",
+     "tip": "FCC audits another 10% rarer (Story only).",
+     "stats": {
+      "b5_fcc_audit": 0.9
+     }
+    },
+    {
+     "id": "old_contacts",
+     "title": "Old Contacts",
+     "tip": "An extra 1,000c bonus from your old firm (Story only).",
+     "money": 1000
+    }
+   ]
+  },
+  {
+   "id": "hacktivist",
+   "title": "Hacktivist",
+   "tip": "A cause and little cash. Rating gains are 15% larger. Perks (Story): Cause, Mask.",
+   "money": 500,
+   "tool": {
+    "name": "Password_Breaker",
+    "type": "cracker",
+    "version": 1,
+    "size": 2
+   },
+   "stats": {
+    "rating_gain": 1.15
+   },
+   "perks": [
+    {
+     "id": "cause",
+     "title": "Cause",
+     "tip": "A donor sends 1,200c (Story only).",
+     "money": 1200
+    },
+    {
+     "id": "mask",
+     "title": "Mask",
+     "tip": "Traces start 10% slower (Story only).",
+     "stats": {
+      "trace_speed": 0.9
+     }
+    }
+   ]
+  }
+ ]
 }
