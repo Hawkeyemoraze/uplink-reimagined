@@ -1,0 +1,20 @@
+// Layout system: how the buttons of a resized sidebar panel follow it.
+//
+// Each rule names a button ("memory_title") or a name prefix ending in '*' ("memory*").
+// "h" (across): auto, left, right, stretch, center, scale
+// "v" (down):   auto, top, bottom, stretch, center, scale
+// auto across: buttons near an edge keep their size and follow it, the middle stretches.
+// auto down:   tall parts (lists, text areas) take the extra height, the rest keeps its size.
+// Later rules win, so a mod can override any of these with its own file in data/layout/.
+{
+    "format": 1,
+    "layout": {
+        "anchors": [
+            { "button": "memory*", "v": "top" },
+            { "button": "scrollup memory_scroll", "v": "top" },
+            { "button": "scrollbar memory_scroll", "v": "top" },
+            { "button": "scrolldown memory_scroll", "v": "top" },
+            { "button": "localint_background", "h": "stretch", "v": "stretch" }
+        ]
+    }
+}

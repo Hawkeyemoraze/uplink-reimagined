@@ -23,6 +23,8 @@
 #include "reimagined/ui/windowdrag.h"
 #include "reimagined/platform/atomicfile.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/data/gamedata.h"
+#include "reimagined/data/rijson.h"
 
 #ifdef WIN32
 #include <windows.h>
@@ -30,6 +32,7 @@
 #include <GL/gl.h>
 
 #include <map>
+#include <algorithm>
 #include <set>
 #include <vector>
 #include <string>
@@ -69,7 +72,9 @@ enum { EDGE_L = 1, EDGE_R = 2, EDGE_T = 4, EDGE_B = 8 };
 static const char *gripnames [2] = { "riwin_grip_l", "riwin_grip_r" };	// bottom-left, bottom-right
 static int resizeedges = 0;						// EDGE_* being dragged, 0 = moving the window
 static Rect resizerect = { 0, 0, 0, 0 };		// Panel box during the resize
-struct Geom { std::string name; int x, y, w, h; };
+// Anchors, one letter per axis: 'a' auto, 'l' left/top, 'r' right/bottom, 's' stretch,
+// 'c' centre, 'p' proportional. See data/layout/anchors.json.
+struct Geom { std::string name; int x, y, w, h; char ah, av; };
 static std::vector<Geom> dragstart;				// Members' boxes when the resize began
 
 
@@ -282,31 +287,140 @@ static int MapSpan ( int v, int a0, int a1, int b0, int b1 )
 	return b0 + z + (int) ( (long long) ( v - a0 - z ) * to / from );
 }
 
-// Screens that draw their own fixed-height rows (row numbers beside the memory blocks): their
-// rows keep their height and stay put when the panel gets taller; only what reaches the bottom
-// band (scroll bars, the background) follows the bottom edge. Phase 3 lets them show more rows.
-static bool RowsKeepHeight ()
+//
+// Anchors: how each button of a resized panel follows the panel. Rules come from data/layout/*.json
+// (mods can add their own; later rules win); buttons without a rule get "auto":
+//   across: the edge bands keep their size and follow their edge, the middle stretches (MapSpan);
+//   down:   the panel's tall parts (lists, text areas, 40 px or more) take the extra height and
+//           everything below them moves down, so rows of text keep their spacing. A panel with no
+//           tall part puts the extra space into its largest empty gap.
+//
+
+struct AnchorRule { std::string pattern; char h, v; };	// pattern: a button name, or a prefix ending in '*'
+static std::vector<AnchorRule> anchorrules;
+static bool anchorsloaded = false;
+
+static char AnchorLetter ( const std::string &word, bool vertical )
 {
-	return panelscreen == SCREEN_MEMORY;
+	if ( word == "left"    && !vertical ) return 'l';
+	if ( word == "top"     &&  vertical ) return 'l';
+	if ( word == "right"   && !vertical ) return 'r';
+	if ( word == "bottom"  &&  vertical ) return 'r';
+	if ( word == "stretch" ) return 's';
+	if ( word == "center"  || word == "centre" ) return 'c';
+	if ( word == "scale"   ) return 'p';
+	return 'a';
 }
 
-static int MapRows ( int v, int a0, int a1, int b0, int b1 )
+static void AnchorFile ( const RiJson &root, const std::string &source, int, void * )
 {
-	int z = ( a1 - a0 ) / 4;
-	if ( z > WINDOWDRAG_ZONE ) z = WINDOWDRAG_ZONE;
-	if ( v >= a1 - z ) return b1 - ( a1 - v );
-	int m = b0 + ( v - a0 );
-	return m > b1 - z ? b1 - z : m;
-}
-
-static void MapGeom ( const Geom &g, const Rect &from, const Rect &to )
-{
-	int l = MapSpan ( g.x, from.l, from.r, to.l, to.r ), r = MapSpan ( g.x + g.w, from.l, from.r, to.l, to.r );
-	int t = MapSpan ( g.y, from.t, from.b, to.t, to.b ), b = MapSpan ( g.y + g.h, from.t, from.b, to.t, to.b );
-	if ( RowsKeepHeight () ) {
-		t = MapRows ( g.y, from.t, from.b, to.t, to.b );
-		b = MapRows ( g.y + g.h, from.t, from.b, to.t, to.b );
+	const RiJson *lay = root.Get ( "layout" );
+	const RiJson *list = lay ? lay->Get ( "anchors" ) : NULL;
+	if ( !list || !list->IsArray () ) return;
+	for ( size_t i = 0; i < list->items.size (); ++i ) {
+		const RiJson &e = list->items [i];
+		AnchorRule rule;
+		rule.pattern = e.GetString ( "button", "" );
+		if ( rule.pattern.empty () ) { printf ( "DATA : %s: layout anchor without \"button\" (skipped)\n", source.c_str () ); continue; }
+		rule.h = AnchorLetter ( e.GetString ( "h", "auto" ), false );
+		rule.v = AnchorLetter ( e.GetString ( "v", "auto" ), true );
+		anchorrules.push_back ( rule );
 	}
+}
+
+static void AnchorsFor ( const std::string &name, char &h, char &v )
+{
+	if ( !anchorsloaded ) { anchorsloaded = true; RiForEachDataFile ( "data/layout/", AnchorFile, NULL ); }
+	h = v = 'a';
+	for ( size_t i = 0; i < anchorrules.size (); ++i ) {
+		const std::string &p = anchorrules [i].pattern;
+		bool match = !p.empty () && p [p.size () - 1] == '*' ? name.compare ( 0, p.size () - 1, p, 0, p.size () - 1 ) == 0 : name == p;
+		if ( match ) { h = anchorrules [i].h; v = anchorrules [i].v; }
+	}
+}
+
+static Geom MakeGeom ( Button *b )
+{
+	Geom g = { b->name, b->x, b->y, b->width, b->height, 'a', 'a' };
+	AnchorsFor ( g.name, g.ah, g.av );
+	return g;
+}
+
+// The vertical "flow" of a panel: the spans that take the extra height
+struct Flow { std::vector< std::pair<int,int> > spans; long long total; };
+
+static bool BuildFlow ( const std::vector<Geom> &geoms, const Rect &from, int dh, Flow &flow )
+{
+	flow.spans.clear ();
+	flow.total = 0;
+	int H = from.b - from.t;
+	if ( H <= 0 ) return false;
+	std::vector< std::pair<int,int> > tall, cover;
+	for ( size_t i = 0; i < geoms.size (); ++i ) {
+		const Geom &g = geoms [i];
+		if ( g.h * 10 >= H * 8 ) continue;								// the panel's background
+		int a = g.y < from.t ? from.t : g.y, b = g.y + g.h > from.b ? from.b : g.y + g.h;
+		if ( b <= a ) continue;
+		if ( g.av == 'a' || g.av == 's' ) cover.push_back ( std::make_pair ( a, b ) );
+		if ( g.av == 's' || ( g.av == 'a' && g.h >= 40 ) ) tall.push_back ( std::make_pair ( a, b ) );
+	}
+	std::sort ( cover.begin (), cover.end () );
+	std::sort ( tall.begin (), tall.end () );
+	if ( tall.empty () ) {
+		// no tall part: the largest gap between the rows takes the extra space
+		int best = 0, ba = 0;
+		for ( size_t i = 0, end = 0; i < cover.size (); ++i ) {
+			if ( i > 0 && cover [i].first - (int) end > best ) { best = cover [i].first - (int) end; ba = (int) end; }
+			if ( i == 0 || cover [i].second > (int) end ) end = cover [i].second;
+		}
+		if ( best < 4 ) return false;
+		tall.push_back ( std::make_pair ( ba, ba + best ) );
+	}
+	for ( size_t i = 0; i < tall.size (); ++i ) {
+		if ( !flow.spans.empty () && tall [i].first <= flow.spans.back ().second ) {
+			if ( tall [i].second > flow.spans.back ().second ) flow.spans.back ().second = tall [i].second;
+		}
+		else flow.spans.push_back ( tall [i] );
+	}
+	for ( size_t i = 0; i < flow.spans.size (); ++i ) flow.total += flow.spans [i].second - flow.spans [i].first;
+	if ( flow.total <= 0 ) return false;
+	if ( dh < 0 && (long long) -dh * 10 > flow.total * 7 ) return false;	// too small for the flow: squeeze evenly
+	return true;
+}
+
+static int FlowMap ( int v, const Rect &from, const Rect &to, const Flow &flow )
+{
+	long long covered = 0;
+	for ( size_t i = 0; i < flow.spans.size () && v > flow.spans [i].first; ++i )
+		covered += ( v < flow.spans [i].second ? v : flow.spans [i].second ) - flow.spans [i].first;
+	int dh = ( to.b - to.t ) - ( from.b - from.t );
+	return to.t + ( v - from.t ) + (int) ( dh * covered / flow.total );
+}
+
+// One axis of a button with a fixed anchor; 'a' (auto) is handled by the caller
+static void MapAnchored ( char anchor, int lo, int len, int a0, int a1, int b0, int b1, int &nlo, int &nhi )
+{
+	switch ( anchor ) {
+		case 'l': nlo = b0 + ( lo - a0 ); nhi = nlo + len; break;
+		case 'r': nhi = b1 - ( a1 - lo - len ); nlo = nhi - len; break;
+		case 's': nlo = b0 + ( lo - a0 ); nhi = b1 - ( a1 - lo - len ); break;
+		case 'c': nlo = lo + ( ( b0 + b1 ) - ( a0 + a1 ) ) / 2; nhi = nlo + len; break;
+		default:
+			if ( a1 <= a0 ) { nlo = b0 + ( lo - a0 ); nhi = nlo + len; break; }
+			nlo = b0 + (int) ( (long long) ( lo - a0 ) * ( b1 - b0 ) / ( a1 - a0 ) );
+			nhi = b0 + (int) ( (long long) ( lo + len - a0 ) * ( b1 - b0 ) / ( a1 - a0 ) );
+			break;
+	}
+}
+
+static void MapGeom ( const Geom &g, const Rect &from, const Rect &to, const Flow *flow )
+{
+	int l, r, t, b;
+	if ( g.ah == 'a' ) { l = MapSpan ( g.x, from.l, from.r, to.l, to.r ); r = MapSpan ( g.x + g.w, from.l, from.r, to.l, to.r ); }
+	else MapAnchored ( g.ah, g.x, g.w, from.l, from.r, to.l, to.r, l, r );
+	if ( g.av != 'a' ) MapAnchored ( g.av, g.y, g.h, from.t, from.b, to.t, to.b, t, b );
+	else if ( flow ) { t = FlowMap ( g.y, from, to, *flow ); b = FlowMap ( g.y + g.h, from, to, *flow ); }
+	else { t = MapSpan ( g.y, from.t, from.b, to.t, to.b ); b = MapSpan ( g.y + g.h, from.t, from.b, to.t, to.b ); }
 	SetButtonRect ( g.name.c_str (), l, t, r - l, b - t );
 }
 
@@ -320,8 +434,10 @@ static void PlaceGrips ()
 // buttons it added later map from where they were when the resize began.
 static void LayoutPanelInto ( const Rect &r, const std::vector<Geom> *later, const Rect &laterfrom )
 {
-	for ( size_t i = 0; i < panelorig.size (); ++i ) MapGeom ( panelorig [i], panelbuilt, r );
-	if ( later ) for ( size_t i = 0; i < later->size (); ++i ) MapGeom ( (*later) [i], laterfrom, r );
+	Flow flow;
+	bool flowok = BuildFlow ( panelorig, panelbuilt, ( r.b - r.t ) - ( panelbuilt.b - panelbuilt.t ), flow );
+	for ( size_t i = 0; i < panelorig.size (); ++i ) MapGeom ( panelorig [i], panelbuilt, r, flowok ? &flow : NULL );
+	if ( later ) for ( size_t i = 0; i < later->size (); ++i ) MapGeom ( (*later) [i], laterfrom, r, NULL );
 	panelrect = r;
 	PlaceGrips ();
 }
@@ -488,8 +604,7 @@ void WindowDragMouseMove ( int x, int y )
 				bool built = false;
 				for ( size_t k = 0; k < panelorig.size () && !built; ++k ) built = panelorig [k].name == mb->name;
 				if ( built ) continue;
-				Geom g = { mb->name, mb->x, mb->y, mb->width, mb->height };
-				dragstart.push_back ( g );
+				dragstart.push_back ( MakeGeom ( mb ) );
 			}
 			resizerect = panelrect;
 		}
@@ -726,8 +841,7 @@ void WindowLayoutApplyPanel ( int screencode )
 	for ( std::set<std::string>::iterator n = panelmembers.begin (); n != panelmembers.end (); ++n ) {
 		Button *m = EclGetButton ( (char *) n->c_str () );
 		if ( !m ) continue;
-		Geom g = { *n, m->x, m->y, m->width, m->height };
-		panelorig.push_back ( g );
+		panelorig.push_back ( MakeGeom ( m ) );
 	}
 
 	if ( !game || !game->IsRunning () ) return;

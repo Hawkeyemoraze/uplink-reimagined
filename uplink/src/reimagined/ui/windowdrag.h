@@ -42,8 +42,9 @@ void WindowLayoutPanelBegin ();					// just before the screen's Create
 void WindowLayoutApplyPanel ( int screencode );	// just after it
 //
 // Panels can also be resized: a corner grip (bottom-left and bottom-right) or a press within a few
-// pixels of an edge drags that edge. Buttons near an edge keep their size and follow it, the middle
-// stretches. The panel's whole box is remembered as "panel_<screen> dx dy dw dh" (older files that
+// pixels of an edge drags that edge. How each button follows comes from data/layout/*.json, else
+// "auto": across, buttons near an edge follow it and the middle stretches; down, tall parts take the
+// extra height and the rest keeps its spacing. The panel's whole box is remembered as "panel_<screen> dx dy dw dh" (older files that
 // only have "dx dy" still load).
 bool WindowLayoutSnapLock ();
 void WindowLayoutSetSnapLock ( bool on );

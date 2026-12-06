@@ -243,6 +243,13 @@ bool TestResize ( LocalInterface *li, std::string &error )
     Button *bg = EclGetButton ( (char *) "localint_background" );
     if ( !grip || !bg ) return Fail ( error, "the status panel has no resize grip" );
     int l = bg->x, t = bg->y, w = bg->width, h = bg->height;
+    std::vector<Pos> heights;                               // short rows keep their height (auto anchors)
+    for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+        Button *m = EclGetButtonAtIndex ( i );
+        if ( !m || !m->name || strncmp ( m->name, "status", 6 ) != 0 || m->height >= 40 ) continue;
+        Pos ps; ps.name = m->name; ps.x = m->width; ps.y = m->height;
+        heights.push_back ( ps );
+    }
     int gx = grip->x + grip->width / 2, gy = grip->y + grip->height / 2;
     char *top = EclGetButtonAtCoord ( gx, gy );
     if ( !top || strcmp ( top, "riwin_grip_l" ) != 0 ) return Fail ( error, "the resize grip is covered by %s", top ? top : "nothing" );
@@ -260,6 +267,11 @@ bool TestResize ( LocalInterface *li, std::string &error )
         if ( !m || !m->name || strncmp ( m->name, "status", 6 ) != 0 ) continue;
         if ( m->x < nl - 2 || m->y < nt - 2 || m->x + m->width > nl + nw + 2 || m->y + m->height > nt + nh + 2 )
             return Fail ( error, "%s is outside the resized panel (%s)", m->name, got );
+    }
+
+    for ( size_t i = 0; i < heights.size (); ++i ) {
+        Button *m = EclGetButton ( (char *) heights [i].name.c_str () );
+        if ( m && m->height != heights [i].y ) return Fail ( error, "%s changed height in a resize (%s)", heights [i].name.c_str (), got );
     }
 
     li->RunScreen ( SCREEN_STATUS, -1 );

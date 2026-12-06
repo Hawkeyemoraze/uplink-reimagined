@@ -89,6 +89,22 @@ void ScrollBox::SetCallback ( void (*newcallback) (char *, int) )
     callback = newcallback;
 }
 
+
+// ReImagined (layout system): a dragged or resized window moves and resizes the scroll box's
+// buttons; take the box's geometry from them so the thumb and clicks follow.
+static void RiScrollBoxFollowButtons ( ScrollBox *box )
+{
+    if ( !box ) return;
+    char upName [256], downName [256];
+    UplinkSnprintf ( upName, sizeof ( upName ), "scrollup %s", box->name );
+    UplinkSnprintf ( downName, sizeof ( downName ), "scrolldown %s", box->name );
+    Button *up = EclGetButton ( upName ), *down = EclGetButton ( downName );
+    if ( !up || !down || down->y + down->height - up->y < 30 ) return;
+    box->x = up->x;
+    box->y = up->y;
+    box->h = down->y + down->height - up->y;
+}
+
 void ScrollBox::DrawScrollBar ( Button *button, bool highlighted, bool clicked )
 {
 
@@ -113,7 +129,7 @@ void ScrollBox::DrawScrollBar ( Button *button, bool highlighted, bool clicked )
     char unused[64];
     char name[128];
     sscanf ( button->name, "%s %s", unused, name );
-    ScrollBox *thisBox = ScrollBox::GetScrollBox( name );
+    ScrollBox *thisBox = ScrollBox::GetScrollBox( name ); RiScrollBoxFollowButtons ( thisBox );	// ReImagined: the window may have been moved or resized
 
     if ( thisBox ) {
 
@@ -171,7 +187,7 @@ void ScrollBox::ClickScrollUp   ( Button *button )
     char unused[64];
     char name[128];
     sscanf ( button->name, "%s %s", unused, name );
-    ScrollBox *thisBox = ScrollBox::GetScrollBox( name );
+    ScrollBox *thisBox = ScrollBox::GetScrollBox( name ); RiScrollBoxFollowButtons ( thisBox );	// ReImagined: the window may have been moved or resized
 
     if ( thisBox ) thisBox->ScrollUp ();
 
@@ -186,7 +202,7 @@ void ScrollBox::ClickScrollDown ( Button *button )
     char unused[64];
     char name[128];
     sscanf ( button->name, "%s %s", unused, name );
-    ScrollBox *thisBox = ScrollBox::GetScrollBox( name );
+    ScrollBox *thisBox = ScrollBox::GetScrollBox( name ); RiScrollBoxFollowButtons ( thisBox );	// ReImagined: the window may have been moved or resized
 
     if ( thisBox ) thisBox->ScrollDown ();
 
@@ -201,7 +217,7 @@ void ScrollBox::ClickScrollBar ( Button *button )
     char unused[64];
     char name[128];
     sscanf ( button->name, "%s %s", unused, name );
-    ScrollBox *thisBox = ScrollBox::GetScrollBox( name );
+    ScrollBox *thisBox = ScrollBox::GetScrollBox( name ); RiScrollBoxFollowButtons ( thisBox );	// ReImagined: the window may have been moved or resized
 
     if ( thisBox ) {
     
@@ -280,7 +296,7 @@ bool ScrollBox::IsGrabInProgress ()
 void ScrollBox::UpdateGrabScroll ()
 {
 
-    ScrollBox *thisBox = ScrollBox::GetScrollBox( currentGrab );
+    ScrollBox *thisBox = ScrollBox::GetScrollBox( currentGrab ); RiScrollBoxFollowButtons ( thisBox );	// ReImagined: the window may have been moved or resized
     if ( thisBox ) {
 
         if ( thisBox->windowSize >= thisBox->numItems ) return;

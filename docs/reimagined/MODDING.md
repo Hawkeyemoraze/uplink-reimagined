@@ -611,3 +611,23 @@ Mouse wheel zooms towards the cursor (up to 8x), dragging the bare map with the
 left or middle button pans, and the old edge scrolling and +/- buttons still work.
 The "Overlay" button toggles faint coloured lines for every saved route (A4) and an
 amber line for the last route, drawn under the live white route.
+
+## Panel layout anchors (layout system)
+
+`data/layout/*.json` decides how the buttons of a sidebar panel follow it when the player resizes it
+(drag a corner grip or an edge). Each rule names a button, or a name prefix ending in `*`; later rules
+win, so a mod can override the base file with its own.
+
+```json
+{ "format": 1, "layout": { "anchors": [
+    { "button": "memory*", "v": "top" },
+    { "button": "hw_hardware", "h": "stretch", "v": "stretch" }
+] } }
+```
+
+- `h` (across): `auto`, `left`, `right`, `stretch`, `center`, `scale`.
+- `v` (down): `auto`, `top`, `bottom`, `stretch`, `center`, `scale`.
+- `auto` across: buttons near an edge keep their size and follow it; the middle stretches.
+- `auto` down: tall parts (40 px or more: lists, text areas, scroll bars) take the extra height and
+  everything below them moves down, so rows of text keep their spacing. A panel with no tall part puts
+  the extra space into its largest empty gap. `stretch` makes a button take part in that even when short.
