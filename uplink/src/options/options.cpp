@@ -223,7 +223,7 @@ void Options::CreateDefaultOptions ()
 	if ( !GetOption ( "graphics_borderless" ) )			SetOptionValue ( "graphics_borderless", 1, "Fullscreen uses a borderless window at desktop resolution (no display mode change)", true, true );
 #ifdef WIN32
 	// ReImagined (render overhaul): Direct3D 11 presenter, on by default; falls back to the OpenGL window if it cannot
-	// start. Tooltips must stay under SIZE_OPTION_TOOLTIP (128 characters): a longer one asserts at startup.
+	// start.
 	if ( !GetOption ( "graphics_d3d11" ) )				SetOptionValue ( "graphics_d3d11", 1, "Show the game through Direct3D 11: smooth with overlays, alt-tab and the volume pop-up. 0 = plain OpenGL. Needs a restart.", true, true );
 #endif
 	// ReImagined (A1): UI scaling
@@ -625,7 +625,7 @@ Option::Option()
 {
 
 	UplinkStrncpy ( name, "", sizeof ( name ) );
-	UplinkStrncpy ( tooltip, "", sizeof ( tooltip ) );
+	tooltip.clear ();
 	yesorno = false;
 	visible = true;
 	value = 0;
@@ -648,8 +648,7 @@ void Option::SetName ( char *newname )
 void Option::SetTooltip ( char *newtooltip )
 {
 
-	UplinkAssert ( strlen(newtooltip) < SIZE_OPTION_TOOLTIP );
-	UplinkStrncpy ( tooltip, newtooltip, sizeof ( tooltip ) );
+	tooltip = newtooltip ? newtooltip : "";		// ReImagined: no length limit (was assert < 128)
 
 }
 
@@ -685,11 +684,14 @@ bool Option::Load ( FILE *file )
 	}
 	name [ sizeof(name) - 1 ] = '\0';
 
-	if ( !FileReadData ( tooltip, sizeof(tooltip), 1, file ) ) {
-		tooltip [ 0 ] = '\0';
+	// ReImagined: on-disk format unchanged (fixed SIZE_OPTION_TOOLTIP slot)
+	char tooltipslot [SIZE_OPTION_TOOLTIP];
+	if ( !FileReadData ( tooltipslot, sizeof(tooltipslot), 1, file ) ) {
+		tooltip.clear ();
 		return false;
 	}
-	tooltip [ sizeof(tooltip) - 1 ] = '\0';
+	tooltipslot [ sizeof(tooltipslot) - 1 ] = '\0';
+	tooltip = tooltipslot;
 
 	if ( !FileReadData ( &yesorno, sizeof(yesorno), 1, file ) ) return false;
 	if ( !FileReadData ( &visible, sizeof(visible), 1, file ) ) return false;
@@ -707,7 +709,10 @@ void Option::Save ( FILE *file )
 	SaveID ( file );
 
 	fwrite ( name, sizeof(name), 1, file );
-	fwrite ( tooltip, sizeof(tooltip), 1, file );
+	char tooltipslot [SIZE_OPTION_TOOLTIP];		// ReImagined: fixed slot on disk, longer text truncated (it is re-set from code at startup)
+	memset ( tooltipslot, 0, sizeof(tooltipslot) );
+	strncpy ( tooltipslot, tooltip.c_str (), sizeof(tooltipslot) - 1 );
+	fwrite ( tooltipslot, sizeof(tooltipslot), 1, file );
 	fwrite ( &yesorno, sizeof(yesorno), 1, file );
 	fwrite ( &visible, sizeof(visible), 1, file );
 	fwrite ( &value, sizeof(value), 1, file );

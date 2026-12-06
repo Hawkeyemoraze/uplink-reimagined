@@ -35,7 +35,7 @@ Copy into the PR (the PR template has it). A feature is not done until each box 
 - [ ] Strings via `UT()`; original-file edits marked `ReImagined:`; CRLF/Latin-1 kept.
 
 Known pitfalls:
-- **Option tooltips must be under 128 characters** (`SIZE_OPTION_TOOLTIP`; menu options too). `Option::SetTooltip` asserts, which on Windows is a modal dialog that hangs the smoke run. Linux does not compile WIN32-only options, so CI lints it: `tools/dev/check-tooltips.sh`.
+- Option and menu tooltips and captions have no length limit any more (they are `std::string`). Saves keep the old on-disk layout.
 - Fixed `char[]` buffers are byte sizes (`SIZE_MISSION_DESCRIPTION 128` ...); check string lengths in the other languages too.
 - Smoke modes must not depend on the random world (the `missiontemplates` flake): force the setup or sweep seeds (`SMOKE_TESTS.md`, *Seed sweeps*).
 - The game splits its command line on spaces and ignores quotes: pass paths relative or without spaces.

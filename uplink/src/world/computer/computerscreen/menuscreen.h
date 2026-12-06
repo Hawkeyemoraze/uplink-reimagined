@@ -15,6 +15,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include <string>		// ReImagined
 
 #include "world/computer/computerscreen/computerscreen.h"
 
@@ -66,8 +67,8 @@ class MenuScreenOption : public UplinkObject
 
 public :
 
-	char caption [SIZE_MENUSCREENOPTION_CAPTION];
-	char tooltip [SIZE_MENUSCREENOPTION_TOOLTIP];
+	std::string caption;		// ReImagined: was char [64]; on-disk format unchanged (length-prefixed)
+	std::string tooltip;		// ReImagined: was char [128]; on-disk format is a length-prefixed dynamic string, unchanged
 	int nextpage;
 	int security;
 

@@ -92,9 +92,6 @@ jobs:
           cmake --build --preset linux
           ccache --show-stats
 
-      - name: Lint option tooltips (128-char limit)
-        run: tools/dev/check-tooltips.sh
-
       - name: Unit tests (tests/reimagined)
         run: |
           cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
