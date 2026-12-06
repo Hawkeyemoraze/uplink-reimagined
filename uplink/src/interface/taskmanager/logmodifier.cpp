@@ -32,6 +32,7 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass task rows
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/taskmanager/softwarerules.h"	// ReImagined: V3 speed
 #include "mmgr.h"
 
 static int numlogtypes = 9 - 1;					// (-1 to 7)
@@ -111,7 +112,7 @@ void LogModifier::CommitClick ( Button *button )
 	// Set the status up for modifying the log
 
 	thistask->status = LOGMODIFIER_STATUS_MODIFYING;
-	thistask->numticksrequired = TICKSREQUIRED_LOGMODIFIER;
+	thistask->numticksrequired = (int) ( TICKSREQUIRED_LOGMODIFIER / RiLogModifierSpeed ( thistask->version ) );		// ReImagined: V3 is faster
 	thistask->progress = 0;
 	
 }
@@ -297,7 +298,7 @@ void LogModifier::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 					if ( version >= 2.0 ) {
 
 						status = LOGMODIFIER_STATUS_CREATING;
-						numticksrequired = TICKSREQUIRED_LOGMODIFIER;
+						numticksrequired = (int) ( TICKSREQUIRED_LOGMODIFIER / RiLogModifierSpeed ( version ) );		// ReImagined: V3 is faster
 						progress = 0;
 
 					}

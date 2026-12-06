@@ -1,0 +1,115 @@
+// ReImagined (software balance): new versions of single-version tools. See docs/reimagined/SOFTWARE.md.
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Password_Breaker",
+            "versions": [
+                {
+                    "version": 2,
+                    "description": [
+                        "PASSWORD BREAKER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Quiet, guaranteed password cracking (speed 1.6x)",
+                        "Finds the password one letter at a time and leaves no log. Higher gateway CPU makes it faster still."
+                    ],
+                    "cost": 3000,
+                    "size": 2
+                },
+                {
+                    "version": 3,
+                    "description": [
+                        "PASSWORD BREAKER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Quiet, guaranteed password cracking (speed 2.5x)",
+                        "Finds the password one letter at a time and leaves no log. Higher gateway CPU makes it faster still."
+                    ],
+                    "cost": 6500,
+                    "size": 2
+                },
+                {
+                    "version": 4,
+                    "description": [
+                        "PASSWORD BREAKER V4.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Quiet, guaranteed password cracking (speed 4x)",
+                        "Finds the password one letter at a time and leaves no log. Higher gateway CPU makes it faster still."
+                    ],
+                    "cost": 12000,
+                    "size": 2
+                }
+            ]
+        },
+        {
+            "name": "Trace_Tracker",
+            "versions": [
+                {
+                    "version": 5,
+                    "description": [
+                        "TRACE TRACKER V5.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Pursuit readout: trace time, plus compromised hops (C) and target response (R!)",
+                        "Shows how many hops of your route the pursuit has compromised, and flags when the target has responded with a tip-off, reroute or lockout."
+                    ],
+                    "cost": 6000,
+                    "size": 3
+                }
+            ]
+        },
+        {
+            "name": "Gateway_Scan",
+            "versions": [
+                {
+                    "version": 2,
+                    "description": [
+                        "GATEWAY SCAN V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Twice as fast, and warns of frames",
+                        "Scans your memory banks twice as fast and tells you when a planted record stands in your name at the GCD."
+                    ],
+                    "cost": 4000,
+                    "size": 1
+                }
+            ]
+        },
+        {
+            "name": "Log_Modifier",
+            "versions": [
+                {
+                    "version": 3,
+                    "description": [
+                        "LOG MODIFIER V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Fast, careful log forging (twice as fast)",
+                        "Edits twice as fast, and a fall guy you framed is 40% less likely to find out while this version is in your memory banks."
+                    ],
+                    "cost": 10000,
+                    "size": 3
+                }
+            ]
+        },
+        {
+            "name": "Log_UnDeleter",
+            "versions": [
+                {
+                    "version": 2,
+                    "description": [
+                        "LOG UNDELETER V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Recovers deleted logs twice as fast",
+                        "Use it to read the trail a rival wiped, or to confirm a scrub."
+                    ],
+                    "cost": 9000,
+                    "size": 2
+                }
+            ]
+        }
+    ]
+}

@@ -28,3 +28,18 @@ with a Log Deleter (or the log's owner mission is a Trace User job for that comp
 
 Speed per version: `RiDictionaryHackerSpeed`. To make a tool quiet again, remove its
 `RiLeaveSuspiciousLog` call. No save format changes: the logs are ordinary access logs.
+
+## Software balance (new versions)
+
+Five single-version tools got upgrades, chosen after an audit against pursuit, heat tiers, frames and
+case-file scrubbing. Data: `data/software/swbalance.json`; rules: `softwarerules.*`.
+
+| Tool | New | Price | Effect |
+|---|---|---|---|
+| Password_Breaker | V2 / V3 / V4 | 3,000 / 6,500 / 12,000 | 1.6x / 2.5x / 4x faster (quiet, no log) |
+| Trace_Tracker | V5 | 6,000 | V4 readout plus `C<n>` (compromised hops) and `R!` once the target responded |
+| Gateway_Scan | V2 | 4,000 | scans twice as fast, warns of a standing frame record |
+| Log_Modifier | V3 | 10,000 | edits twice as fast; while owned, a framed fall guy finds out 40% less often |
+| Log_UnDeleter | V2 | 9,000 | recovers logs twice as fast |
+
+Smoke mode `swbalance`; Windows scenario `tools\bot\scenarios\swbalance.ps1` (uses the bot `buy` command).
