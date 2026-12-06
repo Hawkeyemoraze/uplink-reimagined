@@ -101,7 +101,7 @@ static int Stage0 ( std::string &shot, std::string &error )
     RiEconSetService ( 2, 1, &msg );
     FAILIF ( RiEconPlan () != 2 || RiEconUplinks () != 1, "service did not change" );
     int weekly = RiEconWeeklyCostNow ();
-    FAILIF ( weekly != (int) ( ( t.plans [2].weekly + t.uplinks [1].weekly ) * RiDiff ( "econ_bills" ) + 0.5 ), "weekly cost %d is wrong", weekly );
+    FAILIF ( weekly != (int) ( ( t.plans [2].weekly + t.uplinks [1].weekly ) * RiDiff ( "econ_bills" ) * RiEconBillGrowth () + 0.5 ), "weekly cost %d is wrong", weekly );
     int copyAfter = RiHwCopyTicks ( 1000, true );
     FAILIF ( copyAfter >= copyBefore, "fibre did not speed up a remote copy (%d -> %d ticks)", copyBefore, copyAfter );
     FAILIF ( RiEconFloodFactorNow ( 0.5 ) <= 0.5, "the line plan did not soften a flood" );

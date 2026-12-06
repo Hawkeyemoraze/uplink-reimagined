@@ -18,6 +18,7 @@
 #include "world/person.h"
 #include "world/computer/databank.h"
 
+#include "reimagined/endgame/endgame.h"
 #include "reimagined/cond/cond.h"
 #include "reimagined/cond/cond_game.h"
 #include "reimagined/core/saveext.h"
@@ -145,7 +146,7 @@ void RiOpeningApplyBackground ()
     const RiOpeningBackgroundDef *bg = RiOpeningGetData ().Find ( g_state.background );
     if ( !bg ) { printf ( "DATA : saved opening background \"%s\" is not defined\n", g_state.background.c_str () ); return; }
     Player *player = game->GetWorld ()->GetPlayer ();
-    if ( bg->money > 0 ) player->ChangeBalance ( bg->money, (char *) UT ( "reimagined.c6.background_money", "Opening background" ) );
+    if ( bg->money > 0 && RiEndgameVariant () != "nameless" ) player->ChangeBalance ( bg->money, (char *) UT ( "reimagined.c6.background_money", "Opening background" ) );
     for ( int i = 0; i < player->gateway.databank.GetDataSize (); ++i ) {
         Data *d = player->gateway.databank.GetDataFile ( i );
         if ( d && d->TYPE == DATATYPE_PROGRAM && bg->tool.name == d->title ) return;
