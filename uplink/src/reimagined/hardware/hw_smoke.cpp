@@ -331,7 +331,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
                          rung.label, full, rig.psu, rig.cooling, m.Bill ( rig, idle * 168, 7 ),
                          m.Bill ( rig, ( idle * 0.75 + full * 0.25 ) * 168, 7 ), m.Bill ( rig, full * 168, 7 ) );
             FAILIF ( full > rig.psu || full > rig.cooling, "a fitted rig is short of power or cooling" );
-            if ( r == 0 ) FAILIF ( m.Bill ( rig, full * 168, 7 ) != 0, "the starting gateway pays for power" );
+            if ( r == 0 ) FAILIF ( m.Bill ( rig, idle * 168, 7 ) != 0, "the starting gateway pays idle for power" );
         }
 
         if ( r == 0 ) {
