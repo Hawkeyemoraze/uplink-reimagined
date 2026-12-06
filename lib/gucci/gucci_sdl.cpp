@@ -18,6 +18,10 @@
 
 #include "gucci.h"
 #include "gucci_internal.h"
+#ifdef _WIN32
+#include <SDL_syswm.h>   // ReImagined: HWND for the D3D11 presenter
+#include "gucci_d3d11.h"
+#endif
 
 using namespace std;
 
@@ -26,6 +30,14 @@ using namespace std;
 #define GciAbs(num) (((num)>0)?(num):-(num))
 
 
+// ReImagined (render overhaul): Direct3D 11 presenter mode (Windows, UPLINK_D3D11=1). The game
+// still renders with GL, on a hidden GL window, into the scene target; each finished frame is
+// read back and shown through a flip-model swap chain on the visible (non-GL) window.
+static bool d3dPresent = false;
+static SDL_Window *glWindow = NULL;
+static unsigned char *d3dPixels = NULL;
+static size_t d3dPixelsSize = 0;
+#define GCI_GL_BGRA_EXT 0x80E1
 static bool _gciHasFocus = true;        // ReImagined: window focus state
 static SDL_Window   *window   = NULL;   // ReImagined: SDL2 window + GL context
 static SDL_GLContext glcontext = NULL;
@@ -183,7 +195,8 @@ static void _GciUpdatePresentation ()
 {
   if ( !window ) return;
 
-  SDL_GL_GetDrawableSize ( window, &drawableW, &drawableH );
+  if ( d3dPresent ) SDL_GetWindowSize ( window, &drawableW, &drawableH );   // ReImagined: no GL drawable
+  else SDL_GL_GetDrawableSize ( window, &drawableW, &drawableH );
   if ( drawableW <= 0 || drawableH <= 0 ) { drawableW = screenW; drawableH = screenH; }
 
   if ( !scalingActive ) {
@@ -324,6 +337,33 @@ static void _GciPresentScene ()
     }
   }
 
+#ifdef _WIN32
+  if ( d3dPresent ) {
+    // ReImagined: blit into a window-sized target, read it back, present through D3D11.
+    static GciRenderTarget presentTarget = { 0, 0, 0, 0 };
+    if ( presentTarget.w != drawableW || presentTarget.h != drawableH ) {
+      _GciDestroyTarget ( &presentTarget );
+      _GciCreateTarget ( &presentTarget, drawableW, drawableH );
+    }
+    if ( presentTarget.fbo ) {
+      gciBindFramebuffer ( GCI_GL_READ_FRAMEBUFFER, source );
+      gciBindFramebuffer ( GCI_GL_DRAW_FRAMEBUFFER, presentTarget.fbo );
+      glClear ( GL_COLOR_BUFFER_BIT );
+      int bot = drawableH - presentY - presentH;
+      gciBlitFramebuffer ( 0, 0, sourceW, sourceH, presentX, bot, presentX + presentW, bot + presentH,
+                           GL_COLOR_BUFFER_BIT, filter );
+      size_t need = (size_t) drawableW * drawableH * 4;
+      if ( need > d3dPixelsSize ) { delete [] d3dPixels; d3dPixels = new unsigned char [ need ]; d3dPixelsSize = need; }
+      gciBindFramebuffer ( GCI_GL_READ_FRAMEBUFFER, presentTarget.fbo );
+      glPixelStorei ( GL_PACK_ALIGNMENT, 1 );
+      glReadPixels ( 0, 0, drawableW, drawableH, GCI_GL_BGRA_EXT, GL_UNSIGNED_BYTE, d3dPixels );
+      GciD3D11Present ( d3dPixels, drawableW, drawableH );
+    }
+    gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, sceneTarget.fbo );
+    if ( scissor ) glEnable ( GL_SCISSOR_TEST );
+    return;
+  }
+#endif
   gciBindFramebuffer ( GCI_GL_READ_FRAMEBUFFER, source );
   gciBindFramebuffer ( GCI_GL_DRAW_FRAMEBUFFER, 0 );
   if ( presentW != drawableW || presentH != drawableH )
@@ -726,6 +766,14 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
 
   Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
+#ifdef _WIN32
+  // ReImagined: opt-in Direct3D 11 presenter. The visible window is not a GL window.
+  const char *d3dEnv = getenv ( "UPLINK_D3D11" );
+  if ( d3dEnv && d3dEnv [0] == '1' && scalingEnabled ) {
+    d3dPresent = true;
+    winFlags &= ~SDL_WINDOW_OPENGL;
+  }
+#endif
   // ReImagined: borderless "desktop fullscreen" keeps the desktop mode (fast alt-tab, no
   // monitor resync on Windows 11); the caller passes the desktop size as the screen size.
   if (runFullScreen) winFlags |= ( graphics_flags & GCI_BORDERLESS ) ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_FULLSCREEN;
@@ -737,9 +785,32 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                               windowWidth, windowHeight, winFlags );
   if (window != NULL) {
+#ifdef _WIN32
+    if ( d3dPresent ) {
+      // hidden GL window just hosts the context
+      glWindow = SDL_CreateWindow ( "gl", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 64, 64,
+                                    SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN );
+      if ( glWindow ) glcontext = SDL_GL_CreateContext ( glWindow );
+      SDL_SysWMinfo wm;
+      SDL_VERSION ( &wm.version );
+      int dw = 0, dh = 0;
+      SDL_GetWindowSize ( window, &dw, &dh );
+      if ( !glcontext || !SDL_GetWindowWMInfo ( window, &wm ) || !GciD3D11Init ( wm.info.win.window, dw, dh ) ) {
+        // could not set the presenter up: fall back to the normal GL window
+        if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
+        if ( glWindow ) { SDL_DestroyWindow ( glWindow ); glWindow = NULL; }
+        SDL_DestroyWindow ( window );
+        d3dPresent = false;
+        window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                    windowWidth, windowHeight, winFlags | SDL_WINDOW_OPENGL );
+        if ( window ) glcontext = SDL_GL_CreateContext ( window );
+      }
+    }
+    else
+#endif
     glcontext = SDL_GL_CreateContext ( window );
     if (glcontext == NULL) {
-      SDL_DestroyWindow ( window );
+      if ( window ) SDL_DestroyWindow ( window );
       window = NULL;
     }
   }
@@ -1070,11 +1141,15 @@ void GciRestoreScreenSize()
     // A try to remove some exit crashes
     int value = 0;
     if ( SDL_GL_GetAttribute(SDL_GL_DOUBLEBUFFER,&value) == 0 )
-		if ( value != 0 && window )
+		if ( value != 0 && window && !d3dPresent )
 			SDL_GL_SwapWindow ( window );
 
     if ( glcontext ) _GciShutdownScaling ();   // ReImagined (A1)
     if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
+#ifdef _WIN32
+    if ( d3dPresent ) { GciD3D11Shutdown (); d3dPresent = false; delete [] d3dPixels; d3dPixels = NULL; d3dPixelsSize = 0; }
+    if ( glWindow )  { SDL_DestroyWindow ( glWindow ); glWindow = NULL; }
+#endif
     if ( window )    { SDL_DestroyWindow ( window ); window = NULL; }
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
   }

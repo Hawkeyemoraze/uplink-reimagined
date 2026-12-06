@@ -137,12 +137,15 @@ uplink_static_lib(mmgr        ${LIBDIR}/mmgr/mmgr.cpp)
 uplink_static_lib(bungle      ${LIBDIR}/bungle/bungle.cpp ${LIBDIR}/bungle/bungle_zip.cpp)   # ReImagined: D2-a mod archives
 uplink_static_lib(eclipse     ${LIBDIR}/eclipse/animation.cpp ${LIBDIR}/eclipse/button.cpp ${LIBDIR}/eclipse/eclipse.cpp)
 uplink_static_lib(gucci       ${LIBDIR}/gucci/gucci.cpp ${LIBDIR}/gucci/image.cpp ${LIBDIR}/gucci/gucci_sdl.cpp
-                             ${LIBDIR}/gucci/gucci_utf8.cpp)   # ReImagined: D1-core UTF-8 text path
+                             ${LIBDIR}/gucci/gucci_utf8.cpp ${LIBDIR}/gucci/gucci_d3d11.cpp)   # ReImagined: D1-core UTF-8 text path; D3D11 presenter (Windows)
 uplink_static_lib(redshirt    ${LIBDIR}/redshirt/redshirt.cpp ${LIBDIR}/redshirt/hash.cpp)
 uplink_static_lib(soundgarden ${LIBDIR}/soundgarden/soundgarden.cpp ${LIBDIR}/soundgarden/soundgarden_sdlmixer.cpp ${LIBDIR}/soundgarden/sgplaylist.cpp)
 uplink_static_lib(vanbakel    ${LIBDIR}/vanbakel/task.cpp ${LIBDIR}/vanbakel/taskwrapper.cpp ${LIBDIR}/vanbakel/interface.cpp ${LIBDIR}/vanbakel/vanbakel.cpp ${LIBDIR}/vanbakel/cpumodel.cpp)
 
 target_link_libraries(gucci       PUBLIC ${UPLINK_SDL2} ${UPLINK_FTGL} Freetype::Freetype TIFF::TIFF OpenGL::GL OpenGL::GLU)
+if(WIN32)
+    target_link_libraries(gucci PUBLIC d3d11 dxgi)   # ReImagined: D3D11 presenter
+endif()
 target_link_libraries(soundgarden PUBLIC ${UPLINK_SDL_MIXER} ${UPLINK_SDL2} $<$<BOOL:${UPLINK_WITH_MIKMOD}>:uplink_mikmod>)
 target_link_libraries(redshirt    PUBLIC unrar_sha1)
 target_link_libraries(bungle      PUBLIC ZLIB::ZLIB)        # ReImagined: D2-a, inflate for mod .zip files
