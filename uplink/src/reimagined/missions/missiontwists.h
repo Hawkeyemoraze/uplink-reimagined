@@ -6,6 +6,7 @@
 #define _included_reimagined_missiontwists_h
 
 #include <string>
+#include <vector>
 
 class Mission;
 class Person;
@@ -45,6 +46,15 @@ void RiMissionAddNote ( Mission *mission, const char *bbsnote, const char *fulln
 void RiMissionsUpdate ();                                       // Player::Update
 void RiMissionsOnCompleted ( Mission *mission, Person *person ); // MissionGenerator::MissionCompleted
 void RiMissionsOnFailed ( Mission *mission, Person *person );    // MissionGenerator::MissionFailed
+
+// Contracts on the BBS react to their employer's state (cash crunch: fee cut or withdrawn; breach, takeover or
+// boom: fee raised). Once per game hour from RiMissionsUpdate; 'force' runs it now (bot, tests). Returns the
+// number of contracts changed. Accepted contracts keep their terms.
+int  RiMissionsReactBoard ( bool force );
+bool RiMissionIsTracked ( Mission *mission );                     // tracked and unchanged since it was posted
+bool RiMissionIsRevised ( const Mission *mission );             // "REVISED:" or "RAISED:" in the description
+// "employer|id|what|oldpay->newpay|why", newest last (not saved).
+const std::vector<std::string> &RiMissionBoardLog ();
 
 // For tests and the dump: number of tracked contracts / running chains.
 int RiMissionTrackedCount ();
