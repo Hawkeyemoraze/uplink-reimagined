@@ -2,6 +2,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#include "reimagined/ui/windowdrag.h"	// ReImagined: remembered panel positions
 #include "gucci.h"
 #include "vanbakel.h"
 #include "soundgarden.h"
@@ -203,7 +204,9 @@ void LocalInterface::RunScreen ( int SCREENCODE, int index )
 
 	}
 
+	WindowLayoutPanelBegin ();								// ReImagined: note what is on screen before the panel
 	if ( currentscreencode != SCREEN_NONE ) screen->Create ();
+	if ( currentscreencode != SCREEN_NONE ) WindowLayoutApplyPanel ( currentscreencode );	// ReImagined: remembered panel position
 
 	// Bring all running tasks to the front
 	SvbShowAllTasks ();

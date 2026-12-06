@@ -21,6 +21,8 @@
 #include "app/app.h"
 #include "game/game.h"
 #include "interface/interface.h"
+#include "interface/localinterface/localinterface.h"
+#include "reimagined/ui/windowdrag.h"
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/uplinktask.h"
 
@@ -212,6 +214,66 @@ bool TestTool ( const char *tool, std::string &error )
     return true;
 }
 
+// The sidebar panel can be dragged as a whole, and remembers where it was put.
+bool TestPanel ( std::string &error )
+{
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    li->RunScreen ( SCREEN_NONE, -1 );
+    std::vector<std::string> before;
+    for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+        Button *m = EclGetButtonAtIndex ( i );
+        if ( m && m->name ) before.push_back ( m->name );
+    }
+    li->RunScreen ( SCREEN_STATUS, -1 );
+    Button *bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg ) return Fail ( error, "the status panel has no background" );
+
+    // the buttons the status screen built, and where they are now
+    std::vector<Pos> inside;
+    for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+        Button *m = EclGetButtonAtIndex ( i );
+        if ( !m || !m->name ) continue;
+        bool old = false;
+        for ( size_t k = 0; k < before.size () && !old; ++k ) old = before [k] == m->name;
+        if ( old ) continue;
+        Pos ps; ps.name = m->name; ps.x = m->x; ps.y = m->y;
+        inside.push_back ( ps );
+    }
+    if ( inside.size () < 3 ) return Fail ( error, "the status panel has fewer than 3 buttons" );
+
+    // a point where the background itself is on top
+    int px = -1, py = -1;
+    for ( int y = bg->y + 4; y < bg->y + bg->height && px < 0; y += 6 )
+        for ( int x = bg->x + 4; x < bg->x + bg->width; x += 6 ) {
+            char *top = EclGetButtonAtCoord ( x, y );
+            if ( top && strcmp ( top, "localint_background" ) == 0 ) { px = x; py = y; break; }
+        }
+    if ( px < 0 ) return Fail ( error, "no free spot on the status panel to drag from" );
+
+    Drag ( px, py, px - 40, py + 30 );
+
+    std::string why;
+    if ( !Moved ( inside, -40, 30, why ) ) return Fail ( error, "dragging the status panel moved it partly: %s", why.c_str () );
+
+    std::string text;
+    FILE *f = fopen ( ( std::string ( app->userpath ) + "windowlayout.txt" ).c_str (), "rb" );
+    if ( f ) { char buf [512]; size_t n; while ( ( n = fread ( buf, 1, sizeof ( buf ), f ) ) > 0 ) text.append ( buf, n ); fclose ( f ); }
+    if ( text.find ( "panel_" ) == std::string::npos ) return Fail ( error, "the panel drag was not remembered" );
+
+    // rebuilding the screen puts it back where it was left
+    li->RunScreen ( SCREEN_STATUS, -1 );
+    bg = EclGetButton ( (char *) "localint_background" );
+    if ( !bg ) return Fail ( error, "the status panel did not come back" );
+    for ( size_t i = 0; i < inside.size (); ++i ) {
+        Button *m = EclGetButton ( (char *) inside [i].name.c_str () );
+        if ( m && ( m->x != inside [i].x - 40 || m->y != inside [i].y + 30 ) ) return Fail ( error, "%s came back at the wrong place after a rebuild", inside [i].name.c_str () );
+    }
+    WindowLayoutReset ();
+    // close it again: the save/load round trip that follows starts from a plain screen
+    li->RunScreen ( SCREEN_NONE, -1 );
+    return true;
+}
+
 const char *kTools [] = { "Password_Breaker", "Log_Deleter", "File_Copier", "Dictionary_Hacker", "Defrag", "Decrypter", "Trace_Tracker", NULL };
 
 // Even stages start a tool (its buttons appear on the next tick), odd stages test it.
@@ -220,6 +282,7 @@ int Stage ( int stage, std::string &, std::string &error )
     int t = stage / 2;
     if ( kTools [t] == NULL ) {
         while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
+        if ( !TestPanel ( error ) ) return -1;
         return 0;
     }
     if ( stage % 2 == 0 ) return LaunchTool ( kTools [t], error ) ? 500 : -1;

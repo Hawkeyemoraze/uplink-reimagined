@@ -36,4 +36,11 @@ bool WindowDragInProgress ();
 void WindowLayoutApply ( int pid );
 void WindowLayoutReset ();
 
+// The main panels (the sidebar screens) can be dragged too, remembered per screen. "Snap lock" makes edges snap to the screen and to
+// other windows while dragging; it is stored in windowlayout.txt.
+void WindowLayoutPanelBegin ();					// just before the screen's Create
+void WindowLayoutApplyPanel ( int screencode );	// just after it
+bool WindowLayoutSnapLock ();
+void WindowLayoutSetSnapLock ( bool on );
+
 #endif
