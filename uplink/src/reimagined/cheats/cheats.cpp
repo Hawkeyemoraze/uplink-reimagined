@@ -20,6 +20,7 @@
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
 
+#include "reimagined/bot/bot.h"
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/hudbuttons.h"
 #include "reimagined/cheats/cheats.h"
@@ -263,3 +264,20 @@ static const RiHudButton kCheatsButton = {
     NULL, NULL, NULL, SCREEN_RI_CHEATS, NULL, Cheats_Visible, 85
 };
 RI_REGISTER_HUD_BUTTON ( kCheatsButton );
+
+// Bot control: "cheat list" or "cheat <id>". Refused unless the menu is enabled (option or RI_CHEATS=1).
+static std::string BotCheat ( const std::string &args )
+{
+    if ( !RiCheatsEnabled () ) return "error: cheats are off (Options toggle or RI_CHEATS=1)";
+    if ( !ThePlayer () ) return "error: no game running";
+    if ( args == "list" || args.empty () ) {
+        std::string out;
+        for ( int i = 0; i < RiCheatCount (); ++i ) { out += RiCheatAt ( i )->id; out += "\n"; }
+        return out;
+    }
+    std::string result;
+    if ( !RiCheatRunById ( args.c_str (), result ) ) return "error: unknown cheat " + args;
+    return result;
+}
+struct BotCheatRegistrar { BotCheatRegistrar () { RiBotRegisterCommand ( "cheat", BotCheat ); } };
+static BotCheatRegistrar g_botCheat;

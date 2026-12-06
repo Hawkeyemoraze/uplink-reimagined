@@ -8,4 +8,5 @@ Code: `uplink/src/reimagined/cheats/`. Smoke mode: `cheats`.
 - **Pages:** Player (credits, rating, hardware, software, reveal map), Heat (fed/corp tiers, clear), World (speed, skip days, market crash/lift, C1 strike), Missions (spawn contracts, fill/clear inbox).
 - **Command layer:** actions are a table with stable ids; `RiCheatRunById ( id, result )` runs one and is the entry point for scripted callers (the bot control mode can wrap it).
 - **Add an action:** append a row to `kActions` in `cheats.cpp` and a function that fills the one-line result.
+- Bot control (`UPLINK_BOT_DIR`): `cheat list` and `cheat <id>` (refused unless cheats are enabled).
 - Not yet covered: ransomware case, story stage jump, starting background, complete mission.
