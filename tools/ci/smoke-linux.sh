@@ -18,6 +18,11 @@ MODES=("$@")
 # Batch 6: golden save fixtures live in the repo (the savefixtures mode reads them)
 export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tests/reimagined/fixtures/saveblocks}
 
+# A fixed world so a mode never fails because the random world lacked something; RI_SMOKE_RANDOM=1 or an
+# explicit UPLINK_SEED overrides. UPLINK_NO_DIALOGS: a failed assert exits non-zero instead of waiting for a click.
+[ "${RI_SMOKE_RANDOM:-0}" != "1" ] && export UPLINK_SEED=${UPLINK_SEED:-1}
+export UPLINK_NO_DIALOGS=1
+
 TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
 mkdir -p "$OUT_DIR"
 export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}

@@ -12,6 +12,10 @@ param(
     [int]      $TimeoutSec = 180
 )
 $ErrorActionPreference = "Stop"
+# No modal error boxes (a failed assert must exit non-zero, not wait for a click) and a fixed world, so a mode never
+# fails because the random world lacked something. RI_SMOKE_RANDOM=1 or an explicit UPLINK_SEED overrides.
+$env:UPLINK_NO_DIALOGS = "1"
+if (-not $env:UPLINK_SEED -and $env:RI_SMOKE_RANDOM -ne "1") { $env:UPLINK_SEED = "1" }
 $BinDir = (Resolve-Path $BinDir).Path
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path

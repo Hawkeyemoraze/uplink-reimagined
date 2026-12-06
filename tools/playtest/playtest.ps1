@@ -61,6 +61,7 @@ if (Test-Path $fixtures) { $env:RI_SAVE_FIXTURES = (Resolve-Path $fixtures).Path
 elseif ($Modes -contains "savefixtures") { Write-Host "No fixtures folder next to this script; skipping savefixtures." -ForegroundColor Yellow; $Modes = @($Modes | Where-Object { $_ -ne "savefixtures" }) }
 if ($Demo) { $env:RI_DEMO = $Demo }
 if ($Seed) { $env:UPLINK_SEED = $Seed }
+$env:UPLINK_NO_DIALOGS = "1"   # a failed assert exits instead of waiting for a click
 
 # --- 2. play ---------------------------------------------------------------------------------------------
 if (-not $OutRoot) { $OutRoot = Join-Path $PlayDir "playtest-results" }

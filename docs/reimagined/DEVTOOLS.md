@@ -48,3 +48,10 @@ Known pitfalls:
     tools/ci/screenshot-diff.sh --update build/smoke      # accept an intended UI change, then commit tests/reimagined/screenshots
 
 The key screens (menu, loaded desktop, ZephyrOS dock/menu/about, hardware memory and panel) are in `tools/ci/screenshot-keys.txt`, baselines in `tests/reimagined/screenshots/<mode>/<name>.png`. A shot fails when more than `SHOT_TOLERANCE` percent (1.5) of pixels differ by more than `SHOT_FUZZ` percent (8) in a channel. CI runs it after the Linux smoke tests (advisory for now: `continue-on-error`, flip it once baselines have proven stable) and uploads `screenshot-diff` with baseline | now | mask images for each difference. The baselines are Linux Xvfb 1024x768 renders, so they say nothing about the Windows renderer.
+
+## 5. CI hygiene (fixed world, no dialogs, conflicts, PowerShell on CI)
+
+- **Fixed world**: `smoke-linux.sh` and `smoke-windows.ps1` set `UPLINK_SEED=1` unless `UPLINK_SEED` is set or `RI_SMOKE_RANDOM=1`. Random-world flakes (`missiontemplates`, economy, the c7 botnet ASan test) came from a world that lacked something; a mode must force what it needs. The seed sweep in `ci.yml` still tries other seeds on purpose.
+- **No modal boxes**: `UPLINK_NO_DIALOGS=1` (`reimagined/platform/nodialogs.h`) makes `App::CoreDump`, the graphics-init error and the data-load error log and exit (code 3 for a crash) instead of a Windows message box that waits for a click. The smoke scripts, `playtest.ps1` and the bot session set it. The Windows smoke step also has a 30 minute `timeout-minutes`.
+- **Conflicts**: `.github/workflows/conflicts.yml` labels (`merge-conflict`) and comments on open PRs that conflict with main, on every push to main and every 30 minutes. If CI has not started within ~5 minutes, check `mergeable_state` yourself.
+- **PowerShell on CI**: the Windows job parses every `tools/**/*.ps1` (blocking) and runs `playtest-all.ps1 -SkipUpdate -Suite quick -Minutes 1` (advisory for now; report uploaded as `playtest-all-windows`).

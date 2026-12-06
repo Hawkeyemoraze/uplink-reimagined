@@ -248,8 +248,46 @@ jobs:
       # script's default modes (menu, saveload, features, ui, missions, story, opening, economy,
       # ransom, savefixtures): the real mouse/notepad/save paths, not just boot.
       - name: Smoke tests (Windows)
+        timeout-minutes: 30   # a hung game fails the step instead of holding the runner for an hour
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke
+
+      # PowerShell tools get their first real run here, not on the owner's laptop. The parse check blocks; the
+      # short playtest-all run (quick suite, newagent + bot scenarios + 1 minute session) is advisory until it has
+      # proven stable, and uploads its report.
+      - name: PowerShell syntax check (tools)
+        shell: pwsh
+        run: |
+          $bad = 0
+          Get-ChildItem tools -Recurse -Filter *.ps1 | ForEach-Object {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errs)
+            foreach ($e in $errs) { Write-Host "::error file=$($_.FullName),line=$($e.Extent.StartLineNumber)::$($e.Message)"; $bad = 1 }
+          }
+          exit $bad
+
+      - name: playtest-all.ps1 (quick suite, bot session)
+        id: playtestall
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path build\windows-x64\bin\RelWithDebInfo).Path
+          tools\playtest-all.ps1 -PlayDir $bin -SkipUpdate -Suite quick -Minutes 1
+          $LASTEXITCODE | Out-Null
+
+      - name: Upload playtest-all report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playtest-all-windows
+          path: |
+            build/windows-x64/bin/RelWithDebInfo/playtest-results/**/*.md
+            build/windows-x64/bin/RelWithDebInfo/playtest-results/**/*.json
+            build/windows-x64/bin/RelWithDebInfo/playtest-results/**/*.log
+            build/windows-x64/bin/RelWithDebInfo/playtest-results/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
 
       # ReImagined: playable build for the owner's PC. Only on main pushes / manual
       # runs (not PRs) to keep Windows minutes down. Private to the repo (license

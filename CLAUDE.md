@@ -33,3 +33,9 @@
   a `tools\bot\scenarios\*.ps1`, save compatibility + fixtures, and key-screen baselines. Checklist and pitfalls in DEVTOOLS.md.
   Pitfall: option/menu tooltips must be under **128 chars** (`tools/dev/check-tooltips.sh`; a long one hangs Windows).
 - **UI changes**: run `tools/ci/screenshot-diff.sh` after smoke; accept intended changes with `--update` and commit baselines.
+- **No CI after a push?** If checks have not started within ~5 minutes, check `mergeable_state` of the PR
+  (`gh api repos/<repo>/pulls/<n> --jq .mergeable_state`): `dirty` = conflict with main, so merge main into the branch.
+  The Conflict watch workflow also labels such PRs `merge-conflict` and comments.
+- **Tests and runs**: smoke scripts use a fixed world (`UPLINK_SEED=1`; `RI_SMOKE_RANDOM=1` or your own `UPLINK_SEED` overrides)
+  and set `UPLINK_NO_DIALOGS=1` (failed asserts exit non-zero instead of showing a Windows error box). A new smoke
+  mode must not depend on a lucky world: force what it needs. Windows jobs have a timeout, so a hang fails fast.
