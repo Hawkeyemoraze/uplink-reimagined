@@ -256,15 +256,23 @@ bool RiChainStart ( const char *chainid, std::string *why )
     const RiEmployerChainDef *d = chainid ? t.FindChain ( chainid ) : NULL;
     if ( !RiEconGameUp () || !d ) { if ( why ) *why = "unknown chain"; return false; }
     if ( g_chains.run.state != RI_CHAIN_IDLE ) { if ( why ) *why = "a chain is already running"; return false; }
-    Company *employer = RiEconPickCompany ( d->sectors, NULL );
-    if ( !employer ) { if ( why ) *why = "no employer"; return false; }
-
-    g_chains.run.Clear ();
-    g_chains.run.chainId = d->id;
-    g_chains.run.employer = employer->name;
-    g_chains.run.rival = PickRival ( employer->name );
-    g_chains.run.startedHour = RiEconHourNow ();
-    if ( g_chains.run.rival.empty () || !IssueStage ( true ) ) {
+    // The first job may need a target the employer's world lacks (a suitable server, a rival):
+    // try several employers, so a chain (and the economy smoke mode) does not depend on the
+    // random world.
+    bool issued = false, anyEmployer = false;
+    for ( int attempt = 0; attempt < 20 && !issued; ++attempt ) {
+        Company *employer = RiEconPickCompany ( d->sectors, NULL );
+        if ( !employer ) break;
+        anyEmployer = true;
+        g_chains.run.Clear ();
+        g_chains.run.chainId = d->id;
+        g_chains.run.employer = employer->name;
+        g_chains.run.rival = PickRival ( employer->name );
+        g_chains.run.startedHour = RiEconHourNow ();
+        issued = !g_chains.run.rival.empty () && IssueStage ( true );
+    }
+    if ( !anyEmployer ) { if ( why ) *why = "no employer"; return false; }
+    if ( !issued ) {
         g_chains.run.Clear ();
         if ( why ) *why = "could not make the first job";
         return false;
