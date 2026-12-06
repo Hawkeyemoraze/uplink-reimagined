@@ -343,6 +343,26 @@ bool TestRemote ( std::string &error )
     WindowLayoutReset ();
     ri->RunScreen ( index, comp );
     if ( CountPrefix ( "linksscreen_link " ) != rows ) return Fail ( error, "Reset windows did not bring the rows back (%s)", got );
+
+    // A strip kept clear at the top (a menu bar): the screen moves below it at once, is built
+    // below it, and a drag stops at it
+    Button *title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    if ( !title || title->y >= 100 ) return Fail ( error, "the link list title is not near the top" );
+    WindowLayoutSetReservedTop ( 100 );
+    title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    bool below = title && title->y >= 100;
+    ri->RunScreen ( index, comp );
+    title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    bool rebuilt = title && title->y >= 100;
+    int tx = title ? title->x + 10 : 0, ty = title ? title->y + 5 : 0;
+    if ( title ) Drag ( tx, ty, tx, ty - 80 );
+    title = EclGetButton ( (char *) "linksscreen_maintitle" );
+    bool stopped = title && title->y >= 100;
+    WindowLayoutSetReservedTop ( 0 );
+    WindowLayoutReset ();
+    if ( !below ) return Fail ( error, "the remote screen did not move below the reserved top" );
+    if ( !rebuilt ) return Fail ( error, "the remote screen was built under the reserved top" );
+    if ( !stopped ) return Fail ( error, "a drag took the remote screen under the reserved top" );
     return true;
 }
 

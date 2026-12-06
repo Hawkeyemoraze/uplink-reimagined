@@ -62,6 +62,7 @@ struct Rect { int l, t, r, b; };
 static std::vector<Rect> obstacles;				// Other windows' boxes, gathered when a drag begins
 #define WINDOWDRAG_SNAP     10					// Pixels from a screen edge at which the window snaps to it
 #define WINDOWDRAG_KEEPSEEN 60					// At least this much of the window stays on screen
+static int reservedtop = 0;						// Rows at the top of the screen kept clear (a menu bar): the top edge for snapping
 
 // Resizing a main panel: a press on a corner grip, or within a few pixels of the panel's
 // edge, drags that edge instead of the whole panel.
@@ -732,7 +733,7 @@ void WindowDragMouseMove ( int x, int y )
 
 		if ( snapOn ) {
 			std::vector<Rect> targets = obstacles;
-			Rect scr = { 0, 0, screenw, screenh };
+			Rect scr = { 0, reservedtop, screenw, screenh };
 			targets.push_back ( scr );
 			int bestX = WINDOWDRAG_SNAP + 1, bestY = WINDOWDRAG_SNAP + 1, snapX = 0, snapY = 0;
 			int ex = ( resizeedges & EDGE_L ) ? n.l : n.r, ey = ( resizeedges & EDGE_T ) ? n.t : n.b;
@@ -750,7 +751,7 @@ void WindowDragMouseMove ( int x, int y )
 		int minw = ( P->built.r - P->built.l ) * WINDOWDRAG_MINPCT / 100;
 		int minh = ( P->built.b - P->built.t - P->consumed ) * WINDOWDRAG_MINPCT / 100;
 		if ( screenw > 0 ) { if ( n.l < 0 ) n.l = 0; if ( n.r > screenw ) n.r = screenw; }
-		if ( screenh > 0 ) { if ( n.t < 0 ) n.t = 0; if ( n.b > screenh ) n.b = screenh; }
+		if ( screenh > 0 ) { if ( n.t < reservedtop ) n.t = reservedtop; if ( n.b > screenh ) n.b = screenh; }
 		if ( n.r - n.l < minw ) { if ( resizeedges & EDGE_L ) n.l = n.r - minw; else n.r = n.l + minw; }
 		if ( n.b - n.t < minh ) { if ( resizeedges & EDGE_T ) n.t = n.b - minh; else n.b = n.t + minh; }
 
@@ -775,7 +776,7 @@ void WindowDragMouseMove ( int x, int y )
 			// nearest edge within reach: the screen's, or another window's
 			int bestX = WINDOWDRAG_SNAP + 1, bestY = WINDOWDRAG_SNAP + 1, shiftX = 0, shiftY = 0;
 			std::vector<Rect> targets = obstacles;
-			Rect scr = { 0, 0, screenw, screenh };
+			Rect scr = { 0, reservedtop, screenw, screenh };
 			targets.push_back ( scr );
 			for ( size_t k = 0; k < targets.size (); ++k ) {
 				int cx [4] = { targets [k].l - l, targets [k].r - l, targets [k].l - r, targets [k].r - r };
@@ -795,6 +796,7 @@ void WindowDragMouseMove ( int x, int y )
 		if ( l > screenw - WINDOWDRAG_KEEPSEEN ) wantX -= l - ( screenw - WINDOWDRAG_KEEPSEEN );
 		if ( b < WINDOWDRAG_KEEPSEEN )           wantY += WINDOWDRAG_KEEPSEEN - b;
 		if ( t > screenh - WINDOWDRAG_KEEPSEEN ) wantY -= t - ( screenh - WINDOWDRAG_KEEPSEEN );
+		if ( startT + wantY < reservedtop ) wantY = reservedtop - startT;	// never up under a menu bar
 
 	}
 
@@ -823,7 +825,7 @@ void WindowLayoutApply ( int pid )
 
 	LayoutLoad ();
 	std::map<std::string, LayoutEntry>::iterator it = layout.find ( tool );
-	if ( it == layout.end () ) return;
+	if ( it == layout.end () && reservedtop <= 0 ) return;
 
 	// Any button of the window will do to find the rest: ask the window itself
 	UplinkTask *task = (UplinkTask *) SvbGetTask ( pid );
@@ -851,9 +853,45 @@ void WindowLayoutApply ( int pid )
 		}
 	}
 
+	int dx = it == layout.end () ? 0 : it->second.dx, dy = it == layout.end () ? 0 : it->second.dy;
+	int top = 100000;
+	for ( size_t i = 0; i < names.size (); ++i ) {
+		Button *b = EclGetButton ( (char *) names [i].c_str () );
+		if ( b && b->y + dy < top ) top = b->y + dy;
+	}
+	if ( top < reservedtop ) dy += reservedtop - top;			// keep the window below a menu bar
+	if ( dx == 0 && dy == 0 ) return;
 	for ( size_t i = 0; i < names.size (); ++i )
-		EclMoveButtonBy ( (char *) names [i].c_str (), it->second.dx, it->second.dy );
+		EclMoveButtonBy ( (char *) names [i].c_str (), dx, dy );
 
+}
+
+static void MovePanelBy ( int dx, int dy )
+{
+	if ( dx == 0 && dy == 0 ) return;
+	for ( std::set<std::string>::iterator n = P->members.begin (); n != P->members.end (); ++n )
+		EclMoveButtonBy ( (char *) n->c_str (), dx, dy );
+	P->rect.l += dx; P->rect.r += dx;
+	P->rect.t += dy; P->rect.b += dy;
+}
+
+void WindowLayoutSetReservedTop ( int px )
+{
+	InitPanels ();
+	if ( px < 0 ) px = 0;
+	if ( px > 200 ) px = 200;
+	reservedtop = px;
+	PanelState *keep = P;
+	for ( int i = 0; i < PANEL_COUNT; ++i ) {			// panels on show move down at once
+		P = &panelstate [i];
+		if ( PanelLive ( P ) && P->rect.t < reservedtop ) MovePanelBy ( 0, reservedtop - P->rect.t );
+	}
+	P = keep;
+}
+
+int WindowLayoutReservedTop ()
+{
+	return reservedtop;
 }
 
 static void PanelBegin ( int which, int kind )
@@ -928,19 +966,16 @@ static void PanelApply ( int which, int screencode )
 
 	LayoutLoad ();
 	std::map<std::string, LayoutEntry>::iterator it = layout.find ( PanelKey ( screencode ) );
-	if ( it == layout.end () ) return;
-
-	const LayoutEntry &e = it->second;
-	int dh = e.dh - P->consumed;						// the screen built part of the height itself, as more rows
-	if ( e.dw == 0 && dh == 0 ) {
-		for ( std::set<std::string>::iterator n = P->members.begin (); n != P->members.end (); ++n )
-			EclMoveButtonBy ( (char *) n->c_str (), e.dx, e.dy );
-		P->rect.l += e.dx; P->rect.r += e.dx;
-		P->rect.t += e.dy; P->rect.b += e.dy;
-		return;
+	if ( it != layout.end () ) {
+		const LayoutEntry &e = it->second;
+		int dh = e.dh - P->consumed;					// the screen built part of the height itself, as more rows
+		if ( e.dw == 0 && dh == 0 ) MovePanelBy ( e.dx, e.dy );
+		else {
+			Rect r = { P->built.l + e.dx, P->built.t + e.dy, P->built.r + e.dx + e.dw, P->built.b + e.dy + dh };
+			LayoutPanelInto ( r, NULL, P->built );
+		}
 	}
-	Rect r = { P->built.l + e.dx, P->built.t + e.dy, P->built.r + e.dx + e.dw, P->built.b + e.dy + dh };
-	LayoutPanelInto ( r, NULL, P->built );
+	if ( P->rect.t < reservedtop ) MovePanelBy ( 0, reservedtop - P->rect.t );	// below a menu bar
 
 }
 
