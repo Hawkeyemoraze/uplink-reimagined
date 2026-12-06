@@ -23,13 +23,13 @@ if ($Company -eq "") { $Company = ((Bot "econ list 1") -split "\|")[0].Trim() }
 Write-Host "company: $Company"
 
 # 1. A raid: the victim's treasury pays, the rival earns, a trace is left.
-$c0 = Field (Bot "econ company $Company") "cash"
+$paid0 = Field (Bot "econ summary") "flow.other"       # a raid is paid through the economy's "other" flow; cash also regrows with income, so do not compare it
 $money0 = Field ((($list -split "`n") | Where-Object { $_ -match "^GLASSWREN" }) -join "") "money"
 $null = Bot "rivals goal GLASSWREN hit $Company"
 $null = Bot "rivals step 14"
 $l1 = Bot "rivals list"
 Check ($l1 -match "completed=([1-9]\d*)") "a goal was finished"
-Check ((Field (Bot "econ company $Company") "cash") -lt $c0) "the victim's treasury paid for the raid"
+Check ((Field (Bot "econ summary") "flow.other") -gt $paid0) "the victim's treasury paid for the raid"
 Check ((Bot "rivals traces") -match $Company) "the raid left a trace on $Company"
 
 # 2. The player hits a company; rivals follow the footprints and one frames the player.
