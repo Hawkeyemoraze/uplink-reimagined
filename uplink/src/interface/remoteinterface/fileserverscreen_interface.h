@@ -23,6 +23,11 @@ protected:
 	static int baseoffset;
 	static int previousnumfiles;
 
+public:
+	static int ScrollOffset () { return baseoffset; }		// ReImagined: the bot reads the scroll position
+
+protected:
+
 protected:
 
 	static void FileDraw		( Button *button, bool highlighted, bool clicked );

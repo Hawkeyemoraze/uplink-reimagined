@@ -22,6 +22,10 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
 | `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu: new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
+| `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
+| `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
+| `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, a bounce route plus connect, and a computer's user records (debugging) |
+| `ledger [reset]` | exact money figures: spent and earned per description, jobs with employer, companies hacked, peak heat per key |
 | `mission ...` | mission templates: `templates`, `twists`, `view <company>`, `gen <id\|chain:id> [company]`, `roll <n>`, `board`, `accept <n>`, `done <n> [text]`, `tracked` (`MISSIONS.md`) |
 
 Rivals (`RIVALGOALS.md`): `rivals list|traces|hunts`, `rivals hit <company>`, `rivals goal <handle> earn|hit|shadow|frame [company]`,
@@ -45,3 +49,17 @@ Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot
 | `trace respond tipoff\|reroute\|lockout` | force a target response |
 
 Scripted run on Windows: `tools\playtest.bat -Modes pursuit` (also part of the standard and full suites).
+
+## Paid jobs, the shortcut (`job`)
+
+`job auto [count]` takes the best-paying playable contract from the Uplink BBS (it posts more if the board has none), builds a three-relay bounce route from the links the agent knows, connects, copies the file to the gateway (steal) or deletes it (destroy), clears the logs it left, disconnects, mails the employer and is paid. `job stats` gives `done`, `failed`, `earned`, `companies` and `last_error`. Only steal and destroy one named file are played; encrypted files need a Decrypter on the gateway and a full gateway memory fails the job (the reason is in `last_error`).
+
+The macro skips the cracking tools, so a job costs no game time and no trace runs. It does use the real route and connection, file and log banks, mission check and payout. The timed session in `tools\bot\session.ps1` calls `job auto 2` every 15 s and the report shows jobs done, companies hacked and money. Scenario: `tools\bot\scenarios\jobs.ps1`. Why the bot earned $0 before: the timed session only sampled state and never played a job.
+
+## Real play (`play`)
+
+`play auto` is what the timed session calls about once a second while the game runs at normal speed. When idle it waits for the first-run dialogs to finish, buys Password_Breaker and Log_Deleter if the agent has none (the shop is a shortcut), takes the best playable contract and builds a bounce route (`play set hops <n>`, default 5 relays; the game only offers as many as the agent knows computers). Then, one decision per call, through the real screens: starts Password_Breaker on the login screen and waits for it, opens the file server, scrolls to the file, runs File_Copier or File_Deleter on it, closes the tool windows, opens Admin and the access logs and deletes the entries it left with Log_Deleter, disconnects, and mails the employer (a message is built instead of typed). It reads the live trace (`trace`) and disconnects when `bail` seconds are left (`play set bail <s>`, default 8); a trace that lands first ends the attempt as `traced`. `play stats` and `play log` give attempts, paid, traced, bailed, failed, earned and per-phase game seconds (crack, file, logs). It does not reroute, and it needs the contract's file on the file server and a plain login (security bypassers are not bought).
+
+## Ledger (`ledger`)
+
+Every change to the player's balance goes through `Person::ChangeBalance`, which calls `RiBotLedgerNote` (one line, marked `ReImagined:`). `ledger` prints `start= spent= earned= end= hacked=`, then `spent|<description>|<total>|<count>`, `earned|...`, `job|<employer>|<company>|<pay>|play or job`, `hacked|<company>|<n>` and `heat|<key>|<peak>`. `ledger reset` starts a new count.

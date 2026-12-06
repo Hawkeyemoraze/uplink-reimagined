@@ -6,7 +6,8 @@
 param(
     [Parameter(Mandatory = $true)] [string] $PlayDir,
     [Parameter(Mandatory = $true)] [string] $OutDir,
-    [int] $Minutes = 10
+    [int] $Minutes = 10,
+    [int] $ShortcutMinutes = 1      # extra minutes of the shortcut ("job auto": no cracking, no trace), reported separately; 0 = none
 )
 $ErrorActionPreference = "Continue"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
@@ -14,7 +15,7 @@ $botDir = Join-Path $OutDir "bot"; $profile = Join-Path $OutDir "profile"
 New-Item -ItemType Directory -Force -Path $botDir, $profile | Out-Null
 $bot = Join-Path $PSScriptRoot "bot.ps1"
 $steps = New-Object System.Collections.ArrayList
-$stats = [ordered]@{ startBalance = $null; spent = 0; earned = 0; balance = $null; peakHeat = $null; hacked = $null }
+$stats = [ordered]@{ startBalance = $null; spent = 0; earned = 0; balance = $null; peakHeat = $null; hacked = $null; realPlay = $null; shortcut = $null; ledger = $null }
 function Step($n, $s, $d) { [void]$steps.Add([pscustomobject]@{ name = $n; status = $s; detail = $d }) }
 function Save { [pscustomobject]@{ steps = $steps; stats = $stats } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 (Join-Path $OutDir "bot-results.json") }
 
@@ -46,26 +47,45 @@ try {
         $o | Set-Content (Join-Path $OutDir ("scenario-" + $f.BaseName + ".log"))
         Step ("scenario " + $f.BaseName) $(if ($LASTEXITCODE -eq 0) { "PASS" } else { "FAIL" }) (($o | Where-Object { $_ -match "^FAIL" } | Select-Object -First 2) -join "; ")
     }
-    # timed session: run at speed 3 and sample state/heat/missions every 15 s
-    & $bot -Dir $botDir -Raw "click hud_speed 3" | Out-Null
-    $end = (Get-Date).AddMinutes($Minutes); $peak = 0; $bal0 = Field $st "balance"; $stats.startBalance = $bal0; $prevBal = $bal0; $samples = 0; $errs = 0
+    # timed session. Real play (default): the bot plays contracts through the real screens and tools at normal speed with the
+    # trace live, one decision per second ("play auto"). Then -ShortcutMinutes of the shortcut (no cracking, no trace, "job auto").
+    # Exact money, hacks and heat come from the bot "ledger" command, not from samples.
+    & $bot -Dir $botDir -Raw "ledger reset" | Out-Null
+    $end = (Get-Date).AddMinutes($Minutes); $bal0 = Field $st "balance"; $steps = 0; $errs = 0; $lastShot = Get-Date
     while ((Get-Date) -lt $end) {
-        Start-Sleep 15
-        try {
-            $s = (& $bot -Dir $botDir -Raw "state") -join "`n"; $h = (& $bot -Dir $botDir -Raw "heat") -join "`n"
-            $b = Field $s "balance"
-            if ($b -ne $null) {   # a drop between two samples counts as spending (tools, hardware, fees), a rise as earnings
-                if ($prevBal -ne $null) { if ($b -lt $prevBal) { $stats.spent += ($prevBal - $b) } else { $stats.earned += ($b - $prevBal) } }
-                $prevBal = $b; $stats.balance = $b
-            }
-            foreach ($m in [regex]::Matches($h, '\|(\d+(?:\.\d+)?)')) { $v = [double]$m.Groups[1].Value; if ($v -gt $peak) { $peak = $v } }
-            $samples++
-        } catch { $errs++ }
-        if ($p.HasExited) { Step "timed session" "FAIL" "game exited after $samples samples (crash?)"; return }
+        try { $o = (& $bot -Dir $botDir -Raw -TimeoutSec 30 "play auto") -join "`n"; if ($o -match "error") { $errs++ }; $steps++ } catch { $errs++ }
+        if ($p.HasExited) { Step "real play" "FAIL" "game exited after $steps steps (crash?)"; return }
+        Start-Sleep -Milliseconds 700
     }
-    $stats.peakHeat = $peak
+    $ps = (& $bot -Dir $botDir -Raw "play stats") -join "`n"; $pl = (& $bot -Dir $botDir -Raw "play log") -join "`n"
+    Set-Content (Join-Path $OutDir "bot-play.log") $pl
+    function Num($t, $n) { if ($t -match "(?m)(?:^|[| ])$n=(-?[\d.]+)") { [double]$Matches[1] } else { 0 } }
+    $stats.realPlay = [ordered]@{ attempts = Num $ps "attempts"; paid = Num $ps "paid"; traced = Num $ps "traced"; bailed = Num $ps "bailed"; failed = Num $ps "failed"; earned = Num $ps "earned" }
+    Step "real play" $(if ((Num $ps "attempts") -lt 1) { "WARN" } else { "PASS" }) "shortcut-free: $($stats.realPlay.attempts) attempts, $($stats.realPlay.paid) paid ($($stats.realPlay.earned) credits), $($stats.realPlay.traced) traced, $($stats.realPlay.bailed) bailed, $($stats.realPlay.failed) failed, $errs bot errors"
+
+    $jobEnd = (Get-Date).AddMinutes($ShortcutMinutes)
+    # a real-play attempt still on the wire must finish first
+    for ($i = 0; $i -lt 90; $i++) { $o = (& $bot -Dir $botDir -Raw "play step") -join "`n"; if ($o -match "idle|outcome=") { break }; Start-Sleep 1 }
+    while ($ShortcutMinutes -gt 0 -and (Get-Date) -lt $jobEnd) {
+        try { Add-Content (Join-Path $OutDir "bot-jobs.log") ((& $bot -Dir $botDir -Raw -TimeoutSec 30 "job auto 2") -join "`n") } catch { $errs++ }
+        Start-Sleep 5
+    }
+    $js = (& $bot -Dir $botDir -Raw "job stats") -join "`n"
+    $stats.shortcut = [ordered]@{ jobs = Num $js "done"; failed = Num $js "failed"; earned = Num $js "earned" }
+    if ($ShortcutMinutes -gt 0) { Step "shortcut jobs" "PASS" "SHORTCUT, no cracking and no trace: $($stats.shortcut.jobs) jobs, $($stats.shortcut.earned) credits" }
+
+    $lg = (& $bot -Dir $botDir -Raw "ledger") -join "`n"
+    Set-Content (Join-Path $OutDir "bot-ledger.txt") $lg
+    $peak = 0; $hackedSet = @{}
+    foreach ($l in ($lg -split "`n")) {
+        if ($l -match "^heat\|corp:.*\|([\d.]+)$" -or $l -match "^heat\|feds\|([\d.]+)$") { $v = [double]$Matches[1]; if ($v -gt $peak) { $peak = $v } }
+        if ($l -match "^hacked\|(.+)\|\d+$") { $hackedSet[$Matches[1]] = 1 }
+    }
+    $stats.balance = Num $lg "end"; $stats.peakHeat = $peak; $stats.hacked = $hackedSet.Count
+    $stats.ledger = [ordered]@{ start = Num $lg "start"; spent = Num $lg "spent"; earned = Num $lg "earned"; end = Num $lg "end" }
+    $stats.startBalance = $stats.ledger.start; $stats.spent = $stats.ledger.spent; $stats.earned = $stats.ledger.earned   # exact, from the bot ledger
     & $bot -Dir $botDir -Raw "shot" | Out-Null
-    Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min, $samples samples, credits: start $bal0, spent $($stats.spent), earned $($stats.earned), end $($stats.balance); peak heat $peak, $errs bot errors"
+    Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min real play + $ShortcutMinutes min shortcut; credits $($stats.ledger.start) start, $($stats.ledger.spent) spent, $($stats.ledger.earned) earned, $($stats.ledger.end) end; companies hacked $($stats.hacked); peak heat $peak; $errs bot errors"
 }
 finally {
     if (-not $p.HasExited) { try { $p.Kill() } catch { } }

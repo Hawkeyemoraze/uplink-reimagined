@@ -25,6 +25,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/worldgenerator.h"
 
+#include "reimagined/bot/bot.h"		// ReImagined: bot ledger hook
 #include "mmgr.h"
 
 
@@ -201,6 +202,7 @@ void Person::ChangeBalance ( int amount, char *description )
 			UplinkAbortArgs( "Cannot find bank account, name='%s', ip='%s', accno='%s'", name, ip, accno );
 		}
 		ba->ChangeBalance ( amount, description );
+		if ( this == game->GetWorld ()->GetPlayer () ) RiBotLedgerNote ( amount, description );	// ReImagined: exact money ledger for the bot
 
 
         // If the person has gone overdrawn, fine them

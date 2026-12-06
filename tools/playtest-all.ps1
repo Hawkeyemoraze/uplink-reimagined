@@ -49,7 +49,7 @@ if ($res) { foreach ($m in $res.modes) { Row ("mode " + $m.mode) $m.status ("{0}
 else { Row "playtest modes" "FAIL" "no results.json (exit $ptExit)" }
 
 # Money / heat / hacks: from the balance playtest log, if that mode ran
-$stats = [ordered]@{ bugs = 0; money = "n/a"; companiesHacked = "n/a"; peakHeat = "n/a" }
+$stats = [ordered]@{ bugs = 0; money = "n/a"; companiesHacked = "n/a"; peakHeat = "n/a"; realPlay = "n/a"; shortcut = "n/a" }
 if ($res) { $stats.bugs = @($res.modes | Where-Object { $_.status -ne "PASS" }).Count }
 if ($latest) {
     $pl = Join-Path $latest "playtest\playtest.log"
@@ -78,6 +78,8 @@ else {
             if ($b.stats.balance -ne $null) { $stats.money = [pscustomobject]@{ start = $b.stats.startBalance; spent = $b.stats.spent; earned = $b.stats.earned; end = $b.stats.balance } }
             if ($b.stats.peakHeat -ne $null) { $stats.peakHeat = $b.stats.peakHeat }
             if ($b.stats.hacked -ne $null) { $stats.companiesHacked = $b.stats.hacked }
+            if ($b.stats.realPlay) { $stats.realPlay = "$($b.stats.realPlay.attempts) attempts: $($b.stats.realPlay.paid) paid ($($b.stats.realPlay.earned) credits), $($b.stats.realPlay.traced) traced, $($b.stats.realPlay.bailed) bailed, $($b.stats.realPlay.failed) failed" }
+            if ($b.stats.shortcut) { $stats.shortcut = "$($b.stats.shortcut.jobs) jobs, $($b.stats.shortcut.earned) credits (no cracking, no trace)" }
         }
     } else { Row "bot session" "FAIL" "no bot-results.json" }
 }
@@ -96,12 +98,14 @@ if ($Seed) { [void]$md.AppendLine("World seed: $Seed (reproduce with -Seed $Seed
 if ($stats.money -is [string]) { [void]$md.AppendLine("- Credits: $($stats.money)") }
 else {
     [void]$md.AppendLine("- Credits at start: $($stats.money.start)")
-    [void]$md.AppendLine("- Spent (tools, hardware, fees; drops between 15 s samples): $($stats.money.spent)")
-    [void]$md.AppendLine("- Earned (jobs and other income; rises between samples): $($stats.money.earned)")
+    [void]$md.AppendLine("- Spent (tools, hardware, fees; exact, from the bot ledger): $($stats.money.spent)")
+    [void]$md.AppendLine("- Earned (jobs and other income; exact, from the bot ledger): $($stats.money.earned)")
     [void]$md.AppendLine("- Credits at end: $($stats.money.end)")
 }
 [void]$md.AppendLine("- Companies hacked: $($stats.companiesHacked)")
 [void]$md.AppendLine("- Peak heat: $($stats.peakHeat)")
+[void]$md.AppendLine("- Real play (real screens, tools and trace): $($stats.realPlay)")
+[void]$md.AppendLine("- Shortcut jobs: $($stats.shortcut)")
 [void]$md.AppendLine("")
 [void]$md.AppendLine("| Step | Result | Detail |")
 [void]$md.AppendLine("|---|---|---|")

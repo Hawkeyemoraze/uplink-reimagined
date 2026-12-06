@@ -8,7 +8,7 @@
 
 1. fast-forwards `main` (skipped when the checkout has changes) and refreshes the play build (`tools\update\update.ps1`, via `tools\playtest\playtest.ps1`);
 2. runs every smoke mode of the suite in the real `uplink.exe` (`tools\playtest\playtest.ps1`, throwaway profiles);
-3. `tools\bot\session.ps1` starts the game with `UPLINK_BOT_DIR`, runs every script in `tools\bot\scenarios\`, then a timed bot session (`-Minutes`, game speed 3, state and heat sampled every 15 s);
+3. `tools\bot\session.ps1` starts the game with `UPLINK_BOT_DIR`, runs every script in `tools\bot\scenarios\`, then a timed bot session: **real play** for `-Minutes` (`play auto` about once a second at normal speed: real screens, real tools, live trace; `BOT.md`), then `-ShortcutMinutes` (default 1) of the **shortcut** `job auto` (no cracking, no trace), reported separately; money, hacks and heat come from the exact bot `ledger`;
 4. writes `<PlayDir>\playtest-results\ALL-<stamp>\REPORT.md` (+ `report.json`): verdict, bugs (modes not PASS), money, companies hacked, peak heat, and PASS/FAIL/SKIP per mode and scenario. The last line printed is `PLAYTEST-ALL: PASS|FAIL`.
 
 The bot steps create their own agent with the bot command `newagent` (no saved agent needed); `RI_BOT_AGENT_ARGS="background=thief city=Tokyo"` picks background and city. Money, heat and hacks come from the timed session, otherwise from the balance `playtest` mode's `playtest.log`.

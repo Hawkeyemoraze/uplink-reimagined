@@ -14,4 +14,5 @@ savefixtures|uplink/src/reimagined/save tests/reimagined/fixtures|saves
 saveload|uplink/src/reimagined/save uplink/src/world|saves
 playtest|uplink/src/reimagined/balance|balance
 menu|uplink/src/interface uplink/src/app|menu / app
+botplay|uplink/src/reimagined/bot tools/bot|player-bot: real play, shortcut jobs, ledger
 pursuit|uplink/src/reimagined/pursuit uplink/src/world/player.cpp uplink/src/world/connection.cpp|trace pursuit
