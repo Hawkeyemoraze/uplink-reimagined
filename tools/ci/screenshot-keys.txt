@@ -4,5 +4,6 @@ saveload/loaded
 zephyr/zephyr-dock
 zephyr/zephyr-menu
 zephyr/zephyr-about
+zephyr/zephyr-utilities
 hardware/hardware-memory
 hardware/hardware-panel

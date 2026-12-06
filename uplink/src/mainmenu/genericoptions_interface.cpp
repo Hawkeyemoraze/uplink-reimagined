@@ -198,7 +198,7 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 		char value [8];
 		UplinkSnprintf ( value, sizeof ( value ), "%d", option->value );
 
-		EclRegisterButton ( screenw - 210, screenh - 40, 150, 15, optionname, option->tooltip, name1 );
+		EclRegisterButton ( screenw - 210, screenh - 40, 150, 15, optionname, (char *) option->tooltip.c_str (), name1 );
 		EclRegisterButtonCallbacks ( name1, button_draw, ToggleBoxClick, button_click, button_highlight );
         
 		if ( option->yesorno ) {

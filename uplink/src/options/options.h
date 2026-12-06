@@ -17,6 +17,7 @@
 
 #include "app/globals.h"
 #include "app/uplinkobject.h"
+#include <string>		// ReImagined
 
 
 class Option;
@@ -83,7 +84,7 @@ public:
 
 
 #define SIZE_OPTION_NAME		64
-#define SIZE_OPTION_TOOLTIP		128
+#define SIZE_OPTION_TOOLTIP		128		// ReImagined: on-disk slot size only; tooltip text in memory is unlimited
 
 
 class Option : public UplinkObject
@@ -92,7 +93,7 @@ class Option : public UplinkObject
 public:
 
 	char name [SIZE_OPTION_NAME];
-	char tooltip [SIZE_OPTION_TOOLTIP];
+	std::string tooltip;								// ReImagined: was char [128]; saved padded/truncated to SIZE_OPTION_TOOLTIP
 
 	bool yesorno;										// Is this a boolean option
 	bool visible;										// Is this a hidden option

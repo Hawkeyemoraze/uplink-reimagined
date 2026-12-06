@@ -196,7 +196,7 @@ void HighSecurityScreenInterface::Create ( ComputerScreen *newcs )
 			UplinkSnprintf ( button, sizeof ( button ), "highsecurity_systembutton %d", i );
 			UplinkSnprintf ( status, sizeof ( status ), "highsecurity_systemstatus %d", i );
 
-			EclRegisterButton ( 30, 140 + i * 40, 300, 25, mso->caption, UT("remote.highsecurityscreen.click_here_to_access_this_tip", "Click here to access this system"), title );		// ReImagined (D1-bulk)
+			EclRegisterButton ( 30, 140 + i * 40, 300, 25, (char *) mso->caption.c_str (), UT("remote.highsecurityscreen.click_here_to_access_this_tip", "Click here to access this system"), title );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( title, SystemTitleDraw, SystemClick, button_click, button_highlight );			
 
 			EclRegisterButton ( 335, 140 + i * 40, 100, 20, "", UT("remote.highsecurityscreen.click_here_to_access_this_tip", "Click here to access this system"), status );		// ReImagined (D1-bulk)
