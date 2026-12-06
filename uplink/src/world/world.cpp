@@ -83,6 +83,8 @@ World::World()
 	}
 
 	RsArchiveFileClose ( "data/wordlist.txt", file );
+	// ReImagined: the Training Range password is a dictionary word, so Dictionary Hacker can crack it
+	CreatePassword ( (char *) "training" );
 
 	//
 	// Load the gateway list from a disk file

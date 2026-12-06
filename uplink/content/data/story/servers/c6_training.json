@@ -26,10 +26,11 @@
             "id": "c6_training_gate", "lazy": true,
             "name": "Training Range Gate", "title": "Uplink Training Range", "company": "Uplink Training Range", "listed": false,
             "trace_speed": 0, "trace_action": [ "disconnect" ],
-            "accounts": [ { "name": "trainee", "password": "training", "security": 1 } ],
+            "accounts": [ { "name": "trainee", "password": "training", "security": 1 },
+                          { "name": "admin", "password": "training", "security": 1 } ],
             "screens": [
                 { "id": "welcome", "type": "message", "subtitle": "Practice target",
-                  "text": [ "UPLINK TRAINING RANGE - PRACTICE TARGET", "", "Nothing here is real and nothing is traced.", "Log in as trainee with the password: training", "(Or run Password Breaker on the password box.)" ],
+                  "text": [ "UPLINK TRAINING RANGE - PRACTICE TARGET", "", "Nothing here is real and nothing is traced.", "Log in as trainee with the password: training", "(Or leave the name box empty and run Password Breaker or Dictionary Hacker: they try admin, which uses the same password.)" ],
                   "button": "Log in", "next": "login" },
                 { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 20, "next": "menu" },
                 { "id": "menu", "type": "menu", "subtitle": "Practice menu",
