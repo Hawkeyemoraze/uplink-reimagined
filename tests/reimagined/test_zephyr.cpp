@@ -115,6 +115,86 @@ static void TestMenuBar ()
     CHECK ( ZMenuBarPackRight ( 1000, NULL, 0, NULL ) == 1000 - ZOS_MENUBAR_MARGIN );
 }
 
+static void TestMenuBarAvoid ()
+{
+    int widths [4] = { 60, 50, 70, 80 };
+    int xs [4];
+    // nothing to avoid: same as ZMenuBarPackRight
+    int plain [4];
+    ZMenuBarPackRight ( 1000, widths, 4, plain );
+    int left = ZMenuBarPackRightAvoid ( 1000, widths, 4, 0, 0, 0, xs );
+    for ( int i = 0; i < 4; ++i ) CHECK ( xs[i] == plain[i] );
+    CHECK ( left == xs[0] );
+
+    // a meter at 700..850: the last item fits right of it, the rest go left of it
+    ZMenuBarPackRightAvoid ( 1000, widths, 4, 700, 850, 0, xs );
+    CHECK ( xs[3] == 1000 - ZOS_MENUBAR_MARGIN - 80 );                  // 910, right of the meter
+    CHECK ( xs[2] + 70 <= 700 );                                       // would overlap: moved left
+    CHECK ( xs[2] == 700 - 70 );
+    CHECK ( xs[1] == xs[2] - ZOS_MENUBAR_GAP - 50 );
+    for ( int i = 0; i < 4; ++i ) CHECK ( xs[i] + widths[i] <= 700 || xs[i] >= 850 );
+
+    // a left limit drops the leftmost items, never the rightmost
+    ZMenuBarPackRightAvoid ( 1000, widths, 4, 700, 850, 600, xs );
+    CHECK ( xs[3] >= 0 && xs[2] >= 0 );
+    CHECK ( xs[1] == -1 && xs[0] == -1 );
+    ZMenuBarPackRightAvoid ( 100, widths, 4, 0, 0, 0, xs );
+    CHECK ( xs[3] == 10 && xs[2] == -1 );
+}
+
+static void TestMenus ()
+{
+    // drop-downs
+    ZRect m = ZMenuRect ( 20, 180, 3 );
+    CHECK ( m.x == 20 && m.y == ZOS_MENUBAR_H + 2 && m.w == 180 );
+    CHECK ( m.h == 3 * ZOS_MENU_ROW_H + 2 * ZOS_MENU_PAD );
+    ZRect at = ZMenuRectAt ( 5, 300, 200, 2 );
+    CHECK ( at.x == 5 && at.y == 300 && at.h == 2 * ZOS_MENU_ROW_H + 2 * ZOS_MENU_PAD );
+    CHECK ( ZMenuRectAt ( 0, 0, 100, -3 ).h == 2 * ZOS_MENU_PAD );
+    CHECK ( ZMenuRowAt ( m, 3, m.x + 10, m.y + ZOS_MENU_PAD + 1 ) == 0 );
+    CHECK ( ZMenuRowAt ( m, 3, m.x + 10, m.y + ZOS_MENU_PAD + 2 * ZOS_MENU_ROW_H + 1 ) == 2 );
+    CHECK ( ZMenuRowAt ( m, 3, m.x - 1, m.y + 10 ) == -1 );
+
+    // dock menus open above the tile, centred, on screen
+    ZRect tile = ZRectMake ( 400, 700, 40, 40 );
+    ZRect p = ZPopupAbove ( tile, 690, 200, 4, 1024 );
+    CHECK ( p.y + p.h == 690 - 8 );
+    CHECK ( p.x + p.w / 2 == tile.x + tile.w / 2 );
+    p = ZPopupAbove ( ZRectMake ( 2, 700, 40, 40 ), 690, 200, 4, 1024 );
+    CHECK ( p.x == 4 );
+    p = ZPopupAbove ( ZRectMake ( 1000, 700, 40, 40 ), 690, 200, 4, 1024 );
+    CHECK ( p.x + p.w == 1024 - 4 );
+    p = ZPopupAbove ( tile, 120, 200, 16, 1024 );                        // too tall: kept under the menu bar
+    CHECK ( p.y == ZOS_MENUBAR_H + 2 );
+
+    // widths
+    CHECK ( ZMenuWidth ( 10 ) == ZOS_MENU_MIN_W );
+    CHECK ( ZMenuWidth ( 2000 ) == ZOS_MENU_MAX_W );
+    CHECK ( ZMenuWidth ( 200 ) == 228 );
+
+    // titles from the left
+    int widths [2] = { 80, 40 };
+    int xs [2];
+    int end = ZMenuBarPackLeft ( 6, widths, 2, 9, xs );
+    CHECK ( xs[0] == 6 && xs[1] == 6 + 80 + 18 && end == xs[1] + 40 + 18 );
+    CHECK ( ZMenuBarPackLeft ( 6, NULL, 0, 9, NULL ) == 6 );
+}
+
+static void TestEllipsize ()
+{
+    char out [64];
+    ZEllipsize ( "Short", 20, out, sizeof ( out ) );                  CHECK ( strcmp ( out, "Short" ) == 0 );
+    ZEllipsize ( "Exactly ten", 11, out, sizeof ( out ) );            CHECK ( strcmp ( out, "Exactly ten" ) == 0 );
+    ZEllipsize ( "Crack the bank of Lisbon", 13, out, sizeof ( out ) );
+    CHECK ( strcmp ( out, "Crack the..." ) == 0 );                     // trailing space trimmed before "..."
+    CHECK ( strlen ( out ) <= 13 );
+    // never splits a UTF-8 character: the cut lands inside the e-acute of "caf\xC3\xA9"
+    ZEllipsize ( "caf\xC3\xA9 cr\xC3\xA8me", 7, out, sizeof ( out ) );
+    CHECK ( strcmp ( out, "caf..." ) == 0 );
+    ZEllipsize ( NULL, 10, out, sizeof ( out ) );                     CHECK ( out[0] == '\0' );
+    ZEllipsize ( "Truncated by size", 40, out, 6 );                   CHECK ( strcmp ( out, "Trunc" ) == 0 );
+}
+
 static void TestChrome ()
 {
     ZChrome c;
@@ -152,8 +232,8 @@ static void TestText ()
 static void TestRegistry ()
 {
     CHECK ( ZAppCount () == 0 );
-    ZApp b = { "b", "k.b", "B", 0x112233, ZOS_ICON_MAIL, 0, NULL, NULL, NULL, NULL, 20 };
-    ZApp a = { "a", "k.a", "A", 0x445566, ZOS_ICON_TOOLS, 0, NULL, NULL, NULL, NULL, 10 };
+    ZApp b = { "b", "k.b", "B", 0x112233, ZOS_ICON_MAIL, 0, NULL, NULL, NULL, NULL, 20, NULL };
+    ZApp a = { "a", "k.a", "A", 0x445566, ZOS_ICON_TOOLS, 0, NULL, NULL, NULL, NULL, 10, NULL };
     CHECK ( ZRegisterApp ( b ) && ZRegisterApp ( a ) );
     CHECK ( ZAppCount () == 2 );
     CHECK ( strcmp ( ZGetApp ( 0 )->id, "a" ) == 0 && strcmp ( ZGetApp ( 1 )->id, "b" ) == 0 );   // sorted by order
@@ -191,6 +271,9 @@ int main ()
     TestDockEdges ();
     TestLabel ();
     TestMenuBar ();
+    TestMenuBarAvoid ();
+    TestMenus ();
+    TestEllipsize ();
     TestChrome ();
     TestText ();
     TestRegistry ();

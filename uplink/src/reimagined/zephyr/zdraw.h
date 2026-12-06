@@ -30,7 +30,8 @@ void ZGlass        ( const ZRect &r, int radius, float strength );
 
 // ---- dock ----
 void ZDrawDockShelf  ( const ZRect &shelf );
-void ZDrawDockTile   ( const ZRect &tile, unsigned accent, int icon, bool hovered, bool pressed );
+// art: hi-res icon name (zicons.h, "zephyr/<art>.tif"); falls back to the vector icon in the accent.
+void ZDrawDockTile   ( const ZRect &tile, const char *art, unsigned accent, int icon, bool hovered, bool pressed );
 void ZDrawRunningDot ( const ZRect &tile, int baselineY );
 void ZDrawBadge      ( const ZRect &tile, int count );
 void ZDrawLabel      ( const ZRect &label, const char *text );
@@ -48,7 +49,11 @@ void ZDrawPill       ( const ZRect &r, RiRGB colour, float alpha );
 // Pause / normal / fast / very fast; selected and hover are segment indices (-1 for none).
 void ZDrawSpeedControl ( const ZRect &r, int selected, int hover );
 // A drop-down menu (ZMenuRect) with one text row per item; hover is the row under the mouse.
-void ZDrawMenu       ( const ZRect &menu, const char *const *rows, int count, int hover );
+// enabled may be NULL (every row enabled); disabled rows are dimmed and never highlighted.
+void ZDrawMenu       ( const ZRect &menu, const char *const *rows, const bool *enabled, int count, int hover );
+// A menu bar title ("Utilities"), highlighted while its menu is open or the mouse is over it;
+// bold titles are drawn brighter.
+void ZDrawMenuTitle  ( const ZRect &r, const char *text, bool bold, bool highlighted );
 
 // ---- window chrome ----
 // hoverPart is a ZChromeHitPart: the round controls show their symbols while the mouse

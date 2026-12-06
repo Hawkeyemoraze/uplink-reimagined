@@ -19,6 +19,7 @@
 #include "reimagined/ui/themestyle.h"
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zdraw.h"
+#include "reimagined/zephyr/zicons.h"
 
 #include "mmgr.h"
 
@@ -198,15 +199,25 @@ void ZDrawDockShelf ( const ZRect &shelf )
     ZOutlineRound ( shelf, 16, kWhite, 0.14f );
 }
 
-void ZDrawDockTile ( const ZRect &tile, unsigned accent, int icon, bool hovered, bool pressed )
+void ZDrawDockTile ( const ZRect &tile, const char *art, unsigned accent, int icon, bool hovered, bool pressed )
 {
+    int rad = tile.w * 24 / 100;
+
+    // soft shadow under the tile
+    ZFillRound ( ZRectMake ( tile.x + 1, tile.y + 3, tile.w - 2, tile.h - 1 ), rad, kBlack, 0.0f, kBlack, 0.35f );
+
+    // phase 1b: the hi-res art when the theme ships it
+    if ( art && ZIconDrawArt ( art, tile, 1.0f ) ) {
+        if ( hovered ) ZFillRound ( tile, rad, kWhite, 0.12f, kWhite, 0.04f );
+        if ( pressed ) ZFillRound ( tile, rad, kBlack, 0.28f, kBlack, 0.28f );
+        return;
+    }
+
     RiRGB c = ZHex ( accent );
     if ( hovered ) c = RiMix ( c, kWhite, 0.10f );
     if ( pressed ) c = RiMix ( c, kBlack, 0.25f );
-    int rad = tile.w * 24 / 100;
 
-    // soft shadow, then the face: lighter at the top, deeper at the bottom
-    ZFillRound ( ZRectMake ( tile.x + 1, tile.y + 3, tile.w - 2, tile.h - 1 ), rad, kBlack, 0.0f, kBlack, 0.35f );
+    // the face: lighter at the top, deeper at the bottom
     ZFillRound ( tile, rad, RiMix ( c, kWhite, 0.22f ), 1.0f, RiMix ( c, kBlack, 0.18f ), 1.0f );
     // gloss over the top half
     ZRect gloss = ZRectMake ( tile.x + 1, tile.y + 1, tile.w - 2, tile.h / 2 );
@@ -401,6 +412,10 @@ void ZDrawLogo ( int x, int y, int size, bool highlighted )
 {
     // The ZephyrOS mark: a teal-to-violet rounded square with a white "Z" drawn as one gust.
     ZRect r = ZRectMake ( x, y, size, size );
+    if ( ZIconDrawArt ( "logo", r, 1.0f ) ) {                       // phase 1b: hi-res art
+        if ( highlighted ) ZFillRound ( r, size / 4, kWhite, 0.18f, kWhite, 0.06f );
+        return;
+    }
     RiRGB teal = ZHex ( 0x2EE6A8 ), violet = ZHex ( 0x7C5CFF );
     if ( highlighted ) { teal = RiMix ( teal, kWhite, 0.2f ); violet = RiMix ( violet, kWhite, 0.2f ); }
     ZFillRound ( r, size / 4, teal, 1.0f, violet, 1.0f );
@@ -458,17 +473,29 @@ void ZDrawSpeedControl ( const ZRect &r, int selected, int hover )
     }
 }
 
-void ZDrawMenu ( const ZRect &menu, const char *const *rows, int count, int hover )
+void ZDrawMenu ( const ZRect &menu, const char *const *rows, const bool *enabled, int count, int hover )
 {
     RiDrawGlow ( menu.x, menu.y, menu.w, menu.h, kBlack, 0.30f, 8 );
     ZGlass ( menu, 8, 1.0f );
     ZOutlineRound ( menu, 8, kWhite, 0.16f );
     for ( int i = 0; i < count; ++i ) {
+        bool on = !enabled || enabled [i];
         ZRect row = ZRectMake ( menu.x + 4, menu.y + ZOS_MENU_PAD + i * ZOS_MENU_ROW_H, menu.w - 8, ZOS_MENU_ROW_H );
-        if ( i == hover ) ZFillRound ( row, 5, RiPal ( RI_PAL_ACCENT ), 0.85f, RiMix ( RiPal ( RI_PAL_ACCENT ), kBlack, 0.2f ), 0.85f );
-        ZText ( row.x + 10, row.y + 15, rows [i], HELVETICA_10,
-                i == hover ? ZHex ( 0x04140F ) : RiPal ( RI_PAL_TEXT ), 1.0f );
+        bool lit = on && i == hover;
+        if ( lit ) ZFillRound ( row, 5, RiPal ( RI_PAL_ACCENT ), 0.85f, RiMix ( RiPal ( RI_PAL_ACCENT ), kBlack, 0.2f ), 0.85f );
+        RiRGB colour = lit ? ZHex ( 0x04140F ) : ( on ? RiPal ( RI_PAL_TEXT ) : RiPal ( RI_PAL_DIM ) );
+        ZText ( row.x + 10, row.y + 15, rows [i], HELVETICA_10, colour, on ? 1.0f : 0.7f );
     }
+}
+
+void ZDrawMenuTitle ( const ZRect &r, const char *text, bool bold, bool highlighted )
+{
+    if ( highlighted ) ZFillRound ( ZRectMake ( r.x, 2, r.w, ZOS_MENUBAR_H - 4 ), 5, kWhite, 0.12f, kWhite, 0.08f );
+    int tw = ZTextWidth ( text, HELVETICA_10 );
+    int tx = r.x + ( r.w - tw ) / 2;
+    // the bold title (the app name) is brighter rather than double-drawn, which smears once sharp
+    // scaling draws text at 2x and more
+    ZText ( tx, 15, text, HELVETICA_10, bold ? kWhite : RiPal ( RI_PAL_TEXT ), 1.0f );
 }
 
 // ---- window chrome ------------------------------------------------------------------------

@@ -141,7 +141,10 @@ buttons (the ZephyrOS shell does).
 ## 9. ZephyrOS dock apps (`reimagined/zephyr/zapps.h`)
 
 `RI_REGISTER_ZOS_APP ( app )` puts an app on the ZephyrOS dock: id, UT name (the hover label),
-fixed accent colour, icon, and the screen or function it opens. See `ZEPHYR.md`.
+fixed accent colour, icon, the screen or function it opens, and an optional dock menu. Hi-res
+art goes in `uplink/content/glasswire/zephyr/<id>.tif` (`tools/art/zephyr_icons.py`). A new
+HUD button registered with `RI_REGISTER_HUD_BUTTON` appears in the ZephyrOS Utilities menu by
+itself. See `ZEPHYR.md`.
 
 ## What is not covered yet
 

@@ -118,6 +118,28 @@ int ZMenuBarPackRight ( int screenW, const int *widths, int count, int *xs )
     return x;
 }
 
+int ZMenuBarPackRightAvoid ( int screenW, const int *widths, int count,
+                             int avoidL, int avoidR, int leftLimit, int *xs )
+{
+    int x = screenW - ZOS_MENUBAR_MARGIN;         // right edge of the next item
+    int leftmost = x;
+    bool full = false;
+    for ( int i = count - 1; i >= 0; --i ) {
+        xs [i] = -1;
+        if ( full ) continue;
+        int left = x - widths [i];
+        if ( avoidR > avoidL && left < avoidR && x > avoidL ) {
+            x = avoidL;
+            left = x - widths [i];
+        }
+        if ( left < leftLimit ) { full = true; continue; }
+        xs [i] = left;
+        leftmost = left;
+        x = left - ZOS_MENUBAR_GAP;
+    }
+    return leftmost;
+}
+
 int ZSpeedControlWidth ()
 {
     return ZOS_SPEED_SEGMENTS * ZOS_SPEED_SEG_W;
@@ -132,7 +154,56 @@ int ZSpeedSegmentAt ( const ZRect &r, int px, int py )
 
 ZRect ZMenuRect ( int x, int width, int rows )
 {
-    return ZRectMake ( x, ZOS_MENUBAR_H + 2, width, rows * ZOS_MENU_ROW_H + 2 * ZOS_MENU_PAD );
+    return ZMenuRectAt ( x, ZOS_MENUBAR_H + 2, width, rows );
+}
+
+ZRect ZMenuRectAt ( int x, int y, int width, int rows )
+{
+    if ( rows < 0 ) rows = 0;
+    return ZRectMake ( x, y, width, rows * ZOS_MENU_ROW_H + 2 * ZOS_MENU_PAD );
+}
+
+ZRect ZPopupAbove ( const ZRect &tile, int aboveY, int width, int rows, int screenW )
+{
+    ZRect r = ZMenuRectAt ( 0, 0, width, rows );
+    r.x = tile.x + tile.w / 2 - width / 2;
+    if ( r.x > screenW - width - 4 ) r.x = screenW - width - 4;
+    if ( r.x < 4 ) r.x = 4;
+    r.y = aboveY - 8 - r.h;
+    if ( r.y < ZOS_MENUBAR_H + 2 ) r.y = ZOS_MENUBAR_H + 2;
+    return r;
+}
+
+int ZMenuWidth ( int widestText )
+{
+    int w = widestText + 2 * 14;
+    if ( w < ZOS_MENU_MIN_W ) w = ZOS_MENU_MIN_W;
+    if ( w > ZOS_MENU_MAX_W ) w = ZOS_MENU_MAX_W;
+    return w;
+}
+
+int ZMenuBarPackLeft ( int startX, const int *widths, int count, int pad, int *xs )
+{
+    int x = startX;
+    for ( int i = 0; i < count; ++i ) {
+        xs [i] = x;
+        x += widths [i] + 2 * pad;
+    }
+    return x;
+}
+
+void ZEllipsize ( const char *text, int maxChars, char *out, int size )
+{
+    if ( !out || size <= 0 ) return;
+    out [0] = '\0';
+    if ( !text ) return;
+    int len = (int) strlen ( text );
+    if ( maxChars < 4 ) maxChars = 4;
+    if ( len <= maxChars ) { snprintf ( out, size, "%s", text ); return; }
+    int cut = maxChars - 3;
+    while ( cut > 0 && ( (unsigned char) text [cut] & 0xC0 ) == 0x80 ) --cut;    // UTF-8 continuation byte
+    while ( cut > 0 && text [cut - 1] == ' ' ) --cut;
+    snprintf ( out, size, "%.*s...", cut, text );
 }
 
 int ZMenuRowAt ( const ZRect &menu, int rows, int px, int py )

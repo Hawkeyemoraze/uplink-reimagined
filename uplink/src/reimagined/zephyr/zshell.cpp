@@ -1,4 +1,4 @@
-// ReImagined (ZephyrOS, phase 1): the ZephyrOS desktop shell at runtime. See zshell.h.
+// ReImagined (ZephyrOS, phase 1b): the ZephyrOS desktop shell at runtime. See zshell.h.
 
 #include "stdafx.h"
 
@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,7 @@
 #include "reimagined/core/hooks.h"
 #include "reimagined/core/hudbuttons.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/smoketest/smoketest.h"
 #include "reimagined/ui/themepalette.h"
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zdraw.h"
@@ -43,8 +45,9 @@
 
 #define ZOS_OPTION          "zephyr_shell"
 #define ZOS_MENU_LEFT       10          // the ZephyrOS mark, at the left end of the menu bar
-#define ZOS_DOCK_LIFT       44          // phase 1: the dock floats above the classic bottom toolbar
+#define ZOS_TITLE_PAD       9           // space either side of a menu bar title
 #define ZOS_ACCENT          0x2EE6A8    // ZephyrOS's own accent (About window, mark)
+#define ZOS_MENU_CHARS      52          // longest menu row (bytes) before it is shortened
 
 namespace {
 
@@ -103,9 +106,274 @@ void Remove ( const char *name )
     if ( EclGetButton ( bname ) ) EclRemoveButton ( bname );
 }
 
+Button *Find ( const char *name )
+{
+    char bname [64];
+    UplinkStrncpy ( bname, name, sizeof ( bname ) );
+    return EclGetButton ( bname );
+}
+
+// ---- the classic HUD, hidden while the shell is on --------------------------------------
+//
+// The classic toolbar, the top-left date / location bar, the mini map and the toolbar's
+// feature buttons are hidden, not removed: HUDInterface::Update and the tutorial still look
+// them up every frame, and Log off still runs the classic button's own action. A hidden
+// button draws nothing and has no size, so the mouse never finds it. Turning the shell off
+// gives every hidden button its drawing and size back.
+
+typedef void (*DrawFn) ( Button *, bool, bool );
+
+// Button::draw is protected and Eclipse has no getter; a pointer to member formed in a derived
+// class reads it without touching the hot lib/eclipse files.
+struct ButtonPeek : public Button
+{
+    static DrawFn GetDraw ( Button *b ) { return b->*( &ButtonPeek::draw ); }
+};
+
+struct HiddenButton
+{
+    DrawFn draw;
+    int    width, height;
+};
+
+std::map<std::string, HiddenButton> g_hidden;
+
+void NoDraw ( Button *, bool, bool ) {}
+
+bool StartsWith ( const char *s, const char *prefix ) { return strncmp ( s, prefix, strlen ( prefix ) ) == 0; }
+
+bool IsClassicHudButton ( const char *name, bool smallMap )
+{
+    static const char *const kExact [] = {
+        "hud_software", "hud_hardware", "hud_memory", "hud_status", "hud_finance", "hud_sendmail",
+        "hud_mainmenu", "hud_topleftclick", "hud_date", "hud_location", "hud_mailmore",
+        "hud_analyser", "hud_ircclient", "hud_lanview", NULL
+    };
+    for ( int i = 0; kExact [i]; ++i ) if ( strcmp ( name, kExact [i] ) == 0 ) return true;
+    // the mini map; "worldmap_connect" is also the large map's Connect button, so only while small
+    if ( smallMap && ( strcmp ( name, "worldmap_smallmap" ) == 0 || strcmp ( name, "worldmap_connect" ) == 0
+                       || strcmp ( name, "worldmap_toprightclick" ) == 0 ) ) return true;
+    if ( StartsWith ( name, "hud_message " ) || StartsWith ( name, "hud_mission " ) || StartsWith ( name, "hud_speed " ) )
+        return true;
+    if ( StartsWith ( name, "ri_ops_" ) ) return true;              // the Ops menu and its rows
+    return RiFindHudButton ( name ) != NULL;                        // the toolbar's feature buttons (now under Utilities)
+}
+
+void HideClassicHud ()
+{
+    bool smallMap = Find ( "worldmap_smallmap" ) != NULL;
+    int n = EclGetNumButtons ();
+    for ( int i = 0; i < n; ++i ) {
+        Button *b = EclGetButtonAtIndex ( i );
+        if ( !b || !b->name || !IsClassicHudButton ( b->name, smallMap ) ) continue;
+        if ( ButtonPeek::GetDraw ( b ) == NoDraw && b->width == 0 && b->height == 0 ) continue;
+        std::map<std::string, HiddenButton>::iterator it = g_hidden.find ( b->name );
+        if ( it == g_hidden.end () ) {
+            HiddenButton h = { NULL, 0, 0 };
+            it = g_hidden.insert ( std::make_pair ( std::string ( b->name ), h ) ).first;
+        }
+        EclDirtyButton ( b->name );
+        DrawFn draw = ButtonPeek::GetDraw ( b );
+        if ( draw != NoDraw ) { it->second.draw = draw; b->RegisterDrawFunction ( NoDraw ); }
+        if ( b->width != 0 || b->height != 0 ) {
+            it->second.width = b->width; it->second.height = b->height;
+            b->width = 0; b->height = 0;
+        }
+    }
+}
+
+void RestoreClassicHud ()
+{
+    int n = EclGetNumButtons ();
+    for ( int i = 0; i < n; ++i ) {
+        Button *b = EclGetButtonAtIndex ( i );
+        if ( !b || !b->name ) continue;
+        std::map<std::string, HiddenButton>::iterator it = g_hidden.find ( b->name );
+        if ( it == g_hidden.end () ) continue;
+        if ( ButtonPeek::GetDraw ( b ) == NoDraw ) b->RegisterDrawFunction ( it->second.draw );
+        if ( b->width == 0 && b->height == 0 ) { b->width = it->second.width; b->height = it->second.height; }
+        EclDirtyButton ( b->name );
+    }
+    g_hidden.clear ();
+}
+
+void BringToFront ( const char *name )
+{
+    char bname [64];
+    UplinkStrncpy ( bname, name, sizeof ( bname ) );
+    if ( EclGetButton ( bname ) ) EclButtonBringToFront ( bname );
+}
+
+bool IsShellOrMeter ( const char *name )
+{
+    return StartsWith ( name, "ri_zos_" ) || StartsWith ( name, "svb_" );
+}
+
+// True when a button other than the shell's own (and the CPU meter) is in front of `name` and
+// overlaps r.
+bool Covered ( const char *name, const ZRect &r )
+{
+    int n = EclGetNumButtons ();
+    for ( int i = 0; i < n; ++i ) {
+        Button *b = EclGetButtonAtIndex ( i );
+        if ( !b || !b->name ) continue;
+        if ( strcmp ( b->name, name ) == 0 ) return false;
+        if ( IsShellOrMeter ( b->name ) || b->width <= 0 || b->height <= 0 ) continue;
+        if ( b->x < r.x + r.w && b->x + b->width > r.x && b->y < r.y + r.h && b->y + b->height > r.y ) return true;
+    }
+    return false;
+}
+
+// The menu bar and the dock are the desktop's own chrome: they stay in front of screens that
+// open later and reach into them (remote screen titles and text), so they always answer the
+// mouse. The classic CPU meter (top centre) stays in front of the bar, which keeps its status
+// items clear of it; the open menu and About stay in front of everything. Only reorders when
+// something else covers the bar or the dock.
+void KeepChromeInFront ()
+{
+    bool moved = false;
+    Button *dock = Find ( ZOS_BUTTON_DOCK );
+    if ( dock ) {
+        // the zone grows upwards while the dock magnifies: keep that space clear too
+        int lift = ZOS_DOCK_TILE_MAX - ZOS_DOCK_TILE;
+        ZRect r = ZRectMake ( dock->x, dock->y - lift, dock->width, dock->height + lift );
+        if ( Covered ( ZOS_BUTTON_DOCK, r ) ) { BringToFront ( ZOS_BUTTON_DOCK ); moved = true; }
+    }
+    if ( Covered ( ZOS_BUTTON_MENUBAR, ZRectMake ( 0, 0, ScreenW (), ZOS_MENUBAR_H ) ) ) {
+        BringToFront ( ZOS_BUTTON_MENUBAR );
+        int n = EclGetNumButtons ();
+        for ( int i = 0; i < n; ++i ) {                             // the CPU meter's top rows
+            Button *b = EclGetButtonAtIndex ( i );
+            if ( b && b->name && StartsWith ( b->name, "svb_" ) && strcmp ( b->name, "svb_mask" ) != 0 && b->y < ZOS_MENUBAR_H )
+                EclButtonBringToFront ( b->name );
+        }
+        moved = true;
+    }
+    if ( moved ) {
+        BringToFront ( ZOS_BUTTON_ABOUT );
+        BringToFront ( ZOS_BUTTON_MENU );
+    }
+}
+
+bool CpuMeterSpan ( int &left, int &right )
+{
+    Button *t = Find ( "svb_titlebar" );
+    if ( !t ) return false;
+    left = t->x - 14;                   // the < > priority arrows and the pin sit either side
+    right = t->x + t->width + 26;
+    return true;
+}
+
+// ---- pop-up menus (menu bar titles and dock tiles) ----------------------------------------
+
+struct Popup
+{
+    std::vector<ZMenuEntry> rows;
+    ZRect                   rect;
+    ZRect                   anchor;     // the title or tile it belongs to
+    std::string             owner;      // "title:<i>" or "app:<id>"
+};
+
+Popup g_popup;
+
+void PopupClose ()
+{
+    Remove ( ZOS_BUTTON_MENU );
+    g_popup.rows.clear ();
+    g_popup.owner.clear ();
+}
+
+void PopupDraw ( Button *button, bool highlighted, bool clicked )
+{
+    int mx, my;
+    MouseIn ( button, highlighted, mx, my );
+    int n = (int) g_popup.rows.size ();
+    if ( n == 0 ) return;
+    const char *labels [ZOS_MENU_MAX_ROWS];
+    bool enabled [ZOS_MENU_MAX_ROWS];
+    for ( int i = 0; i < n && i < ZOS_MENU_MAX_ROWS; ++i ) {
+        labels [i] = g_popup.rows [i].label.c_str ();
+        enabled [i] = g_popup.rows [i].run != NULL;
+    }
+    ZDrawMenu ( g_popup.rect, labels, enabled, n, ZMenuRowAt ( g_popup.rect, n, mx, my ) );
+}
+
+void PopupClick ( Button * )
+{
+    int n = (int) g_popup.rows.size ();
+    int row = ZMenuRowAt ( g_popup.rect, n, get_mouseX (), get_mouseY () );
+    if ( row < 0 || row >= n || !g_popup.rows [row].run ) return;
+    ZMenuEntry e = g_popup.rows [row];
+    PopupClose ();
+    e.run ( e.arg );
+}
+
+// above: a dock menu, opening upwards from the tile (aboveY: the top of the shelf).
+void PopupOpen ( const std::string &owner, std::vector<ZMenuEntry> rows, const ZRect &anchor, bool above, int aboveY )
+{
+    PopupClose ();
+    if ( rows.empty () ) return;
+
+    if ( (int) rows.size () > ZOS_MENU_MAX_ROWS ) {
+        int extra = (int) rows.size () - ( ZOS_MENU_MAX_ROWS - 1 );
+        rows.resize ( ZOS_MENU_MAX_ROWS - 1 );
+        char num [16], text [64];
+        snprintf ( num, sizeof ( num ), "%d", extra );
+        UtFormat ( text, sizeof ( text ), UT ( "reimagined.zephyr.menu.more", "{1} more..." ), num );
+        rows.push_back ( ZMenuItem ( text, NULL ) );
+    }
+
+    int widest = 0;
+    for ( size_t i = 0; i < rows.size (); ++i ) {
+        char shortText [128];
+        ZEllipsize ( rows [i].label.c_str (), ZOS_MENU_CHARS, shortText, sizeof ( shortText ) );
+        rows [i].label = shortText;
+        int w = ZTextWidth ( shortText, HELVETICA_10 );
+        if ( w > widest ) widest = w;
+    }
+
+    int n = (int) rows.size (), w = ZMenuWidth ( widest ), sw = ScreenW ();
+    ZRect r;
+    if ( above ) r = ZPopupAbove ( anchor, aboveY, w, n, sw );
+    else {
+        r = ZMenuRect ( anchor.x, w, n );
+        if ( r.x + r.w > sw - 4 ) r.x = sw - 4 - r.w;
+        if ( r.x < 4 ) r.x = 4;
+    }
+
+    g_popup.rows = rows;
+    g_popup.rect = r;
+    g_popup.anchor = anchor;
+    g_popup.owner = owner;
+
+    char bname [64];
+    UplinkStrncpy ( bname, ZOS_BUTTON_MENU, sizeof ( bname ) );
+    EclRegisterButton ( r.x, r.y, r.w, r.h, "", "", bname );
+    EclRegisterButtonCallbacks ( bname, PopupDraw, PopupClick, button_click, button_highlight );
+    EclButtonBringToFront ( bname );
+}
+
+void PopupToggle ( const std::string &owner, const std::vector<ZMenuEntry> &rows, const ZRect &anchor, bool above, int aboveY )
+{
+    if ( ZosMenuIsOpen () && g_popup.owner == owner ) { PopupClose (); return; }
+    PopupOpen ( owner, rows, anchor, above, aboveY );
+}
+
+// A menu closes when the mouse wanders well away from it and what opened it.
+void PopupAutoClose ()
+{
+    if ( !ZosMenuIsOpen () ) return;
+    const ZRect &a = g_popup.rect, &b = g_popup.anchor;
+    int x0 = ( a.x < b.x ? a.x : b.x ) - 40, y0 = ( a.y < b.y ? a.y : b.y ) - 40;
+    int x1 = ( a.x + a.w > b.x + b.w ? a.x + a.w : b.x + b.w ) + 40;
+    int y1 = ( a.y + a.h > b.y + b.h ? a.y + a.h : b.y + b.h ) + 40;
+    int mx = get_mouseX (), my = get_mouseY ();
+    if ( mx < x0 || mx > x1 || my < y0 || my > y1 ) PopupClose ();
+}
+
 // ---- dock ---------------------------------------------------------------------------------
 
-int DockBottom () { return ScreenH () - ZOS_DOCK_LIFT; }
+int DockBottom () { return ScreenH (); }        // phase 1b: the classic toolbar is gone; the dock sits at the bottom
 
 void DockDraw ( Button *button, bool highlighted, bool clicked )
 {
@@ -120,26 +388,40 @@ void DockDraw ( Button *button, bool highlighted, bool clicked )
     int baseline = g_dock.shelf.y + g_dock.shelf.h;
     for ( int i = 0; i < g_dock.count; ++i ) {
         const ZApp &a = *apps [i];
-        ZDrawDockTile ( g_dock.tiles [i], a.accent, a.icon, i == g_hover, clicked && i == g_hover );
+        ZDrawDockTile ( g_dock.tiles [i], a.id, a.accent, a.icon, i == g_hover, clicked && i == g_hover );
         if ( AppRunning ( a ) ) ZDrawRunningDot ( g_dock.tiles [i], baseline );
         if ( a.badge ) ZDrawBadge ( g_dock.tiles [i], a.badge () );
     }
 
-    // the hovered app's name, above its tile (owner request: names on hover)
-    if ( g_hover >= 0 && g_hover < g_dock.count ) {
+    // the hovered app's name, above its tile (owner request: names on hover); a menu replaces it
+    if ( g_hover >= 0 && g_hover < g_dock.count && !ZosMenuIsOpen () ) {
         const char *name = UT ( apps [g_hover]->nameKey, apps [g_hover]->name );
         int tw = ZTextWidth ( name, HELVETICA_10 );
         ZDrawLabel ( ZDockLabelRect ( g_dock.tiles [g_hover], tw, 10, ScreenW () ), name );
     }
 }
 
-void DockClick ( Button *button )
+void DockClick ( Button * )
 {
     if ( !InGame () ) return;
     std::vector<const ZApp *> apps = VisibleApps ();
     ZDockLayout l;
     ZDockCompute ( l, ScreenW (), DockBottom (), (int) apps.size (), get_mouseX (), get_mouseY (), 1.0f );
-    if ( l.hover >= 0 && l.hover < (int) apps.size () ) OpenApp ( *apps [l.hover] );
+    if ( l.hover < 0 || l.hover >= (int) apps.size () ) return;
+    const ZApp &a = *apps [l.hover];
+
+    if ( a.menu ) {
+        std::vector<ZMenuEntry> rows;
+        a.menu ( rows );
+        if ( !rows.empty () ) {
+            const ZRect &tile = l.tiles [l.hover];
+            int aboveY = l.shelf.y < tile.y ? l.shelf.y : tile.y;
+            PopupToggle ( std::string ( "app:" ) + a.id, rows, tile, true, aboveY );
+            return;
+        }
+    }
+    PopupClose ();
+    OpenApp ( a );
 }
 
 void DockUpdate ()
@@ -163,11 +445,109 @@ void DockUpdate ()
     }
 }
 
+// ---- menus --------------------------------------------------------------------------------
+
+void RunAbout   ( int ) { ZosAboutToggle (); }
+void RunHud     ( int index ) { const RiHudButton *b = RiGetHudButton ( index ); if ( b ) RiHudActivate ( b->name ); }
+void RunSave    ( int ) { RiHudActivate ( "ri_a3_save_hud" ); }
+void RunLogOff  ( int )
+{
+    // the classic log-off button still exists, hidden: run its own action
+    Button *logoff = Find ( "hud_mainmenu" );
+    if ( logoff ) logoff->MouseUp ();
+}
+void RunClassic ( int )
+{
+    ZosSetEnabled ( false );
+    create_msgbox ( (char *) "ZephyrOS", (char *) UT ( "reimagined.zephyr.classic.on",
+                    "The classic HUD is back. Turn ZephyrOS on again from the toolbar's Ops menu." ) );
+}
+
+bool HudButtonVisible ( const RiHudButton &b ) { return !b.visible || b.visible (); }
+
+void MarkMenu ( std::vector<ZMenuEntry> &rows )
+{
+    rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.menu.about", "About ZephyrOS" ), RunAbout ) );
+    const RiHudButton *save = RiFindHudButton ( "ri_a3_save_hud" );
+    if ( save && HudButtonVisible ( *save ) )
+        rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.menu.save", "Save game..." ), RunSave ) );
+    rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.menu.classic", "Use the classic HUD" ), RunClassic ) );
+    rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.menu.logoff", "Log off" ), RunLogOff ) );
+}
+
+// Every feature that used to have a toolbar or Ops menu button.
+void UtilitiesMenu ( std::vector<ZMenuEntry> &rows )
+{
+    for ( int i = 0; i < RiHudButtonCount (); ++i ) {
+        const RiHudButton *b = RiGetHudButton ( i );
+        if ( !b || !HudButtonVisible ( *b ) ) continue;
+        if ( strcmp ( b->name, "ri_a3_save_hud" ) == 0 || strcmp ( b->name, "ri_zos_toggle" ) == 0 ) continue;
+        const char *caption = b->caption ? b->caption : "";
+        const char *tooltip = b->tooltip ? b->tooltip : "";
+        std::string label = caption;
+        if ( strlen ( caption ) <= 3 && *tooltip ) {
+            // short captions ("Def", "CPU", "1x") say little in a menu: use the tooltip's title
+            // ("Gateway Monitor: threats, ..."), keeping a caption that shows a state ("1x")
+            const char *colon = strchr ( tooltip, ':' );
+            label = colon ? std::string ( tooltip, colon - tooltip ) : std::string ( tooltip );
+            if ( *caption >= '0' && *caption <= '9' ) label += std::string ( "  (" ) + caption + ")";
+        }
+        if ( label.empty () ) continue;
+        rows.push_back ( ZMenuItem ( label, RunHud, i ) );
+    }
+    if ( rows.empty () )
+        rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.menu.noutilities", "No utilities yet" ), NULL ) );
+}
+
 // ---- menu bar -----------------------------------------------------------------------------
 //
-// Phase 1 preview: the bar sits in front of the classic date / speed / log-off controls and
-// takes over their jobs (game speed in the status area, Log off in the ZephyrOS menu). It stops
-// where the classic mini map begins; phase 1b moves the mini map into a widget.
+// Left: the ZephyrOS mark and its menu, the Utilities menu, the focused app. Right: connection,
+// trace, balance, game speed and the date and time. The bar replaces the classic top-left
+// date / location bar and the mini map (the Network app opens the full map).
+
+struct MenuTitle
+{
+    bool  mark;                     // drawn with the ZephyrOS mark before the text
+    void (*rows) ( std::vector<ZMenuEntry> &rows );
+};
+
+const MenuTitle kTitles [] = { { true, MarkMenu }, { false, UtilitiesMenu } };
+const int kTitleCount = (int) ( sizeof ( kTitles ) / sizeof ( kTitles [0] ) );
+const int kMarkW = 22;              // the mark and the space after it
+
+const char *TitleText ( int i )
+{
+    return i == 0 ? "ZephyrOS" : UT ( "reimagined.zephyr.menubar.utilities", "Utilities" );
+}
+
+// Hit areas of the titles; returns the x after the last one.
+int TitleRects ( ZRect *out )
+{
+    int widths [8], xs [8];
+    for ( int i = 0; i < kTitleCount; ++i )
+        widths [i] = ZTextWidth ( TitleText ( i ), HELVETICA_10 ) + ( kTitles [i].mark ? kMarkW : 0 );
+    int end = ZMenuBarPackLeft ( ZOS_MENU_LEFT - 4, widths, kTitleCount, ZOS_TITLE_PAD, xs );
+    for ( int i = 0; i < kTitleCount; ++i )
+        out [i] = ZRectMake ( xs [i], 0, widths [i] + 2 * ZOS_TITLE_PAD, ZOS_MENUBAR_H );
+    return end;
+}
+
+std::string TitleOwner ( int i )
+{
+    char owner [16];
+    snprintf ( owner, sizeof ( owner ), "title:%d", i );
+    return owner;
+}
+
+void OpenTitle ( int i )
+{
+    if ( i < 0 || i >= kTitleCount ) return;
+    ZRect rects [8];
+    TitleRects ( rects );
+    std::vector<ZMenuEntry> rows;
+    kTitles [i].rows ( rows );
+    PopupToggle ( TitleOwner ( i ), rows, rects [i], false, 0 );
+}
 
 enum StatusKind { ZOS_STATUS_TEXT, ZOS_STATUS_PILL, ZOS_STATUS_SPEED };
 
@@ -186,13 +566,7 @@ struct StatusItem
 const int kPillPad = 8;
 const int kDotW = 10;
 
-int MenuBarWidth ()
-{
-    Button *map = EclGetButton ( (char *) "worldmap_smallmap" );
-    int sw = ScreenW ();
-    if ( map && map->x > 200 && map->x < sw ) return map->x - 4;
-    return sw;
-}
+int MenuBarWidth () { return ScreenW (); }
 
 StatusItem TextItem ( const std::string &text, int font, RiRGB colour )
 {
@@ -203,20 +577,13 @@ StatusItem TextItem ( const std::string &text, int font, RiRGB colour )
     return it;
 }
 
+// Left to right; when the bar is short the leftmost items give way first.
 std::vector<StatusItem> StatusItems ()
 {
     std::vector<StatusItem> items;
     Player *player = game->GetWorld ()->GetPlayer ();
 
-    // game speed (replaces the classic speed buttons while the shell is on)
-    {
-        StatusItem it = TextItem ( "", HELVETICA_10, RiPal ( RI_PAL_TEXT ) );
-        it.kind = ZOS_STATUS_SPEED;
-        it.width = ZSpeedControlWidth ();
-        items.push_back ( it );
-    }
-
-    // connection
+    // connection (replaces the classic location line)
     if ( player->IsConnected () && player->GetRemoteHost () ) {
         StatusItem it = TextItem ( player->GetRemoteHost ()->ip, GCI_FONT_MONO, RiPal ( RI_PAL_TEXT ) );
         it.dot = true; it.dotColour = ZHex ( 0x2EE6A8 ); it.width += kDotW;
@@ -250,22 +617,39 @@ std::vector<StatusItem> StatusItems ()
     ZFormatMoney ( player->GetBalance (), money, sizeof ( money ) );
     items.push_back ( TextItem ( money, GCI_FONT_MONO, RiPal ( RI_PAL_TEXT ) ) );
 
-    // clock (game time)
+    // game speed (replaces the classic speed buttons)
+    {
+        StatusItem it = TextItem ( "", HELVETICA_10, RiPal ( RI_PAL_TEXT ) );
+        it.kind = ZOS_STATUS_SPEED;
+        it.width = ZSpeedControlWidth ();
+        items.push_back ( it );
+    }
+
+    // date and game time (replaces the classic date line): "24 Mar  14:05"
     Date &d = game->GetWorld ()->date;
-    char clock [16];
+    char clock [16], day [8], month [8], when [48];
     ZFormatClock ( d.GetHour (), d.GetMinute (), clock, sizeof ( clock ) );
-    items.push_back ( TextItem ( clock, HELVETICA_10, RiPal ( RI_PAL_TEXT ) ) );
+    snprintf ( day, sizeof ( day ), "%d", d.GetDay () );
+    const char *monthName = Date::GetMonthName ( d.GetMonth () );
+    snprintf ( month, sizeof ( month ), "%.3s", monthName ? monthName : "" );
+    UtFormat ( when, sizeof ( when ), UT ( "reimagined.zephyr.menubar.datetime", "{1} {2}  {3}" ), day, month, clock );
+    items.push_back ( TextItem ( when, HELVETICA_10, RiPal ( RI_PAL_TEXT ) ) );
 
     return items;
 }
 
-// Lays the status items out from the right end of the bar; returns their left edges.
+// Lays the status items out from the right end of the bar, clear of the CPU meter and the
+// titles; returns their left edges (-1: not shown).
 std::vector<int> StatusLayout ( const std::vector<StatusItem> &items, int barW )
 {
     int n = (int) items.size ();
-    std::vector<int> widths ( n ), xs ( n );
+    std::vector<int> widths ( n ), xs ( n, -1 );
     for ( int i = 0; i < n; ++i ) widths [i] = items [i].width;
-    if ( n ) ZMenuBarPackRight ( barW, &widths [0], n, &xs [0] );
+    ZRect rects [8];
+    int leftLimit = TitleRects ( rects ) + 8;
+    int avoidL = 0, avoidR = 0;
+    CpuMeterSpan ( avoidL, avoidR );
+    if ( n ) ZMenuBarPackRightAvoid ( barW, &widths [0], n, avoidL, avoidR, leftLimit, &xs [0] );
     return xs;
 }
 
@@ -282,8 +666,6 @@ const char *FocusedAppName ()
     return UT ( "reimagined.zephyr.menubar.desktop", "Desktop" );
 }
 
-ZRect LogoRect () { return ZRectMake ( ZOS_MENU_LEFT - 4, 0, 22 + ZTextWidth ( "ZephyrOS", HELVETICA_10 ) + 12, ZOS_MENUBAR_H ); }
-
 void MenuBarDraw ( Button *button, bool highlighted, bool clicked )
 {
     if ( !InGame () ) return;
@@ -293,27 +675,38 @@ void MenuBarDraw ( Button *button, bool highlighted, bool clicked )
 
     ZDrawMenuBar ( barW );
 
-    // left: the mark, the name, the focused app
-    ZRect logo = LogoRect ();
-    bool logoHover = ZRectContains ( logo, mx, my ) || ZosMenuIsOpen ();
-    if ( logoHover ) ZFillRound ( ZRectMake ( logo.x, 2, logo.w, ZOS_MENUBAR_H - 4 ), 5, ZHex ( 0xFFFFFF ), 0.10f, ZHex ( 0xFFFFFF ), 0.08f );
-    ZDrawLogo ( ZOS_MENU_LEFT, 3, 16, logoHover );
-    ZText ( ZOS_MENU_LEFT + 22, 15, "ZephyrOS", HELVETICA_10, RiPal ( RI_PAL_TEXT ), 1.0f );
-    int leftEnd = logo.x + logo.w + 8;
+    // left: the titles
+    ZRect rects [8];
+    int leftEnd = TitleRects ( rects );
+    for ( int i = 0; i < kTitleCount; ++i ) {
+        bool lit = ZRectContains ( rects [i], mx, my ) || ( ZosMenuIsOpen () && g_popup.owner == TitleOwner ( i ) );
+        if ( kTitles [i].mark ) {
+            const ZRect &r = rects [i];
+            if ( lit ) ZFillRound ( ZRectMake ( r.x, 2, r.w, ZOS_MENUBAR_H - 4 ), 5, ZHex ( 0xFFFFFF ), 0.12f, ZHex ( 0xFFFFFF ), 0.08f );
+            ZDrawLogo ( r.x + ZOS_TITLE_PAD - 2, 3, 16, false );
+            ZRect textRect = ZRectMake ( r.x + kMarkW, 0, r.w - kMarkW, ZOS_MENUBAR_H );
+            ZDrawMenuTitle ( textRect, TitleText ( i ), true, false );
+        }
+        else ZDrawMenuTitle ( rects [i], TitleText ( i ), false, lit );
+    }
 
     // right: status items packed from the end of the bar
     std::vector<StatusItem> items = StatusItems ();
     std::vector<int> xs = StatusLayout ( items, barW );
-    int rightStart = items.empty () ? barW : xs [0];
+    int rightStart = barW;
+    for ( size_t i = 0; i < xs.size (); ++i ) if ( xs [i] >= 0 && xs [i] < rightStart ) rightStart = xs [i];
+    int cpuL, cpuR;
+    if ( CpuMeterSpan ( cpuL, cpuR ) && cpuL > leftEnd && cpuL < rightStart ) rightStart = cpuL;
 
+    // the focused app, dimmed, after the titles when there is room
     const char *focused = FocusedAppName ();
-    if ( leftEnd + ZTextWidth ( focused, HELVETICA_10 ) + 16 < rightStart )
-        ZText ( leftEnd, 15, focused, HELVETICA_10, RiPal ( RI_PAL_DIM ), 1.0f );
+    if ( leftEnd + 8 + ZTextWidth ( focused, HELVETICA_10 ) + 16 < rightStart )
+        ZText ( leftEnd + 8, 15, focused, HELVETICA_10, RiPal ( RI_PAL_DIM ), 1.0f );
 
     for ( size_t i = 0; i < items.size (); ++i ) {
         const StatusItem &it = items [i];
         int x = xs [i];
-        if ( x < leftEnd ) continue;                    // narrow screens: drop what does not fit
+        if ( x < 0 ) continue;                          // narrow screens: what does not fit is dropped
         if ( it.kind == ZOS_STATUS_SPEED ) {
             ZRect r = SpeedRect ( x );
             ZDrawSpeedControl ( r, game->GameSpeed (), ZSpeedSegmentAt ( r, mx, my ) );
@@ -331,24 +724,31 @@ void MenuBarDraw ( Button *button, bool highlighted, bool clicked )
     }
 }
 
+void SetSpeed ( int seg )
+{
+    game->SetGameSpeed ( seg );
+    for ( int k = 0; k < 4; ++k ) {
+        char bname [32];
+        UplinkSnprintf ( bname, sizeof ( bname ), "hud_speed %d", k );
+        EclDirtyButton ( bname );
+    }
+}
+
 void MenuBarClick ( Button *button )
 {
     int mx = get_mouseX (), my = get_mouseY ();
-    if ( ZRectContains ( LogoRect (), mx, my ) ) { ZosMenuToggle (); return; }
+
+    ZRect rects [8];
+    TitleRects ( rects );
+    for ( int i = 0; i < kTitleCount; ++i )
+        if ( ZRectContains ( rects [i], mx, my ) ) { OpenTitle ( i ); return; }
 
     std::vector<StatusItem> items = StatusItems ();
     std::vector<int> xs = StatusLayout ( items, button->width );
     for ( size_t i = 0; i < items.size (); ++i ) {
-        if ( items [i].kind != ZOS_STATUS_SPEED ) continue;
+        if ( items [i].kind != ZOS_STATUS_SPEED || xs [i] < 0 ) continue;
         int seg = ZSpeedSegmentAt ( SpeedRect ( xs [i] ), mx, my );
-        if ( seg >= 0 ) {
-            game->SetGameSpeed ( seg );
-            for ( int k = 0; k < 4; ++k ) {
-                char bname [32];
-                UplinkSnprintf ( bname, sizeof ( bname ), "hud_speed %d", k );
-                EclDirtyButton ( bname );
-            }
-        }
+        if ( seg >= 0 ) SetSpeed ( seg );
     }
 }
 
@@ -361,7 +761,7 @@ void MenuBarUpdate ()
     if ( !b ) {
         EclRegisterButton ( 0, 0, w, ZOS_MENUBAR_H, "", "", bname );
         EclRegisterButtonCallbacks ( bname, MenuBarDraw, MenuBarClick, button_click, button_highlight );
-        // in front of the classic top-left controls it replaces; screens opened later still draw over it
+        // in front of the HUD; screens opened later still draw over it
         EclButtonBringToFront ( bname );
     }
     else if ( b->width != w ) {
@@ -370,55 +770,9 @@ void MenuBarUpdate ()
     }
 }
 
-// ---- the ZephyrOS menu (under the mark) ---------------------------------------------------
-
-const int kMenuW = 170;
-const int kMenuRows = 2;
-
-const char *MenuRow ( int i )
-{
-    return i == 0 ? UT ( "reimagined.zephyr.menu.about", "About ZephyrOS" )
-                  : UT ( "reimagined.zephyr.menu.logoff", "Log off" );
-}
-
-ZRect MenuRect () { return ZMenuRect ( ZOS_MENU_LEFT - 4, kMenuW, kMenuRows ); }
-
-void MenuDraw ( Button *button, bool highlighted, bool clicked )
-{
-    int mx, my;
-    MouseIn ( button, highlighted, mx, my );
-    const char *rows [kMenuRows] = { MenuRow ( 0 ), MenuRow ( 1 ) };
-    ZRect r = MenuRect ();
-    ZDrawMenu ( r, rows, kMenuRows, ZMenuRowAt ( r, kMenuRows, mx, my ) );
-}
-
-void MenuClick ( Button * )
-{
-    int row = ZMenuRowAt ( MenuRect (), kMenuRows, get_mouseX (), get_mouseY () );
-    if ( row < 0 ) return;
-    Remove ( ZOS_BUTTON_MENU );
-    if ( row == 0 ) ZosAboutToggle ();
-    else {
-        // the classic log-off button still exists under the bar: run its own action
-        Button *logoff = EclGetButton ( (char *) "hud_mainmenu" );
-        if ( logoff ) logoff->MouseUp ();
-    }
-}
-
-// The menu closes when the mouse wanders well away from it and the mark.
-void MenuAutoClose ()
-{
-    if ( !ZosMenuIsOpen () ) return;
-    ZRect r = MenuRect (), logo = LogoRect ();
-    int x0 = ( r.x < logo.x ? r.x : logo.x ) - 40, y0 = -1;
-    int x1 = ( r.x + r.w > logo.x + logo.w ? r.x + r.w : logo.x + logo.w ) + 40, y1 = r.y + r.h + 40;
-    int mx = get_mouseX (), my = get_mouseY ();
-    if ( mx < x0 || mx > x1 || my < y0 || my > y1 ) Remove ( ZOS_BUTTON_MENU );
-}
-
 // ---- About window (first user of the window chrome) ---------------------------------------
 
-const int kAboutW = 400, kAboutH = 214;
+const int kAboutW = 420, kAboutH = 230;
 
 void AboutDraw ( Button *button, bool highlighted, bool clicked )
 {
@@ -432,11 +786,11 @@ void AboutDraw ( Button *button, bool highlighted, bool clicked )
     ZDrawLogo ( x, y, 52, false );
     int tx = x + 70;
     ZText ( tx, y + 22, "ZephyrOS", GCI_FONT_DISPLAY, RiPal ( RI_PAL_TEXT ), 1.0f );
-    ZText ( tx, y + 42, UT ( "reimagined.zephyr.about.version", "Phase 1 preview" ), HELVETICA_10, ZHex ( ZOS_ACCENT ), 1.0f );
+    ZText ( tx, y + 42, UT ( "reimagined.zephyr.about.version", "Phase 1b preview" ), HELVETICA_10, ZHex ( ZOS_ACCENT ), 1.0f );
 
     const char *lines [] = {
-        UT ( "reimagined.zephyr.about.line1", "Hover a dock tile to see its name; click to open it." ),
-        UT ( "reimagined.zephyr.about.line2", "Each app keeps its own accent colour." ),
+        UT ( "reimagined.zephyr.about.line1", "Hover a dock tile to see its name; click it to open the app" ),
+        UT ( "reimagined.zephyr.about.line2", "or its menu. Every toolbar feature lives under Utilities." ),
         UT ( "reimagined.zephyr.about.line3", "Rebuilt apps arrive in this order: Monitor, Network," ),
         UT ( "reimagined.zephyr.about.line4", "Connection, Tools, then Mail, Missions and the rest." ),
     };
@@ -457,37 +811,40 @@ void RemoveAll ()
     Remove ( ZOS_BUTTON_MENUBAR );
     Remove ( ZOS_BUTTON_DOCK );
     Remove ( ZOS_BUTTON_ABOUT );
-    Remove ( ZOS_BUTTON_MENU );
+    PopupClose ();
     g_hover = -1;
 }
 
-// Runs every frame while the HUD is visible (reimagined/core/hooks.h).
+// Runs every frame while the HUD is visible (reimagined/core/hooks.h), after the toolbar update.
 void ZosHudUpdate ()
 {
     if ( !InGame () ) return;
     if ( !ZosEnabled () ) {
-        RemoveAll ();
+        if ( Find ( ZOS_BUTTON_DOCK ) || Find ( ZOS_BUTTON_MENUBAR ) || !g_hidden.empty () ) {
+            RemoveAll ();
+            RestoreClassicHud ();
+        }
         return;
     }
+    HideClassicHud ();
     MenuBarUpdate ();
-    MenuAutoClose ();
+    PopupAutoClose ();
     DockUpdate ();
+    KeepChromeInFront ();
 }
 
 RI_REGISTER_HUD_UPDATE ( ZosHudUpdate );
 
-// Ops menu entry: turn the preview on or off.
+// Ops menu entry (on the classic toolbar): turn the shell back on.
 void ToggleClick ( Button * )
 {
     bool on = !ZosEnabled ();
     ZosSetEnabled ( on );
-    create_msgbox ( (char *) "ZephyrOS",
-                    (char *) ( on ? UT ( "reimagined.zephyr.toggle.on", "ZephyrOS preview is on: a dock at the bottom and a menu bar at the top. Hover a tile to see its name." )
-                                  : UT ( "reimagined.zephyr.toggle.off", "ZephyrOS preview is off." ) ) );
+    if ( on ) RiHudOpsClose ();
 }
 
 const RiHudButton kToggle = {
-    "ri_zos_toggle", "ZephyrOS", "Turn the ZephyrOS desktop preview (dock and menu bar) on or off",
+    "ri_zos_toggle", "ZephyrOS", "Switch to the ZephyrOS desktop: a dock at the bottom and a menu bar at the top",
     NULL, NULL, NULL,
     0, ToggleClick, NULL, 86
 };
@@ -499,14 +856,18 @@ bool ZosEnabled ()
 {
     if ( !app || !app->GetOptions () ) return false;
     Option *o = app->GetOptions ()->GetOption ( (char *) ZOS_OPTION );
-    return o && o->value != 0;
+    if ( o ) return o->value != 0;
+    // On by default. Smoke modes other than the shell's own capture the classic HUD they test.
+    const char *mode = RiSmokeModeName ();
+    if ( mode && *mode && strcmp ( mode, "zephyr" ) != 0 ) return false;
+    return true;
 }
 
 void ZosSetEnabled ( bool on )
 {
     if ( !app || !app->GetOptions () ) return;
     app->GetOptions ()->SetOptionValue ( (char *) ZOS_OPTION, on ? 1 : 0,
-        (char *) "ZephyrOS desktop shell preview: dock and menu bar (work in progress)", true, false );
+        (char *) "ZephyrOS desktop shell: dock and menu bar instead of the classic HUD", true, false );
 }
 
 int ZosDockHover () { return g_hover; }
@@ -517,6 +878,23 @@ bool ZosOpenApp ( const char *id )
     if ( !a || ( a->visible && !a->visible () ) || !InGame () ) return false;
     OpenApp ( *a );
     return true;
+}
+
+bool ZosOpenAppMenu ( const char *id )
+{
+    if ( !InGame () || !ZosEnabled () ) return false;
+    std::vector<const ZApp *> apps = VisibleApps ();
+    ZDockLayout l;
+    ZDockCompute ( l, ScreenW (), DockBottom (), (int) apps.size (), -1, -1, 0.0f );
+    for ( int i = 0; i < l.count; ++i ) {
+        if ( strcmp ( apps [i]->id, id ) != 0 || !apps [i]->menu ) continue;
+        std::vector<ZMenuEntry> rows;
+        apps [i]->menu ( rows );
+        if ( rows.empty () ) return false;
+        PopupOpen ( std::string ( "app:" ) + id, rows, l.tiles [i], true, l.shelf.y );
+        return ZosMenuIsOpen ();
+    }
+    return false;
 }
 
 void ZosComingSoon ( const char *appName )
@@ -532,29 +910,48 @@ ZRect ZosSpeedControlRect ()
     std::vector<StatusItem> items = StatusItems ();
     std::vector<int> xs = StatusLayout ( items, MenuBarWidth () );
     for ( size_t i = 0; i < items.size (); ++i )
-        if ( items [i].kind == ZOS_STATUS_SPEED ) return SpeedRect ( xs [i] );
+        if ( items [i].kind == ZOS_STATUS_SPEED && xs [i] >= 0 ) return SpeedRect ( xs [i] );
     return ZRectMake ( 0, 0, 0, 0 );
+}
+
+ZRect ZosMenuTitleRect ( int index )
+{
+    if ( index < 0 || index >= kTitleCount ) return ZRectMake ( 0, 0, 0, 0 );
+    ZRect rects [8];
+    TitleRects ( rects );
+    return rects [index];
 }
 
 bool ZosMenuIsOpen ()
 {
-    return EclGetButton ( (char *) ZOS_BUTTON_MENU ) != NULL;
+    return Find ( ZOS_BUTTON_MENU ) != NULL;
 }
 
-void ZosMenuToggle ()
+void ZosMenuToggle () { OpenTitle ( 0 ); }
+
+void ZosMenuClose () { PopupClose (); }
+
+int ZosMenuRowCount () { return ZosMenuIsOpen () ? (int) g_popup.rows.size () : 0; }
+
+std::string ZosMenuRowLabel ( int row )
 {
-    if ( ZosMenuIsOpen () ) { Remove ( ZOS_BUTTON_MENU ); return; }
-    char bname [64];
-    UplinkStrncpy ( bname, ZOS_BUTTON_MENU, sizeof ( bname ) );
-    ZRect r = MenuRect ();
-    EclRegisterButton ( r.x, r.y, r.w, r.h, "", "", bname );
-    EclRegisterButtonCallbacks ( bname, MenuDraw, MenuClick, button_click, button_highlight );
-    EclButtonBringToFront ( bname );
+    if ( !ZosMenuIsOpen () || row < 0 || row >= (int) g_popup.rows.size () ) return "";
+    return g_popup.rows [row].label;
+}
+
+ZRect ZosMenuRect () { return ZosMenuIsOpen () ? g_popup.rect : ZRectMake ( 0, 0, 0, 0 ); }
+
+std::string ZosMenuOwner () { return ZosMenuIsOpen () ? g_popup.owner : std::string (); }
+
+bool ZosClassicHudHidden ()
+{
+    Button *b = Find ( "hud_software" );
+    return b && b->width == 0 && b->height == 0 && ButtonPeek::GetDraw ( b ) == NoDraw;
 }
 
 bool ZosAboutIsOpen ()
 {
-    return EclGetButton ( (char *) ZOS_BUTTON_ABOUT ) != NULL;
+    return Find ( ZOS_BUTTON_ABOUT ) != NULL;
 }
 
 void ZosAboutToggle ()

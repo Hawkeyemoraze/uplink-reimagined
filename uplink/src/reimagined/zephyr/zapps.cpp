@@ -8,6 +8,15 @@
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zlayout.h"
 
+ZMenuEntry ZMenuItem ( const std::string &label, void (*run) ( int ), int arg )
+{
+    ZMenuEntry e;
+    e.label = label;
+    e.run = run;
+    e.arg = arg;
+    return e;
+}
+
 static std::vector<ZApp> &Apps ()
 {
     static std::vector<ZApp> list;

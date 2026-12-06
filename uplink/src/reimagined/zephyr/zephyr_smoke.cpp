@@ -1,13 +1,15 @@
-// ReImagined: smoke mode "zephyr" (ZephyrOS shell, phase 1).
+// ReImagined: smoke mode "zephyr" (ZephyrOS shell, phases 1 and 1b).
 //
 //   uplink --smoketest=zephyr
 //
-// Turns the shell on, then through the real mouse handlers: hovers a dock tile (it must
-// magnify and report the hover; screenshot with the name label), clicks the Monitor tile
-// (the hardware screen must open and the tile show as running), opens the ZephyrOS menu
-// from the menu bar mark and picks About (screenshots), closes it with its close control,
-// pauses and resumes the game from the menu bar's speed control, and turns the shell off
-// again (every shell button must go).
+// The shell is on (it is the default; other smoke modes keep the classic HUD). Through the
+// real mouse handlers: checks the classic toolbar and mini map are hidden and the dock sits at
+// the bottom, hovers a dock tile (it must magnify and report the hover; screenshot with the
+// name label), clicks the Monitor tile (the hardware screen must open), opens the ZephyrOS
+// and Utilities menus from the menu bar and the Mail dock menu (screenshots), picks
+// "New message..." from it, picks About from the ZephyrOS menu and closes it, pauses and
+// resumes the game from the menu bar's speed control, and turns the shell off again (every
+// shell button must go and the classic HUD come back).
 
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +39,7 @@ void RiSmokePassiveMouse ( int x, int y );
 namespace {
 
 int ScreenW () { return app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ); }
+int ScreenH () { return app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ); }
 
 Button *Get ( const char *name ) { return EclGetButton ( (char *) name ); }
 
@@ -71,6 +74,27 @@ void Click ( int x, int y )
     RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, x, y );
 }
 
+void ClickCentre ( const ZRect &r ) { Click ( r.x + r.w / 2, r.y + r.h / 2 ); }
+
+// Clicks row `row` of the open pop-up menu.
+void ClickMenuRow ( int row )
+{
+    ZRect m = ZosMenuRect ();
+    Click ( m.x + 30, m.y + ZOS_MENU_PAD + row * ZOS_MENU_ROW_H + ZOS_MENU_ROW_H / 2 );
+}
+
+bool Hidden ( const char *name )
+{
+    Button *b = Get ( name );
+    return !b || ( b->width == 0 && b->height == 0 );
+}
+
+bool Shown ( const char *name )
+{
+    Button *b = Get ( name );
+    return b && b->width > 0 && b->height > 0;
+}
+
 int g_monitor = -1;
 
 int Stage ( int stage, std::string &shot, std::string &error )
@@ -82,13 +106,16 @@ int Stage ( int stage, std::string &shot, std::string &error )
         case 0:
             if ( ZAppCount () < 10 ) { error = "fewer than 10 ZephyrOS apps registered"; return -1; }
             if ( RiRegistryProblemCount () != 0 ) { error = "registry problems at start-up"; return -1; }
-            if ( Get ( ZOS_BUTTON_DOCK ) ) { error = "dock present while the shell is off"; return -1; }
             ZosSetEnabled ( true );
             return 400;
 
         case 1:
         {
-            if ( !Get ( ZOS_BUTTON_DOCK ) || !Get ( ZOS_BUTTON_MENUBAR ) ) { error = "dock or menu bar missing after turning the shell on"; return -1; }
+            if ( !Get ( ZOS_BUTTON_DOCK ) || !Get ( ZOS_BUTTON_MENUBAR ) ) { error = "dock or menu bar missing with the shell on"; return -1; }
+            if ( !ZosClassicHudHidden () ) { error = "the classic toolbar is still showing under the shell"; return -1; }
+            if ( !Hidden ( "hud_date" ) || !Hidden ( "worldmap_smallmap" ) ) { error = "the classic date bar or mini map is still showing"; return -1; }
+            Button *dock = Get ( ZOS_BUTTON_DOCK );
+            if ( dock->y + dock->height + ZOS_DOCK_MARGIN != ScreenH () ) { error = "the dock is not at the bottom of the screen"; return -1; }
             g_monitor = IndexOf ( "monitor" );
             if ( g_monitor < 0 ) { error = "no Monitor app on the dock"; return -1; }
             ZRect t = RestTile ( g_monitor );
@@ -105,28 +132,56 @@ int Stage ( int stage, std::string &shot, std::string &error )
                 error = buf;
                 return -1;
             }
-            ZRect t = RestTile ( g_monitor );
-            Click ( t.x + t.w / 2, t.y + t.h / 2 );
+            ClickCentre ( RestTile ( g_monitor ) );
             return 400;
         }
 
         case 3:
             if ( li->InScreen () != SCREEN_HW ) { error = "clicking the Monitor tile did not open the hardware screen"; return -1; }
-            // the mark at the left of the menu bar opens the ZephyrOS menu
-            Click ( 18, ZOS_MENUBAR_H / 2 );
+            li->RunScreen ( SCREEN_NONE );
+            ClickCentre ( ZosMenuTitleRect ( 0 ) );         // the ZephyrOS mark
             shot = "zephyr-menu.bmp";
             return 300;
 
         case 4:
+            if ( !ZosMenuIsOpen () || ZosMenuOwner () != "title:0" ) { error = "clicking the ZephyrOS mark did not open its menu"; return -1; }
+            if ( ZosMenuRowCount () < 3 || ZosMenuRowLabel ( 0 ) != "About ZephyrOS" ) { error = "the ZephyrOS menu rows are wrong"; return -1; }
+            ClickCentre ( ZosMenuTitleRect ( 1 ) );         // Utilities
+            shot = "zephyr-utilities.bmp";
+            return 300;
+
+        case 5:
         {
-            if ( !ZosMenuIsOpen () ) { error = "clicking the ZephyrOS mark did not open its menu"; return -1; }
-            Button *menu = Get ( ZOS_BUTTON_MENU );
-            Click ( menu->x + 30, menu->y + ZOS_MENU_PAD + ZOS_MENU_ROW_H / 2 );      // About ZephyrOS
-            shot = "zephyr-about.bmp";
+            if ( !ZosMenuIsOpen () || ZosMenuOwner () != "title:1" ) { error = "clicking Utilities did not open its menu"; return -1; }
+            if ( ZosMenuRowCount () < 3 ) { error = "the Utilities menu has fewer than 3 features"; return -1; }
+            int mail = IndexOf ( "mail" );
+            if ( mail < 0 ) { error = "no Mail app on the dock"; return -1; }
+            ClickCentre ( RestTile ( mail ) );
+            shot = "zephyr-dockmenu.bmp";
             return 400;
         }
 
-        case 5:
+        case 6:
+        {
+            if ( !ZosMenuIsOpen () || ZosMenuOwner () != "app:mail" ) { error = "clicking the Mail tile did not open its dock menu"; return -1; }
+            if ( ZosMenuRowLabel ( 0 ) != "New message..." ) { error = "the Mail dock menu does not start with New message"; return -1; }
+            ZRect m = ZosMenuRect ();
+            if ( m.y + m.h > Get ( ZOS_BUTTON_DOCK )->y + Get ( ZOS_BUTTON_DOCK )->height ) { error = "the Mail dock menu is not above the dock"; return -1; }
+            ClickMenuRow ( 0 );
+            return 400;
+        }
+
+        case 7:
+            if ( ZosMenuIsOpen () ) { error = "the dock menu stayed open after picking a row"; return -1; }
+            if ( li->InScreen () != SCREEN_SENDMAIL ) { error = "New message... did not open the send mail screen"; return -1; }
+            li->RunScreen ( SCREEN_NONE );
+            ClickCentre ( ZosMenuTitleRect ( 0 ) );
+            if ( !ZosMenuIsOpen () ) { error = "the ZephyrOS menu did not open the second time"; return -1; }
+            ClickMenuRow ( 0 );                              // About ZephyrOS
+            shot = "zephyr-about.bmp";
+            return 400;
+
+        case 8:
         {
             if ( ZosMenuIsOpen () ) { error = "the ZephyrOS menu stayed open after picking About"; return -1; }
             if ( !ZosAboutIsOpen () ) { error = "About ZephyrOS did not open"; return -1; }
@@ -137,7 +192,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             return 300;
         }
 
-        case 6:
+        case 9:
         {
             if ( ZosAboutIsOpen () ) { error = "the close control did not close About"; return -1; }
             ZRect sp = ZosSpeedControlRect ();
@@ -146,7 +201,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             return 300;
         }
 
-        case 7:
+        case 10:
         {
             if ( game->GameSpeed () != GAMESPEED_PAUSED ) { error = "the menu bar pause control did not pause"; return -1; }
             ZRect sp = ZosSpeedControlRect ();
@@ -154,15 +209,22 @@ int Stage ( int stage, std::string &shot, std::string &error )
             return 300;
         }
 
-        case 8:
+        case 11:
             if ( game->GameSpeed () != GAMESPEED_NORMAL ) { error = "the menu bar play control did not resume"; return -1; }
-            li->RunScreen ( SCREEN_NONE );
             ZosSetEnabled ( false );
             return 400;
 
-        case 9:
+        case 12:
             if ( Get ( ZOS_BUTTON_DOCK ) || Get ( ZOS_BUTTON_MENUBAR ) ) { error = "shell buttons left after turning the shell off"; return -1; }
-            RiSmokeLog ( "zephyr: dock, hover, open, menu, About, speed and off all passed" );
+            if ( ZosClassicHudHidden () || !Shown ( "hud_software" ) || !Shown ( "hud_date" ) || !Shown ( "worldmap_smallmap" ) ) {
+                error = "the classic HUD did not come back after turning the shell off";
+                return -1;
+            }
+            shot = "zephyr-classic.bmp";
+            return 300;
+
+        case 13:
+            RiSmokeLog ( "zephyr: classic HUD hidden, dock, hover, open, menus, dock menu, About, speed and off all passed" );
             return 0;
     }
 

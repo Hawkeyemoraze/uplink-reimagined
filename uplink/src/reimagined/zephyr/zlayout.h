@@ -67,6 +67,13 @@ ZRect ZDockLabelRect ( const ZRect &tile, int textW, int textH, int screenW );
 // (screenW - ZOS_MENUBAR_MARGIN when count is 0).
 int ZMenuBarPackRight ( int screenW, const int *widths, int count, int *xs );
 
+// Like ZMenuBarPackRight, but no item overlaps [avoidL, avoidR) (the classic CPU meter, which
+// stays in front of the bar): an item that would is placed left of it instead. Items that would
+// start left of leftLimit are not shown (xs = -1); the rightmost items win. Returns the leftmost
+// x used.
+int ZMenuBarPackRightAvoid ( int screenW, const int *widths, int count,
+                             int avoidL, int avoidR, int leftLimit, int *xs );
+
 // The game-speed control in the menu bar: pause, normal, fast, very fast, side by side.
 #define ZOS_SPEED_SEGMENTS  4
 #define ZOS_SPEED_SEG_W     18
@@ -79,8 +86,25 @@ int ZSpeedSegmentAt ( const ZRect &r, int px, int py );
 #define ZOS_MENU_ROW_H      22
 #define ZOS_MENU_PAD        5
 
-ZRect ZMenuRect   ( int x, int width, int rows );
+#define ZOS_MENU_MAX_ROWS   16
+#define ZOS_MENU_MIN_W      150
+#define ZOS_MENU_MAX_W      360
+
+ZRect ZMenuRect   ( int x, int width, int rows );                      // under the menu bar at x
+ZRect ZMenuRectAt ( int x, int y, int width, int rows );
+// A dock menu: centred over the tile, its bottom 8 px above aboveY (the shelf top), kept on screen.
+ZRect ZPopupAbove ( const ZRect &tile, int aboveY, int width, int rows, int screenW );
 int   ZMenuRowAt  ( const ZRect &menu, int rows, int px, int py );     // -1 outside a row
+// Menu width for the widest label: padded and kept between ZOS_MENU_MIN_W and ZOS_MENU_MAX_W.
+int   ZMenuWidth  ( int widestText );
+
+// Menu bar titles packed from the left: x of each title (its hit area is widths[i] + 2 * pad
+// wide). Returns the x after the last title.
+int   ZMenuBarPackLeft ( int startX, const int *widths, int count, int pad, int *xs );
+
+// Shortens text to at most maxChars bytes, ending in "..." when cut (never splits a UTF-8
+// character). Always NUL terminates.
+void  ZEllipsize  ( const char *text, int maxChars, char *out, int size );
 
 // ---- window chrome ------------------------------------------------------------------------
 
