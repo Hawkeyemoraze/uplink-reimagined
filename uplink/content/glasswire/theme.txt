@@ -18,37 +18,58 @@ Style blur      1
 ; COLOURNAME                RED     GREEN   BLUE
 ; ==============================================
 
-Background                  0.0     0.004   0.03
-DefaultText                 0.91    0.93    1.0
-DimmedText                  0.66    0.72    0.92
-MenuText                    0.91    0.93    1.0
+; GW-11 palette: every blue below is one of these eleven tokens, taken from the
+; approved Glasswire Classic mockup. Change a token here and also the lines that
+; repeat it (theme.txt has no references). Code reads Pal* for its own drawing.
+PalBase                     0.0     0.004   0.031
+PalTrack                    0.0     0.016   0.118
+PalGlassBottom              0.024   0.047   0.235
+PalGlassTop                 0.094   0.173   0.588
+PalDeep                     0.039   0.086   0.565
+PalCore                     0.165   0.282   0.878
+PalAccent                   0.353   0.510   1.0
+PalEdge                     0.486   0.588   1.0
+PalLight                    0.616   0.698   1.0
+PalText                     0.910   0.929   1.0
+PalDim                      0.773   0.816   1.0
+
+Background                  0.0     0.004   0.031     ; Base
+DefaultText                 0.910   0.929   1.0       ; Text
+DimmedText                  0.773   0.816   1.0       ; Dim
+MenuText                    0.910   0.929   1.0       ; Text
 TitleText                   1.0     1.0     1.0
-TextBorder                  0.49    0.59    1.0
+TextBorder                  0.486   0.588   1.0       ; Edge
 
 ; Glass buttons: A is the bottom of the gradient, B the top
-ButtonNormalA               0.04    0.09    0.56
-ButtonNormalB               0.16    0.28    0.88
-ButtonHighlightedA          0.12    0.20    0.75
-ButtonHighlightedB          0.35    0.50    1.0
-ButtonClickedA              0.25    0.35    0.90
-ButtonClickedB              0.55    0.68    1.0
+ButtonNormalA               0.039   0.086   0.565     ; Deep
+ButtonNormalB               0.165   0.282   0.878     ; Core
+ButtonHighlightedA          0.165   0.282   0.878     ; Core
+ButtonHighlightedB          0.353   0.510   1.0       ; Accent
+ButtonClickedA              0.353   0.510   1.0       ; Accent
+ButtonClickedB              0.616   0.698   1.0       ; Light
 
-GlassBorder                 0.49    0.59    1.0
-GlassGlow                   0.35    0.50    1.0
+GlassBorder                 0.486   0.588   1.0       ; Edge
+GlassGlow                   0.353   0.510   1.0       ; Accent
+GlassPanelBase              0.0     0.004   0.031     ; Base
 
 ; Task manager rows: track behind, bar fades left to right
-TaskTrack                   0.0     0.016   0.12
-TaskBarLeft                 0.165   0.282   0.878
-TaskBarRight                0.616   0.698   1.0
+TaskTrack                   0.0     0.016   0.118     ; Track
+TaskBarLeft                 0.165   0.282   0.878     ; Core
+TaskBarRight                0.616   0.698   1.0       ; Light
 
-PanelBackgroundA            0.02    0.05    0.10
-PanelBackgroundB            0.04    0.08    0.42
-PanelBorder                 0.49    0.59    1.0
-PanelHighlightA             0.07    0.14    0.30
-PanelHighlightB             0.10    0.20    0.70
+; Panels: A is the bottom of the gradient, B the top (mockup .glass)
+PanelBackgroundA            0.024   0.047   0.235     ; GlassBottom
+PanelBackgroundB            0.094   0.173   0.588     ; GlassTop
+PanelBorder                 0.486   0.588   1.0       ; Edge
+PanelHighlightA             0.039   0.086   0.565     ; Deep
+PanelHighlightB             0.165   0.282   0.878     ; Core
 PanelHighlightBorder        1.0     1.0     1.0
 
-DarkPanelA                  0.01    0.03    0.08
-DarkPanelB                  0.03    0.06    0.30
+DarkPanelA                  0.0     0.016   0.118     ; Track
+DarkPanelB                  0.024   0.047   0.235     ; GlassBottom
 
-PasswordBoxBackground       0.0     0.016   0.12
+PasswordBoxBackground       0.0     0.016   0.118     ; Track
+
+; World map (GW-10): nodes and the live route in the light end of the ramp
+MapNode                     0.910   0.929   1.0       ; Text
+MapRoute                    0.616   0.698   1.0       ; Light

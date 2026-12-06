@@ -39,6 +39,7 @@
 #include "reimagined/puzzles/c5logic.h"
 #include "reimagined/puzzles/c5screen_interface.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 class SwitchboardKind : public RiC5Kind
@@ -185,8 +186,8 @@ public:
 			bool on = sw.Active ( p );
 			bool em = on && sw.PatchOnEmergency ( p );
 			if ( em )      glColor4f ( 1.0f, 0.3f, 0.25f, 1.0f );
-			else if ( on ) glColor4f ( 0.5f, 0.85f, 1.0f, 1.0f );
-			else           glColor4f ( 0.18f, 0.2f, 0.35f, 1.0f );
+			else if ( on ) RiPalColour ( RI_PAL_ACCENT, 1.0f, 0.5f, 0.85f, 1.0f );
+			else           RiPalColour ( RI_PAL_GLASSBOTTOM, 1.0f, 0.18f, 0.2f, 0.35f );
 			glBegin ( GL_LINES );
 				glVertex2i ( x1, y1 );
 				glVertex2i ( x2, y2 );
@@ -220,7 +221,7 @@ public:
 		bool on = k->sw.Active ( p );
 		if ( on ) RiC5Ui::Box ( button->x, button->y, button->width, button->height, 0.5f, 0.85f, 1.0f, 1.0f );
 		else      RiC5Ui::Box ( button->x, button->y, button->width, button->height, 0.04f, 0.05f, 0.15f, 1.0f );
-		if ( highlighted || clicked ) glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f ); else glColor4f ( 0.35f, 0.4f, 0.7f, 1.0f );
+		if ( highlighted || clicked ) glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f ); else RiPalColour ( RI_PAL_EDGE, 1.0f, 0.35f, 0.4f, 0.7f );
 		border_draw ( button );
 	}
 

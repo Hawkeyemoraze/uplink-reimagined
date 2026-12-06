@@ -42,6 +42,7 @@
 #include "reimagined/puzzles/c5logic.h"
 #include "reimagined/puzzles/c5screen_interface.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 #define STEP_SECONDS    5
@@ -307,7 +308,7 @@ public:
 		bool on = k->grid.Lit ( x, y ) && !k->breach.Armed ( k->node );
 		if ( on ) RiC5Ui::Box ( button->x, button->y, button->width, button->height, 0.85f, 0.45f, 0.15f, 1.0f );
 		else      RiC5Ui::Box ( button->x, button->y, button->width, button->height, 0.06f, 0.08f, 0.2f, 1.0f );
-		if ( highlighted || clicked ) glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f ); else glColor4f ( 0.2f, 0.2f, 0.5f, 1.0f );
+		if ( highlighted || clicked ) glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f ); else RiPalColour ( RI_PAL_CORE, 1.0f, 0.2f, 0.2f, 0.5f );
 		border_draw ( button );
 	}
 

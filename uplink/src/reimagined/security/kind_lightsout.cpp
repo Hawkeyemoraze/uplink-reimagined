@@ -40,6 +40,7 @@
 #include "reimagined/security/puzzlescreen_interface.h"
 #include "reimagined/security/securityv2.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 class LightsOutPuzzle : public RiPuzzle
@@ -174,7 +175,7 @@ public:
 	static void FrameDraw ( Button *button, bool highlighted, bool clicked )
 	{
 		clear_draw ( button->x, button->y, button->width, button->height );
-		glColor4f ( 0.2f, 0.2f, 0.5f, 1.0f );
+		RiPalColour ( RI_PAL_CORE, 1.0f, 0.2f, 0.2f, 0.5f );
 		border_draw ( button );
 	}
 
@@ -188,17 +189,17 @@ public:
 		bool on = p->grid.Lit ( x, y );
 
 		glBegin ( GL_QUADS );
-			if ( on ) glColor4f ( 0.45f, 0.75f, 1.0f, 1.0f ); else glColor4f ( 0.04f, 0.06f, 0.22f, 1.0f );
+			if ( on ) RiPalColour ( RI_PAL_ACCENT, 1.0f, 0.45f, 0.75f, 1.0f ); else RiPalColour ( RI_PAL_TRACK, 1.0f, 0.04f, 0.06f, 0.22f );
 			glVertex2i ( button->x, button->y );
 			glVertex2i ( button->x + button->width, button->y );
-			if ( on ) glColor4f ( 0.15f, 0.35f, 0.85f, 1.0f ); else glColor4f ( 0.02f, 0.03f, 0.12f, 1.0f );
+			if ( on ) RiPalColour ( RI_PAL_CORE, 1.0f, 0.15f, 0.35f, 0.85f ); else RiPalColour ( RI_PAL_TRACK, 1.0f, 0.02f, 0.03f, 0.12f );
 			glVertex2i ( button->x + button->width, button->y + button->height );
 			glVertex2i ( button->x, button->y + button->height );
 		glEnd ();
 
 		if ( highlighted || clicked ) glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
-		else if ( on )                glColor4f ( 0.6f, 0.85f, 1.0f, 1.0f );
-		else                          glColor4f ( 0.2f, 0.2f, 0.5f, 1.0f );
+		else if ( on )                RiPalColour ( RI_PAL_ACCENT, 1.0f, 0.6f, 0.85f, 1.0f );
+		else                          RiPalColour ( RI_PAL_CORE, 1.0f, 0.2f, 0.2f, 0.5f );
 		border_draw ( button );
 	}
 

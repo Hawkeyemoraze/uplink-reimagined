@@ -45,6 +45,7 @@
 #include "reimagined/security/puzzlescreen_interface.h"
 #include "reimagined/security/securityv2.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 #define PG_MAX_REGISTERS    5
@@ -245,10 +246,10 @@ public:
 		clear_draw ( button->x, button->y, button->width, button->height );
 		if ( isactive ) {
 			glBegin ( GL_QUADS );
-				glColor4f ( 0.08f, 0.10f, 0.35f, 1.0f );
+				RiPalColour ( RI_PAL_GLASSBOTTOM, 1.0f, 0.08f, 0.10f, 0.35f );
 				glVertex2i ( button->x, button->y );
 				glVertex2i ( button->x + button->width, button->y );
-				glColor4f ( 0.03f, 0.04f, 0.18f, 1.0f );
+				RiPalColour ( RI_PAL_TRACK, 1.0f, 0.03f, 0.04f, 0.18f );
 				glVertex2i ( button->x + button->width, button->y + button->height );
 				glVertex2i ( button->x, button->y + button->height );
 			glEnd ();
@@ -259,7 +260,7 @@ public:
 		char num [16];
 		snprintf ( num, sizeof ( num ), "%d", i + 1 );
 		UtFormat ( label, sizeof ( label ), UT ( "security.progression.register", "REG {1}" ), num );
-		if ( p->solved[i] ) glColor4f ( 0.3f, 1.0f, 0.3f, 1.0f ); else glColor4f ( 0.75f, 0.75f, 1.0f, 1.0f );
+		if ( p->solved[i] ) glColor4f ( 0.3f, 1.0f, 0.3f, 1.0f ); else RiPalColour ( RI_PAL_LIGHT, 1.0f, 0.75f, 0.75f, 1.0f );
 		GciDrawText ( button->x + 4, ty, label, HELVETICA_10 );
 
 		int bx = button->x + 56;
@@ -281,13 +282,13 @@ public:
 				snprintf ( text, sizeof ( text ), "?" );
 				if ( isactive ) Box ( x + 2, button->y + 3, bw - 4, button->height - 6, 0.6f, 0.85f, 1.0f );
 				else            Box ( x + 2, button->y + 3, bw - 4, button->height - 6, 0.4f, 0.4f, 0.6f );
-				glColor4f ( 0.6f, 0.85f, 1.0f, 1.0f );
+				RiPalColour ( RI_PAL_ACCENT, 1.0f, 0.6f, 0.85f, 1.0f );
 			}
 			GciDrawText ( x + 8, ty, text, HELVETICA_12 );
 		}
 
 		if ( highlighted && !p->solved[i] ) {
-			glColor4f ( 0.5f, 0.5f, 0.8f, 1.0f );
+			RiPalColour ( RI_PAL_EDGE, 1.0f, 0.5f, 0.5f, 0.8f );
 			border_draw ( button );
 		}
 	}
@@ -311,16 +312,16 @@ public:
 		bool usable = a >= 0 && a < p->count && !p->solved[a];
 
 		glBegin ( GL_QUADS );
-			if ( clicked )          glColor4f ( 0.5f, 0.5f, 0.6f, 1.0f );
-			else if ( highlighted ) glColor4f ( 0.2f, 0.2f, 0.5f, 1.0f );
-			else                    glColor4f ( 0.1f, 0.1f, 0.3f, 1.0f );
+			if ( clicked )          RiPalColour ( RI_PAL_LIGHT, 1.0f, 0.5f, 0.5f, 0.6f );
+			else if ( highlighted ) RiPalColour ( RI_PAL_CORE, 1.0f, 0.2f, 0.2f, 0.5f );
+			else                    RiPalColour ( RI_PAL_GLASSBOTTOM, 1.0f, 0.1f, 0.1f, 0.3f );
 			glVertex2i ( button->x, button->y );
 			glVertex2i ( button->x + button->width, button->y );
-			glColor4f ( 0.05f, 0.05f, 0.2f, 1.0f );
+			RiPalColour ( RI_PAL_TRACK, 1.0f, 0.05f, 0.05f, 0.2f );
 			glVertex2i ( button->x + button->width, button->y + button->height );
 			glVertex2i ( button->x, button->y + button->height );
 		glEnd ();
-		glColor4f ( 0.3f, 0.3f, 0.7f, 1.0f );
+		RiPalColour ( RI_PAL_EDGE, 1.0f, 0.3f, 0.3f, 0.7f );
 		border_draw ( button );
 
 		if ( !usable ) return;

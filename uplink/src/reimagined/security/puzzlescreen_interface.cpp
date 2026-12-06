@@ -45,6 +45,7 @@
 #include "reimagined/security/securityv2_ids.h"
 #include "reimagined/stats/lifestats.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 RI_REGISTER_REMOTE_SCREEN_OID ( OID_RI_SECURITYPUZZLESCREEN, SecurityPuzzleScreenInterface );
@@ -136,7 +137,7 @@ void SecurityPuzzleScreenInterface::Grant ()
 void SecurityPuzzleScreenInterface::HelpDraw ( Button *button, bool highlighted, bool clicked )
 {
 	clear_draw ( button->x, button->y, button->width, button->height );
-	glColor4f ( 0.6f, 0.6f, 0.75f, 1.0f );
+	RiPalColour ( RI_PAL_DIM, 1.0f, 0.6f, 0.6f, 0.75f );
 	text_draw ( button->x, button->y + 10, button->caption, button->width );		// 15px lines: 3 fit
 }
 
@@ -158,7 +159,7 @@ void SecurityPuzzleScreenInterface::StatusDraw ( Button *button, bool highlighte
 		snprintf ( line, sizeof ( line ), "%s", UT ( "security.screen.offline", "SECURITY SYSTEM OFFLINE - NOT RESPONDING" ) );
 	}
 	else if ( thisint->puzzle ) {
-		glColor4f ( 0.75f, 0.75f, 1.0f, 1.0f );
+		RiPalColour ( RI_PAL_LIGHT, 1.0f, 0.75f, 0.75f, 1.0f );
 		thisint->puzzle->StatusLine ( line, sizeof ( line ) );
 		if ( thisint->lockouts > 0 ) {
 			char extra [96];
@@ -172,7 +173,7 @@ void SecurityPuzzleScreenInterface::StatusDraw ( Button *button, bool highlighte
 
 	GciDrawText ( button->x + 2, button->y + 11, line, HELVETICA_10 );
 
-	glColor4f ( 0.2f, 0.2f, 0.5f, 1.0f );
+	RiPalColour ( RI_PAL_CORE, 1.0f, 0.2f, 0.2f, 0.5f );
 	glBegin ( GL_LINES );
 		glVertex2i ( button->x, button->y );
 		glVertex2i ( button->x + button->width, button->y );

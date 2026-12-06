@@ -42,6 +42,7 @@
 #include "reimagined/puzzles/c5screen_interface.h"
 #include "reimagined/security/securityv2.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 RI_REGISTER_REMOTE_SCREEN_OID ( OID_RI_C5_PUZZLESCREEN, PuzzleHackScreenInterface );
@@ -327,7 +328,7 @@ void PuzzleHackScreenInterface::StatusDraw ( Button *button, bool highlighted, b
 	}
 
 	RiC5Ui::TextLine ( button->x + 2, button->y + 11, line, r, g, b );
-	glColor4f ( 0.2f, 0.2f, 0.5f, 1.0f );
+	RiPalColour ( RI_PAL_CORE, 1.0f, 0.2f, 0.2f, 0.5f );
 	glBegin ( GL_LINES );
 		glVertex2i ( button->x, button->y );
 		glVertex2i ( button->x + button->width, button->y );

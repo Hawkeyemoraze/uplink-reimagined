@@ -56,6 +56,7 @@
 #include "reimagined/security/securityv2_ids.h"
 #include "reimagined/stats/lifestats.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 #define CRACKER_OFF         0
@@ -176,19 +177,19 @@ public:
 	static void BorderDraw ( Button *button, bool highlighted, bool clicked )
 	{
 		glBegin ( GL_QUADS );
-			if      ( clicked )     glColor4f ( 0.5f, 0.5f, 0.6f, ALPHA );
-			else if ( highlighted ) glColor4f ( 0.2f, 0.2f, 0.5f, ALPHA );
-			else                    glColor4f ( 0.2f, 0.2f, 0.4f, ALPHA );
+			if      ( clicked )     RiPalColour ( RI_PAL_LIGHT, ALPHA, 0.5f, 0.5f, 0.6f );
+			else if ( highlighted ) RiPalColour ( RI_PAL_CORE, ALPHA, 0.2f, 0.2f, 0.5f );
+			else                    RiPalColour ( RI_PAL_DEEP, ALPHA, 0.2f, 0.2f, 0.4f );
 			glVertex2i ( button->x, button->y );
 			glVertex2i ( button->x + button->width, button->y );
 			if      ( clicked )     glColor4f ( 0.7f, 0.7f, 0.6f, ALPHA );
-			else if ( highlighted ) glColor4f ( 0.5f, 0.5f, 0.6f, ALPHA );
-			else                    glColor4f ( 0.3f, 0.3f, 0.5f, ALPHA );
+			else if ( highlighted ) RiPalColour ( RI_PAL_LIGHT, ALPHA, 0.5f, 0.5f, 0.6f );
+			else                    RiPalColour ( RI_PAL_EDGE, ALPHA, 0.3f, 0.3f, 0.5f );
 			glVertex2i ( button->x + button->width, button->y + button->height );
 			glVertex2i ( button->x, button->y + button->height );
 		glEnd ();
 		if ( highlighted || clicked ) {
-			glColor4f ( 0.3f, 0.3f, 0.7f, 1.0f );
+			RiPalColour ( RI_PAL_EDGE, 1.0f, 0.3f, 0.3f, 0.7f );
 			border_draw ( button );
 		}
 	}

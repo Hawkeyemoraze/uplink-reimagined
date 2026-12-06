@@ -13,6 +13,7 @@
 
 #include "reimagined/ui/themedraw.h"
 #include "reimagined/ui/themestyle.h"
+#include "reimagined/ui/themepalette.h"   // GW-11
 #include "vanbakel.h"
 #include "gucci.h"
 
@@ -154,8 +155,8 @@ void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clic
 
 void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
 {
-    RiRGB a = RiThemeColour ( "PanelBackgroundA", RiRGB { 0.02f, 0.05f, 0.10f } );
-    RiRGB b = RiThemeColour ( "PanelBackgroundB", RiRGB { 0.04f, 0.08f, 0.42f } );
+    RiRGB a = RiThemeColour ( "PanelBackgroundA", RiPal ( RI_PAL_GLASSBOTTOM ) );
+    RiRGB b = RiThemeColour ( "PanelBackgroundB", RiPal ( RI_PAL_GLASSTOP ) );
     RiRGB edge = RiThemeColour ( "GlassBorder", RiMix ( b, kWhite, 0.45f ) );
 
     if ( glow && RiThemeGlow () )
@@ -166,7 +167,7 @@ void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
     // the panel's own text, so panels are nearly opaque for now.
     // ReImagined (GW-8): with frosted glass the base can be lighter, since the
     // blurred picture underneath no longer competes with the panel's text.
-    RiRGB base = RiThemeColour ( "GlassPanelBase", RiRGB { 0.0f, 0.004f, 0.03f } );
+    RiRGB base = RiThemeColour ( "GlassPanelBase", RiPal ( RI_PAL_BASE ) );
     bool blurred = RiThemeBlur ()
                    && !( app && app->GetOptions () && app->GetOptions ()->IsOptionEqualTo ( "graphics_blur", 0 ) )
                    && GciBlurRegion ( x, y, w, h );
@@ -185,8 +186,8 @@ void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
 bool RiGlassTaskTrack ( int x, int y, int w, int h, bool highlighted, bool clicked )
 {
     if ( !RiThemeGlassButtons () ) return false;
-    RiRGB track = RiThemeColour ( "TaskTrack", RiRGB { 0.0f, 0.016f, 0.12f } );
-    RiRGB edge = RiThemeColour ( "GlassBorder", RiRGB { 0.49f, 0.59f, 1.0f } );
+    RiRGB track = RiThemeColour ( "TaskTrack", RiPal ( RI_PAL_TRACK ) );
+    RiRGB edge = RiThemeColour ( "GlassBorder", RiPal ( RI_PAL_EDGE ) );
     RiDrawVGradient ( x, y, w, h, track, 0.80f, track, 0.80f );
     RiDrawOutline ( x, y, w, h, edge, clicked ? 0.95f : ( highlighted ? 0.70f : 0.25f ) );
     return true;
@@ -195,8 +196,8 @@ bool RiGlassTaskTrack ( int x, int y, int w, int h, bool highlighted, bool click
 bool RiGlassTaskBar ( int x, int y, int w, int h, bool highlighted )
 {
     if ( !RiThemeGlassButtons () ) return false;
-    RiRGB left = RiThemeColour ( "TaskBarLeft", RiRGB { 0.165f, 0.282f, 0.878f } );
-    RiRGB right = RiThemeColour ( "TaskBarRight", RiRGB { 0.616f, 0.698f, 1.0f } );
+    RiRGB left = RiThemeColour ( "TaskBarLeft", RiPal ( RI_PAL_CORE ) );
+    RiRGB right = RiThemeColour ( "TaskBarRight", RiPal ( RI_PAL_LIGHT ) );
     if ( highlighted ) {
         left = RiMix ( left, kWhite, 0.15f );
         right = RiMix ( right, kWhite, 0.15f );
@@ -244,12 +245,12 @@ bool RiGlassPanelBox ( int x, int y, int w, int h )
 bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted )
 {
     if ( !RiThemeGlassButtons () ) return false;
-    RiRGB track = RiThemeColour ( "TaskTrack", RiRGB { 0.0f, 0.016f, 0.12f } );
+    RiRGB track = RiThemeColour ( "TaskTrack", RiPal ( RI_PAL_TRACK ) );
     RiRGB left, right;
     switch ( kind ) {
         case 1:  left = RiRGB { 0.07f, 0.50f, 0.49f }; right = RiRGB { 0.35f, 0.84f, 0.82f }; break;   // data: teal
-        case 2:  left = RiThemeColour ( "TaskBarLeft", RiRGB { 0.165f, 0.282f, 0.878f } );
-                 right = RiThemeColour ( "TaskBarRight", RiRGB { 0.616f, 0.698f, 1.0f } ); break;     // program: blue
+        case 2:  left = RiThemeColour ( "TaskBarLeft", RiPal ( RI_PAL_CORE ) );
+                 right = RiThemeColour ( "TaskBarRight", RiPal ( RI_PAL_LIGHT ) ); break;     // program: blue
         case 3:  left = RiRGB { 0.30f, 0.32f, 0.40f }; right = RiRGB { 0.55f, 0.58f, 0.68f }; break;   // other: grey
         default: left = right = track; break;
     }
@@ -257,7 +258,7 @@ bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted
     float alpha = kind == 0 ? 0.8f : 0.9f;
     RiDrawHGradient ( x, y, w, h, left, alpha, right, alpha * 0.85f );
     if ( kind == 0 ) {
-        RiRGB edge = RiThemeColour ( "GlassBorder", RiRGB { 0.49f, 0.59f, 1.0f } );
+        RiRGB edge = RiThemeColour ( "GlassBorder", RiPal ( RI_PAL_EDGE ) );
         RiDrawHGradient ( x, y + h - 1, w, 1, edge, highlighted ? 0.5f : 0.15f, edge, highlighted ? 0.5f : 0.15f );
     }
     return true;
@@ -299,13 +300,13 @@ bool RiGlassMapNode ( int cx, int cy, int kind, bool highlighted )
     switch ( kind ) {
         case 1:  c = RiRGB { 0.35f, 1.0f, 0.55f }; break;    // mission target: green
         case 2:  c = RiRGB { 1.0f, 0.62f, 0.20f }; break;    // coloured: amber
-        case 3:  c = RiRGB { 0.55f, 0.95f, 1.0f }; break;    // gateway / localhost: cyan
-        default: c = RiThemeColour ( "MapNode", RiRGB { 0.80f, 0.88f, 1.0f } ); break;
+        case 3:  c = RiPal ( RI_PAL_ACCENT ); break;    // gateway / localhost (GW-11: palette accent, was cyan)
+        default: c = RiThemeColour ( "MapNode", RiPal ( RI_PAL_TEXT ) ); break;
     }
     float fx = cx + 0.5f, fy = cy + 0.5f;
     BeginBlend ();
     FillDisc ( fx, fy, highlighted ? 9.0f : 7.0f, c, 0.35f, 0.0f );           // glow
-    FillDisc ( fx, fy, 3.6f, RiRGB { 0.02f, 0.05f, 0.20f }, 0.9f, 0.9f );     // dark rim
+    FillDisc ( fx, fy, 3.6f, RiPal ( RI_PAL_GLASSBOTTOM ), 0.9f, 0.9f );     // dark rim
     FillDisc ( fx, fy, 2.6f, c, 1.0f, 0.9f );                                 // core
     FillDisc ( fx, fy, 1.0f, kWhite, 0.9f, 0.6f );                            // spark
     glPopAttrib ();
@@ -316,7 +317,7 @@ bool RiGlassMapRoute ( const int *xy, int count, int traceFrom, float phase, int
 {
     if ( !RiThemeGlassButtons () ) return false;
     if ( count < 2 ) return true;
-    RiRGB live = RiThemeColour ( "MapRoute", RiRGB { 0.45f, 0.95f, 1.0f } );
+    RiRGB live = RiThemeColour ( "MapRoute", RiPal ( RI_PAL_LIGHT ) );
     RiRGB traced = RiRGB { 1.0f, 0.25f, 0.25f };
     BeginBlend ();
     glEnable ( GL_LINE_SMOOTH );

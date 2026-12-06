@@ -28,6 +28,7 @@
 
 #include "reimagined/localization/localization.h"
 #include "reimagined/bounce/bounce_game.h"
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 
 // ---- helpers ---------------------------------------------------------------------------------
 
@@ -151,7 +152,7 @@ static bool  g_mapUp = false;
 static void InfoDraw ( Button *button, bool, bool )
 {
     glBegin ( GL_QUADS );
-        glColor4f ( 0.0f, 0.03f, 0.08f, 0.85f ); glVertex2i ( button->x, button->y + button->height );
+        RiPalColour ( RI_PAL_TRACK, 0.85f, 0.0f, 0.03f, 0.08f ); glVertex2i ( button->x, button->y + button->height );
         glVertex2i ( button->x, button->y );
         glVertex2i ( button->x + button->width, button->y );
         glVertex2i ( button->x + button->width, button->y + button->height );

@@ -12,6 +12,7 @@
 #include "options/options.h"
 
 #include "mainmenu/mainmenuscreen.h"
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11)
 
 #include "mmgr.h"
 
@@ -42,6 +43,7 @@ void MainMenuScreen::Create ()
 	RegisterButton ( SX(320) - 170, 75, 425, 60, "", "mainmenu_background" );
 	button_assignbitmap ( "mainmenu_background", "mainmenu/uplinklogo.tif" );		
 	EclRegisterButtonCallbacks ( "mainmenu_background", imagebutton_draw, NULL, NULL, NULL );
+	RiGlassKeyOutBlack ( "mainmenu_background" );   // ReImagined (GW-11): no black box on the glass backdrop
 
 	//RegisterButton ( SX(320) - 165, 75 + 60, 330, 15, "", "mainmenu_version" );
 	//button_assignbitmap ( "mainmenu_version", "mainmenu/versionnew.tif" );

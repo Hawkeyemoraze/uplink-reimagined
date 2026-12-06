@@ -25,6 +25,7 @@
 #include "reimagined/market/market_ids.h"
 #include "reimagined/market/trading_game.h"
 #include "reimagined/world/worlddata.h"
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 #define FCC_ROWS 16
@@ -221,9 +222,9 @@ public:
         int i = Index ( button );
         bool selected = i >= 0 && i < FCC_ROWS && g_visible [i] == g_selected;
         glBegin ( GL_QUADS );
-            if ( clicked || selected ) glColor4f ( 0.35f, 0.4f, 0.65f, ALPHA );
-            else if ( highlighted ) glColor4f ( 0.2f, 0.25f, 0.5f, ALPHA );
-            else glColor4f ( 0.08f, 0.1f, 0.25f, ALPHA );
+            if ( clicked || selected ) RiPalColour ( RI_PAL_CORE, ALPHA, 0.35f, 0.4f, 0.65f );
+            else if ( highlighted ) RiPalColour ( RI_PAL_CORE, ALPHA, 0.2f, 0.25f, 0.5f );
+            else RiPalColour ( RI_PAL_GLASSBOTTOM, ALPHA, 0.08f, 0.1f, 0.25f );
             glVertex2i ( button->x, button->y ); glVertex2i ( button->x + button->width, button->y );
             glVertex2i ( button->x + button->width, button->y + button->height ); glVertex2i ( button->x, button->y + button->height );
         glEnd ();

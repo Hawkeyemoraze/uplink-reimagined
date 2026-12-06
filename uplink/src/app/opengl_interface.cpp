@@ -26,6 +26,7 @@
 #include "interface/scrollbox.h"
 
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-3): glass theme style
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11)
 #include "reimagined/ui/themestyle.h"
 #include "reimagined/ui/themeimage.h"   // ReImagined (GW-9)
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
@@ -96,6 +97,8 @@ void clear_draw ( int x, int y, int w, int h )
 	glPopAttrib ();
 
 #else
+
+    if ( RiDrawThemeBackdrop ( x, y, w, h ) ) return;   // ReImagined (GW-11): glows and dot map behind everything
 
     SetColour ( "Background" );
 

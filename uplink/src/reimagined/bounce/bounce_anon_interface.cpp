@@ -40,6 +40,7 @@
 #include "reimagined/bounce/bounce_ids.h"
 #include "reimagined/bounce/bounce_game.h"
 
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
 #define AROWS   8
@@ -145,9 +146,9 @@ public:
     {
         if ( button->caption && button->caption [0] ) {
             glBegin ( GL_QUADS );
-                if ( clicked )          glColor4f ( 0.5f, 0.5f, 0.6f, ALPHA );
-                else if ( highlighted ) glColor4f ( 0.2f, 0.25f, 0.5f, ALPHA );
-                else                    glColor4f ( 0.1f, 0.12f, 0.3f, ALPHA );
+                if ( clicked )          RiPalColour ( RI_PAL_LIGHT, ALPHA, 0.5f, 0.5f, 0.6f );
+                else if ( highlighted ) RiPalColour ( RI_PAL_CORE, ALPHA, 0.2f, 0.25f, 0.5f );
+                else                    RiPalColour ( RI_PAL_GLASSBOTTOM, ALPHA, 0.1f, 0.12f, 0.3f );
                 glVertex2i ( button->x, button->y );
                 glVertex2i ( button->x + button->width, button->y );
                 glVertex2i ( button->x + button->width, button->y + button->height );

@@ -33,6 +33,7 @@
 #include "reimagined/daemon/daemon_game.h"
 #include "reimagined/daemon/daemon_ids.h"
 #include "reimagined/daemon/daemon_interface.h"
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 
 #define ROW_H       14
 #define MAX_ROWS    60
@@ -141,7 +142,7 @@ static void RowDraw ( Button *button, bool, bool )
     glEnable ( GL_SCISSOR_TEST );
     clear_draw ( button->x, button->y, button->width, button->height );
     int row = atoi ( button->name + strlen ( "ri_c3ai_row " ) );
-    if ( row >= 0 && row < MAX_ROWS && g_rowWho [row] == DAEMON_WHO_PLAYER ) glColor4f ( 0.55f, 0.6f, 0.75f, 1.0f );
+    if ( row >= 0 && row < MAX_ROWS && g_rowWho [row] == DAEMON_WHO_PLAYER ) RiPalColour ( RI_PAL_DIM, 1.0f, 0.55f, 0.6f, 0.75f );
     else SetColour ( "DefaultText" );
     if ( button->caption && button->caption [0] ) GciDrawText ( button->x + 3, button->y + 10, button->caption );
     glDisable ( GL_SCISSOR_TEST );

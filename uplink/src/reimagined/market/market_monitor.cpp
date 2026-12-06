@@ -32,6 +32,7 @@
 
 #include "world/world.h"
 #include "world/player.h"
+#include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 
 #define ROW_H       17
 #define MAX_ROWS    48
@@ -315,7 +316,7 @@ static void GraphDraw ( Button *button, bool highlighted, bool clicked )
     int x0 = button->x + 2, x1 = button->x + button->width - 3;
     int y0 = button->y + 3, y1 = button->y + button->height - 4;
 
-    glColor4f ( 0.25f, 0.3f, 0.55f, 1.0f );
+    RiPalColour ( RI_PAL_DEEP, 1.0f, 0.25f, 0.3f, 0.55f );
     glBegin ( GL_LINE_LOOP );
         glVertex2i ( button->x, button->y );
         glVertex2i ( button->x + button->width - 1, button->y );
