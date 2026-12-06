@@ -80,7 +80,13 @@ foreach ($mode in $Modes) {
     Write-Host ("[{0}/{1}] {2} ..." -f $n, $Modes.Count, $mode) -NoNewline
     $env:UPLINK_USER_DIR = $profile
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $gameArgs = @("-graphics_fullscreen", "--smoketest=$mode", "--smoketest-out=$out", "--smoketest-timeout=$TimeoutSec")
+    # The game splits its command line on every space and ignores quotes, so the output folder is passed relative
+    # to the play folder (the working directory) to keep "Uplink Project" and similar out of the argument.
+    $outArg = $out
+    $root = $PlayDir.TrimEnd('\') + '\'
+    if ($out.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) { $outArg = $out.Substring($root.Length) }
+    if ($outArg -match ' ') { Write-Host " -OutRoot must be inside -PlayDir or contain no spaces." -ForegroundColor Red; exit 1 }
+    $gameArgs = @("-graphics_fullscreen", "--smoketest=$mode", "--smoketest-out=$outArg", "--smoketest-timeout=$TimeoutSec")
     $p = Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $PlayDir -PassThru
     $null = $p.Handle   # keep a handle so ExitCode survives the wait
     if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) { try { $p.Kill() } catch {}; $rc = 124 } else { $rc = $p.ExitCode }
@@ -92,7 +98,7 @@ foreach ($mode in $Modes) {
         Copy-Item $log.FullName (Join-Path $out "debug.log")
         $all = @(Get-Content $log.FullName -ErrorAction SilentlyContinue)
         $smokeLines = @($all | Where-Object { $_ -match '\[smoketest\]' })
-        $errLines = @($all | Where-Object { $_ -match $errorPattern -and $_ -notmatch 'FAILED: 0|errors?: 0' } | Select-Object -First 8)
+        $errLines = @($all | Where-Object { $_ -match $errorPattern -and $_ -notmatch 'FAILED: 0|errors?: 0|command line option : $' } | Select-Object -First 8)
     }
     # Screenshots: BMP -> PNG
     $shots = @()
