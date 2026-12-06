@@ -84,7 +84,7 @@ bool AfterLoad ( std::string &error )
 int Stage ( int, std::string &shot, std::string &error )
 {
     (void) shot;
-    if ( !State ( error, "elite", 1.5f, false ) ) return -1;
+    if ( !State ( error, "elite", 1.75f, false ) ) return -1;
     if ( RiStatGet ( "c6.agents_elite" ) < 1 ) { error = "the elite agent was not counted"; return -1; }
     if ( RiDiffRankNow () != 3 || !Cond ( "{ \"difficulty\": { \"min\": \"elite\" } }" ) ) { error = "elite does not rank 3"; return -1; }
 
@@ -99,10 +99,10 @@ int Stage ( int, std::string &shot, std::string &error )
     std::map<std::string, float> savedTable;
     RiDiffSet ( "trace_speed", 1.0f );
     int agent = Player::TimeToTrace ( target->ip, target->ip );
-    RiDiffSet ( "trace_speed", 1.5f );
+    RiDiffSet ( "trace_speed", 1.75f );
     RiSmokeLog ( "C6 hop time: agent %d s, elite %d s", agent, elite );
     double ratio = (double) elite / (double) agent;
-    if ( agent <= 0 || ratio < 0.62 || ratio > 0.71 ) { error = "hop time on Elite is not about 1/1.5 of Agent"; return -1; }
+    if ( agent <= 0 || ratio < 0.52 || ratio > 0.62 ) { error = "hop time on Elite is not about 1/1.75 of Agent"; return -1; }
 
     // rating_gain: the player's score gain follows the knob (and nobody else's)
     {
