@@ -72,6 +72,7 @@ bool GciD3D11Init ( void *hwnd, int w, int h )
   if ( !ok ) { GciD3D11Shutdown (); return false; }
   bufW = w;
   bufH = h;
+  printf ( "Graphics: Direct3D 11 device on %s\n", usingWarp ? "WARP (software)" : "the GPU" );
   return true;
 }
 

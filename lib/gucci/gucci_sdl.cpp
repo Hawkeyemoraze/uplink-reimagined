@@ -800,6 +800,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
       SDL_GetWindowSize ( window, &dw, &dh );
       if ( !glcontext || !SDL_GetWindowWMInfo ( window, &wm ) || !GciD3D11Init ( wm.info.win.window, dw, dh ) ) {
         // could not set the presenter up: fall back to the normal GL window
+        printf ( "Graphics: Direct3D 11 presenter could not start, using the OpenGL window\n" );
         if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
         if ( glWindow ) { SDL_DestroyWindow ( glWindow ); glWindow = NULL; }
         SDL_DestroyWindow ( window );
@@ -831,6 +832,33 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   screenH = screenHeight;
   SDL_GL_SetSwapInterval ( 1 );
   _GciInitScaling ( !runFullScreen );       // ReImagined (A1)
+#ifdef _WIN32
+  if ( d3dPresent && !scalingActive ) {
+    // ReImagined: this GL driver has no off-screen buffers (e.g. Windows' GDI OpenGL 1.1), so the
+    // presenter would have nothing to show. Go back to a normal GL window.
+    printf ( "Graphics: no off-screen rendering, Direct3D 11 presenter off\n" );
+    GciD3D11Shutdown ();
+    d3dPresent = false;
+    if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
+    if ( glWindow )  { SDL_DestroyWindow ( glWindow ); glWindow = NULL; }
+    SDL_DestroyWindow ( window );
+    window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                windowWidth, windowHeight, winFlags | SDL_WINDOW_OPENGL );
+    if ( window ) glcontext = SDL_GL_CreateContext ( window );
+    if ( !window || !glcontext ) {
+      if ( window ) { SDL_DestroyWindow ( window ); window = NULL; }
+      static char fallbackError [] = "Could not initialize SDL Video after turning the Direct3D 11 presenter off.";
+      char *errorMessage = new char [ sizeof ( fallbackError ) ];
+      memcpy ( errorMessage, fallbackError, sizeof ( fallbackError ) );
+      return errorMessage;
+    }
+    screenW = screenWidth;
+    screenH = screenHeight;
+    SDL_GL_SetSwapInterval ( 1 );
+    _GciInitScaling ( !runFullScreen );
+  }
+  if ( d3dPresent ) printf ( "Graphics: Direct3D 11 presenter on\n" );
+#endif
   if ( debugging ) printf ( "done\n ");
 
   if ( debugging ) printf ( "SDL is now changing the window caption and diverse settings ...");
