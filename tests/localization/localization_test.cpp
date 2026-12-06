@@ -154,6 +154,7 @@ static void TestFormatAndPseudo ()
 	// UtFormatStr never truncates
 	std::string longarg ( 300, 'x' );
 	CHECK ( UtFormatStr ( "<{1}>", longarg.c_str () ).size () == 302 );
+	CHECK ( UtFormatStr ( "<{1}>", UtArg ( longarg.c_str () ) ).size () == 302 );
 
 	std::string ps = UtPseudoLocalise ( "Hello {1}, %d items" );
 	CHECK ( ps.find ( "{1}" ) != std::string::npos && ps.find ( "%d" ) != std::string::npos );
