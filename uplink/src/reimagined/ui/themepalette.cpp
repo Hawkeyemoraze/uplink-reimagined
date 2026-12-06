@@ -39,6 +39,7 @@ const PalEntry kPalette [RI_PAL_COUNT] = {
     { "PalLight",       { 0.616f, 0.698f, 1.000f } },   // #9DB2FF
     { "PalText",        { 0.910f, 0.929f, 1.000f } },   // #E8EDFF
     { "PalDim",         { 0.773f, 0.816f, 1.000f } },   // #C5D0FF
+    { "PalLink",        { 0.616f, 0.698f, 1.000f } },   // #9DB2FF
 };
 
 // ---- Backdrop: land cells of the world map, sampled once per screen size ----
@@ -105,8 +106,21 @@ float GlowAlpha ( float x, float y, float cx, float cy, float rx, float ry, floa
     return d >= 1.0f ? 0.0f : peak * ( 1.0f - d );
 }
 
+// GW-12: Style backdrop gradient, a diagonal three-stop wash (BackdropA at the
+// top left, BackdropB through the middle, BackdropC at the bottom right).
+bool g_gradient = false;
+RiRGB g_gradA, g_gradB, g_gradC;
+
 void BackdropColour ( float x, float y, float W, float H, RiRGB base, RiRGB glow )
 {
+    if ( g_gradient ) {
+        float t = ( x / W ) * 0.65f + ( y / H ) * 0.35f;
+        RiRGB c = t < 0.5f ? RiMix ( g_gradA, g_gradB, t * 2.0f ) : RiMix ( g_gradB, g_gradC, ( t - 0.5f ) * 2.0f );
+        // a slight darkening towards the bottom edge, where the dock sits
+        float v = y / H; if ( v > 0.7f ) c = RiMix ( c, base, ( v - 0.7f ) * 1.2f );
+        glColor3f ( c.r, c.g, c.b );
+        return;
+    }
     float a1 = GlowAlpha ( x, y, W * 0.78f, H * 0.20f, W * 0.70f, H * 0.75f, 0.30f );
     float a2 = GlowAlpha ( x, y, W * 0.10f, H * 1.00f, W * 0.55f, H * 0.62f, 0.22f );
     RiRGB c = RiMix ( RiMix ( base, glow, a2 ), glow, a1 );
@@ -149,6 +163,12 @@ bool RiDrawThemeBackdrop ( int x, int y, int w, int h )
 
     RiRGB base = RiPal ( RI_PAL_BASE );
     RiRGB glow = RiPal ( RI_PAL_CORE );
+    g_gradient = RiThemeStyleIs ( "backdrop", "gradient" );
+    if ( g_gradient ) {
+        g_gradA = RiThemeColour ( "BackdropA", RiRGB { 0.055f, 0.290f, 0.278f } );   // #0E4A47 teal
+        g_gradB = RiThemeColour ( "BackdropB", RiRGB { 0.043f, 0.106f, 0.149f } );   // #0B1B26 deep navy
+        g_gradC = RiThemeColour ( "BackdropC", RiRGB { 0.227f, 0.118f, 0.369f } );   // #3A1E5E purple
+    }
 
     glPushAttrib ( GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT | GL_LIGHTING_BIT );
     glDisable ( GL_TEXTURE_2D );
@@ -172,8 +192,9 @@ bool RiDrawThemeBackdrop ( int x, int y, int w, int h )
     }
 
     // Dotted world map in the accent colour, very faint.
-    if ( !g_dots.tried || g_dots.screenW != W || g_dots.screenH != H ) BuildDotMap ( W, H );
-    if ( !g_dots.land.empty () ) {
+    bool dots = RiThemeStyleInt ( "dots", 1 ) != 0;   // GW-12
+    if ( dots && ( !g_dots.tried || g_dots.screenW != W || g_dots.screenH != H ) ) BuildDotMap ( W, H );
+    if ( dots && !g_dots.land.empty () ) {
         RiRGB dot = RiPal ( RI_PAL_ACCENT );
         glEnable ( GL_BLEND );
         glBlendFunc ( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
@@ -232,6 +253,18 @@ void RiGlassKeyOutBlack ( const char *buttonName )
         if ( x < w - 1 ) stack.push_back ( i + 1 );
         if ( y > 0 )     stack.push_back ( i - w );
         if ( y < h - 1 ) stack.push_back ( i + w );
+    }
+
+    // GW-12: Style logo teal turns the blue metal of the logo teal.
+    if ( RiThemeStyleIs ( "logo", "teal" ) ) {
+        for ( int i = 0; i < w * h; ++i ) {
+            unsigned char *p = px + i * 4;
+            int r = p [0], g = p [1], b = p [2];
+            if ( b <= r || b <= g ) continue;
+            int ng = ( 55 * b + 45 * g ) / 100, nb = ( 70 * g + 30 * b ) / 100;
+            p [1] = (unsigned char) ( ng > 255 ? 255 : ng );
+            p [2] = (unsigned char) ( nb > 255 ? 255 : nb );
+        }
     }
 
     button->RegisterDrawFunction ( imagebutton_draw_blend );

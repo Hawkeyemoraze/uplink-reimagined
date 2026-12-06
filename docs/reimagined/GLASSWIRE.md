@@ -173,3 +173,19 @@ marked by the hidden option `theme_glasswire_default`; the Theme menu's Default 
 - Map markers and routes: `RiGlassMapNode` (glowing discs: server, mission green, coloured amber,
   gateway cyan) and `RiGlassMapRoute` (glowing line with a packet travelling each hop; traced hops red),
   on both maps. Layout positions use the map's real left edge (`RiWorldMapLargeX1`) instead of 23.
+
+## GW-11 One palette
+
+Every colour the Glasswire look draws comes from a short token ramp
+(`reimagined/ui/themepalette.*`): `PalBase`, `PalTrack`, `PalGlassBottom`, `PalGlassTop`,
+`PalDeep`, `PalCore`, `PalAccent`, `PalEdge`, `PalLight`, `PalText`, `PalDim`, `PalLink`, set as
+colour lines in `theme.txt`. Custom screens call `RiPalColour(token, alpha, classic r, g, b)`,
+which keeps the classic colour when the theme has no glass buttons. `clear_draw` paints the
+backdrop (`RiDrawThemeBackdrop`).
+
+## GW-12 Slate and teal restyle
+
+New `Style` keys: `radius` (rounded glass corners), `shine` (top-edge highlight),
+`backdrop glow|gradient` (gradient uses `BackdropA/B/C`), `dots 0|1`, `routes straight|arcs`
+(dashed arcs on the world map), `logo blue|teal`. The theme's blue art was moved onto the slate
+ramp with `tools/art/glasswire_recolour.py` (run once; idempotent).

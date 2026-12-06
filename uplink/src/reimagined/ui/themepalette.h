@@ -17,6 +17,7 @@
 //   Light       #9DB2FF  bar end, clicked fills, lit cells
 //   Text        #E8EDFF  body text
 //   Dim         #C5D0FF  secondary text
+//   Link        #9DB2FF  GW-12: links and selectable addresses (blue in every look)
 
 #ifndef RI_UI_THEMEPALETTE_H
 #define RI_UI_THEMEPALETTE_H
@@ -26,7 +27,7 @@
 enum RiPalToken {
     RI_PAL_BASE, RI_PAL_TRACK, RI_PAL_GLASSBOTTOM, RI_PAL_GLASSTOP,
     RI_PAL_DEEP, RI_PAL_CORE, RI_PAL_ACCENT, RI_PAL_EDGE, RI_PAL_LIGHT,
-    RI_PAL_TEXT, RI_PAL_DIM,
+    RI_PAL_TEXT, RI_PAL_DIM, RI_PAL_LINK,
     RI_PAL_COUNT
 };
 
