@@ -59,7 +59,7 @@ static int Stage ( int stage, std::string &, std::string &error )
             c->Disconnect (); c->Reset ();
             game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
         }
-        std::string r = RiBotExecute ( "play start 5" );
+        std::string r = RiBotExecute ( getenv ( "RI_BOTPLAY_HOPS" ) ? ( std::string ( "play start " ) + getenv ( "RI_BOTPLAY_HOPS" ) ).c_str () : "play start 5" );
         if ( r.compare ( 0, 7, "started" ) == 0 ) { s_started = true; RiSmokeLog ( "botplay: %s", r.c_str () ); }
         else FAILIF ( s_calls > 30, "play start still not possible after 30 calls: %s", r.c_str () );
         return 1000;
@@ -74,7 +74,7 @@ static int Stage ( int stage, std::string &, std::string &error )
         s_done = true;
         return 0;
     }
-    return 1000;
+    return getenv ( "RI_BOTPLAY_MS" ) ? atoi ( getenv ( "RI_BOTPLAY_MS" ) ) : 1000;
 }
 
 static bool AfterLoad ( std::string &error )

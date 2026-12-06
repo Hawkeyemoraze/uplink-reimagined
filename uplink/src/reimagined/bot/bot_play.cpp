@@ -59,12 +59,12 @@ struct State {
     Attempt cur;
     int stuck;
     Phase lastPhase;
-    int bail, hops, skipLogsBelow;
+    long lastSec; int bail, hops, skipLogsBelow;
     int toolStage, homeSteps, logWait, retries; std::string pendingLog, lastHop; std::set<int> baseline;
     std::vector<Attempt> done;
     int paid, traced, bailed, failed;
     long earned;
-    State () : phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), skipLogsBelow ( 20 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), retries ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
+    State () : lastSec ( 0 ), phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), skipLogsBelow ( 20 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), retries ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
 };
 State S;
 
@@ -211,7 +211,7 @@ std::string Step ()
         Finish ( "bailed" );
         return std::string ( head ) + "outcome=bailed\n";
     }
-    if ( S.phase == S.lastPhase ) ++S.stuck; else { S.stuck = 0; S.lastPhase = S.phase; }
+    if ( S.phase == S.lastPhase ) { if ( GameSec () != S.lastSec ) { ++S.stuck; S.lastSec = GameSec (); } } else { S.stuck = 0; S.lastPhase = S.phase; S.lastSec = GameSec (); }      // ReImagined: stuck counts game seconds, so a faster driver is not 'stuck'
     if ( S.stuck > 60 ) {
         std::string names; int n = 0;
         for ( int i = 0; i < EclGetNumButtons () && n < 12; ++i ) { Button *b = EclGetButtonAtIndex ( i ); if ( b && b->name && strncmp ( b->name, "hud_", 4 ) && strncmp ( b->name, "ri_", 3 ) ) { names += std::string ( b->name ) + ";"; ++n; } }
@@ -247,7 +247,7 @@ std::string Step ()
         // tool stage: 0 nothing run, 1 window opening, 2 aimed at the code box (cracking), then the box is filled and the window closes
         if ( S.toolStage == 1 && tool ) { X ( std::string ( "click " ) + codeBox ); S.toolStage = 2; return std::string ( head ) + "aimed Password_Breaker\n"; }
         if ( S.toolStage == 2 && tool ) return std::string ( head ) + "cracking\n";
-        if ( S.toolStage == 1 && !tool ) { S.toolStage = 0; }
+        if ( S.toolStage == 1 && !tool ) { if ( ++S.logWait > 25 ) { S.toolStage = 0; S.logWait = 0; } else return std::string ( head ) + "waiting for the Password_Breaker window\n"; }      // ReImagined: a fast driver must not read the half-filled box
         if ( S.toolStage == 0 ) {
             if ( Has ( "useridscreen_name" ) && Caption ( "useridscreen_name" ).empty () ) { std::string c = X ( "click useridscreen_name" ); X ( "type admin" ); return std::string ( head ) + "typed admin (" + c.substr ( 0, 60 ) + ") now [" + Caption ( "useridscreen_name" ) + "]\n"; }
             if ( Caption ( codeBox ).empty () ) { X ( "run Password_Breaker" ); S.toolStage = 1; return std::string ( head ) + "started Password_Breaker\n"; }
@@ -255,6 +255,7 @@ std::string Step ()
         // window closed: if the box is still empty the tool gave up, so start it again (twice at most) instead of logging in blind
         if ( Caption ( codeBox ).empty () && S.toolStage == 2 ) { S.toolStage = 0; if ( ++S.retries > 2 ) { Disconnect (); Finish ( "failed: Password_Breaker did not fill the code" ); return std::string ( head ) + "outcome=failed breaker\n"; } return std::string ( head ) + "breaker closed with an empty box: again\n"; }
         // window closed with the box filled: log in
+        if ( S.toolStage != 2 ) return std::string ( head ) + "waiting for the breaker\n";
         X ( Has ( "useridscreen_proceed" ) ? "click useridscreen_proceed" : "click passwordscreen_proceed" );
         S.toolStage = 3;
         if ( Caption ( "useridscreen_message" ).find ( "Invalid" ) != std::string::npos ) { std::string why = "failed: login refused (name [" + Caption ( "useridscreen_name" ) + "] code [" + Caption ( "useridscreen_code" ) + "] records " + X ( "peek " + ip ).substr ( 0, 120 ) + ")"; Disconnect (); Finish ( why ); return std::string ( head ) + "outcome=failed login\n"; }
@@ -296,7 +297,7 @@ std::string Step ()
             int btn = row - offset;
             if ( btn < 0 ) { X ( "click scrollup fileserverscreen_scroll" ); return std::string ( head ) + "scrolling up\n"; }
             char name [64]; snprintf ( name, sizeof ( name ), "fileserverscreen_file %d", btn );
-            if ( !Has ( name ) || X ( std::string ( "click " ) + name ).compare ( 0, 5, "error" ) == 0 ) { X ( "click scrolldown fileserverscreen_scroll" ); return std::string ( head ) + "scrolling down\n"; }
+            if ( !Has ( name ) || X ( std::string ( "click " ) + name ).compare ( 0, 5, "error" ) == 0 ) { for ( int k = 0; k < 12 && !Has ( name ); ++k ) X ( "click scrolldown fileserverscreen_scroll" ); if ( Has ( name ) ) X ( std::string ( "click " ) + name ); return std::string ( head ) + "scrolling down\n"; }      // ReImagined: scroll to the row in one step (a person scrolls fast)
             X ( S.cur.type == MISSION_STEALFILE ? "run File_Copier" : "run File_Deleter" );
             S.phase = FILEWORK; S.toolStage = 1;
             return std::string ( head ) + "started the file tool\n";
