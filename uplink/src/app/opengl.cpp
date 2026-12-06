@@ -647,6 +647,9 @@ void specialkeyboard (int key, int x, int y)
 
     if ( app->Closed () ) return;
 
+	// ReImagined (layout edit mode): the arrow keys nudge the selected window
+	if ( key >= GCI_KEY_LEFT && key <= GCI_KEY_DOWN && WindowLayoutNudgeKey ( key, ( GciGetKeyModifiers () & GCI_MOD_SHIFT ) != 0 ) ) return;
+
 	// ReImagined (A2): arrows, Home/End, Ctrl+A/C/X/V go to the text field under the mouse
 	if ( key >= GCI_KEY_LEFT ) {
 
