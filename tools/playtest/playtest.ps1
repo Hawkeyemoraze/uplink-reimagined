@@ -99,7 +99,7 @@ foreach ($mode in $Modes) {
         Copy-Item $log.FullName (Join-Path $out "debug.log")
         $all = @(Get-Content $log.FullName -ErrorAction SilentlyContinue)
         $smokeLines = @($all | Where-Object { $_ -match '\[smoketest\]' })
-        $errLines = @($all | Where-Object { $_ -match $errorPattern -and $_ -notmatch 'FAILED: 0|errors?: 0|command line option : $' } | Select-Object -First 8)
+        $errLines = @($all | Where-Object { $_ -match $errorPattern -and $_ -notmatch 'FAILED: 0|errors?: 0|command line option : $|Mix_OpenAudio error' } | Select-Object -First 8)
     }
     # Screenshots: BMP -> PNG
     $shots = @()

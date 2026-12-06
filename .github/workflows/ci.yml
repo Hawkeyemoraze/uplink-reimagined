@@ -253,8 +253,8 @@ jobs:
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke
 
       # PowerShell tools get their first real run here, not on the owner's laptop. The parse check blocks; the
-      # short playtest-all run (quick suite, newagent + bot scenarios + 1 minute session) is advisory until it has
-      # proven stable, and uploads its report.
+      # short playtest-all run (quick suite, newagent + bot scenarios + 1 minute session) blocks too (green on its first
+      # CI run) and uploads its report.
       - name: PowerShell syntax check (tools)
         shell: pwsh
         run: |
@@ -268,7 +268,6 @@ jobs:
 
       - name: playtest-all.ps1 (quick suite, bot session)
         id: playtestall
-        continue-on-error: true
         timeout-minutes: 15
         shell: pwsh
         run: |
