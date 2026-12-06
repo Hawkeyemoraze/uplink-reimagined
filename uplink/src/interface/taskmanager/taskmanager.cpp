@@ -2,6 +2,7 @@
 #include "app/app.h"
 #include "app/globals.h"
 #include "app/opengl.h"
+#include "reimagined/ui/windowdrag.h"	// ReImagined: remembered window positions
 
 #include "game/game.h"
 
@@ -208,6 +209,10 @@ void TaskManager::SetProgramTarget ( UplinkObject *newprogramtarget, char *targe
 
 		if ( task )
 			task->SetTarget ( programtarget, targetstring, targetint );
+
+		// ReImagined: bring back where the player last dragged this kind of window
+		if ( task )
+			WindowLayoutApply ( targetprogram );
 
 		targetprogramreason = 1;
 		lasttargetprogram = targetprogram;

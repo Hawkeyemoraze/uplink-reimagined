@@ -6,6 +6,7 @@
 // Task Manager tool windows: raise on click, drag from several buttons of the window,
 // a plain click that must not move anything, the Close button, and the program limit.
 
+#include <stdio.h>
 #include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
@@ -171,6 +172,15 @@ bool TestTool ( const char *tool, std::string &error )
     }
     if ( dragged == 0 ) return Fail ( error, "no part of the %s window could drag it", tool );
     RiSmokeLog ( "ui: %s window %d buttons, dragged from %d of %d parts", tool, (int) members.size (), dragged, candidates );
+    // The drag is remembered per kind of tool (windowlayout.txt in the profile folder)
+    {
+        std::string text, want = g_tool;
+        for ( size_t k = 0; k < want.size (); ++k ) if ( want [k] == ' ' ) want [k] = '_';
+        FILE *f = fopen ( ( std::string ( app->userpath ) + "windowlayout.txt" ).c_str (), "rb" );
+        if ( f ) { char buf [512]; size_t n; while ( ( n = fread ( buf, 1, sizeof ( buf ), f ) ) > 0 ) text.append ( buf, n ); fclose ( f ); }
+        if ( text.find ( want + " " ) == std::string::npos ) return Fail ( error, "the %s drag was not remembered in windowlayout.txt", tool );
+    }
+
 
     // a plain click on a part must not move anything
     {

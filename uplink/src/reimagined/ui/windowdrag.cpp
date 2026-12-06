@@ -20,6 +20,12 @@
 #include "interface/taskmanager/uplinktask.h"
 
 #include "reimagined/ui/windowdrag.h"
+#include "reimagined/platform/atomicfile.h"
+
+#include <map>
+#include <string>
+#include <fstream>
+#include <sstream>
 
 #include "mmgr.h"
 
@@ -44,6 +50,55 @@ static int appliedX = 0, appliedY = 0;			// How far the window has been moved fr
 // buttons. They are found by name instead: "<prefix> <pid>" and "<prefix>_xxx <pid>".
 static const char *nameprefixes [] = { "passwordbreaker", "dictionaryhacker", "iplookup", "probe", "defrag", NULL };
 
+
+//
+// Remembered window offsets: how far the player has dragged each kind of tool window from
+// where the game placed it, kept in windowlayout.txt in the profile folder ("<tool> <dx> <dy>")
+//
+
+#define WINDOWLAYOUT_LIMIT 900						// Ignore absurd offsets from a hand-edited file
+
+static std::map<std::string, std::pair<int,int> > layout;
+static bool layoutloaded = false;
+
+static std::string LayoutPath ()
+{
+	return std::string ( app->userpath ) + "windowlayout.txt";
+}
+
+static void LayoutLoad ()
+{
+	if ( layoutloaded ) return;
+	layoutloaded = true;
+
+	std::ifstream in ( LayoutPath ().c_str () );
+	std::string line;
+	while ( std::getline ( in, line ) ) {
+		std::istringstream ls ( line );
+		std::string name;
+		int dx, dy;
+		if ( ls >> name >> dx >> dy && abs ( dx ) <= WINDOWLAYOUT_LIMIT && abs ( dy ) <= WINDOWLAYOUT_LIMIT )
+			layout [name] = std::make_pair ( dx, dy );
+	}
+}
+
+static void LayoutSave ()
+{
+	std::ostringstream out;
+	for ( std::map<std::string, std::pair<int,int> >::iterator i = layout.begin (); i != layout.end (); ++i )
+		out << i->first << " " << i->second.first << " " << i->second.second << "\n";
+	RiAtomicWriteText ( LayoutPath (), out.str () );
+}
+
+static bool TaskToolName ( int pid, std::string &name )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	if ( !tw || !tw->name || !tw->name [0] ) return false;
+	name = tw->name;
+	for ( size_t i = 0; i < name.size (); ++i )
+		if ( name [i] == ' ' ) name [i] = '_';			// names are one word in the file
+	return true;
+}
 
 static void AddMember ( const char *name )
 {
@@ -252,10 +307,58 @@ void WindowDragMouseMove ( int x, int y )
 
 }
 
+void WindowLayoutApply ( int pid )
+{
+
+	std::string tool;
+	if ( !game || !game->IsRunning () || !TaskToolName ( pid, tool ) ) return;
+
+	LayoutLoad ();
+	std::map<std::string, std::pair<int,int> >::iterator it = layout.find ( tool );
+	if ( it == layout.end () ) return;
+
+	// Any button of the window will do to find the rest: ask the window itself
+	UplinkTask *task = (UplinkTask *) SvbGetTask ( pid );
+	if ( !task ) return;
+
+	EclStartRecording ();
+	task->MoveTo ( 0, 0, 0 );
+	EclStopRecording ();
+	for ( int i = 0; i < EclGetNumRecorded (); ++i )
+		EclMoveButtonBy ( EclGetRecorded (i), it->second.first, it->second.second );
+
+}
+
+void WindowLayoutReset ()
+{
+
+	layout.clear ();
+	layoutloaded = true;
+	LayoutSave ();
+
+}
+
 bool WindowDragMouseUp ()
 {
 
 	bool wasdragging = dragging;
+
+	if ( dragging && ( appliedX != 0 || appliedY != 0 ) && nummembers > 0 ) {
+
+		// Remember the move for this kind of tool, on top of any earlier one
+		int pid = PidFromName ( members [0] );
+		std::string tool;
+		if ( pid != -1 && TaskToolName ( pid, tool ) ) {
+			LayoutLoad ();
+			std::pair<int,int> &o = layout [tool];
+			o.first  += appliedX;
+			o.second += appliedY;
+			if ( abs ( o.first ) > WINDOWLAYOUT_LIMIT ) o.first = o.first < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
+			if ( abs ( o.second ) > WINDOWLAYOUT_LIMIT ) o.second = o.second < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
+			LayoutSave ();
+		}
+
+	}
 
 	armed = false;
 	dragging = false;
