@@ -206,9 +206,10 @@ void ZDrawDockTile ( const ZRect &tile, const char *art, unsigned accent, int ic
     // soft shadow under the tile
     ZFillRound ( ZRectMake ( tile.x + 1, tile.y + 3, tile.w - 2, tile.h - 1 ), rad, kBlack, 0.0f, kBlack, 0.35f );
 
-    // phase 1b: the hi-res art when the theme ships it
+    // phase 1b: the hi-res art when the theme ships it. It is translucent glass, so hover only
+    // lifts the top a touch (a full white wash turns it milky); magnification does the rest.
     if ( art && ZIconDrawArt ( art, tile, 1.0f ) ) {
-        if ( hovered ) ZFillRound ( tile, rad, kWhite, 0.12f, kWhite, 0.04f );
+        if ( hovered ) ZFillRound ( tile, rad, kWhite, 0.07f, kWhite, 0.0f );
         if ( pressed ) ZFillRound ( tile, rad, kBlack, 0.28f, kBlack, 0.28f );
         return;
     }

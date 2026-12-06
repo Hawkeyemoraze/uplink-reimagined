@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
 # ReImagined (ZephyrOS, phase 1b): draws the hi-res ZephyrOS app icons and mark.
 #
-# Every icon is drawn from scratch here (no outside art), at 4x and scaled down
-# for clean edges, then written as a 256 x 256 RGBA TIFF (LZW). The dock draws
-# them as mipmapped textures, so they stay sharp from the resting 40 px tile up
-# to a magnified tile at 4x render scale. Colours match the fixed per-app
-# accents in uplink/src/reimagined/zephyr/zapps_default.cpp.
+# Every icon is drawn from scratch here (no outside art), at 3x and scaled down
+# for clean edges, then written as a 512 x 512 RGBA TIFF (LZW). The look is
+# liquid coloured glass: a translucent tinted body that is denser at its edges,
+# light pooling at the bottom (caustic), a bright refraction rim lit from the top
+# left, a soft sheen, and a frosted white glyph that glows into the glass. The
+# dock draws them as mipmapped textures, so they stay sharp from the resting
+# 40 px tile up to a magnified tile at 4x render scale and beyond. Colours match
+# the fixed per-app accents in uplink/src/reimagined/zephyr/zapps_default.cpp.
 #
 #   python3 tools/art/zephyr_icons.py                 # writes uplink/content/glasswire/zephyr/
 #   python3 tools/art/zephyr_icons.py --sheet x.png   # also writes a preview sheet
 #
-# Needs Pillow.
+# Needs Pillow and numpy.
 
 import argparse
+import colorsys
 import math
 import os
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = 256            # output size (px)
-SS = 4               # supersampling
+OUT = 512            # output size (px)
+SS = 3               # supersampling
 S = OUT * SS         # drawing size
 
 APPS = [
@@ -53,6 +58,21 @@ def lighten(c, t):
 
 def darken(c, t):
     return mix(c, (0, 0, 0), t)
+
+
+def hsv_adjust(c, sat=1.0, val=1.0):
+    """Scales a colour's saturation and value (keeps its hue): vivid light and deep glass."""
+    h, sv, v = colorsys.rgb_to_hsv(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
+    r, g, b = colorsys.hsv_to_rgb(h, min(1.0, sv * sat), min(1.0, v * val))
+    return (int(r * 255 + 0.5), int(g * 255 + 0.5), int(b * 255 + 0.5))
+
+
+def vivid(c):
+    return hsv_adjust(c, 1.10, 1.30)
+
+
+def deep_of(c):
+    return hsv_adjust(c, 1.10, 0.55)
 
 
 def P(v):
@@ -118,7 +138,7 @@ def glyph_gateway(d, deep):
 
 
 def glyph_terminal(d, deep):
-    rrect(d, (0.16, 0.22, 0.84, 0.78), 0.06, fill=(11, 18, 32, 255), outline=(255, 255, 255, 200), width=0.018)
+    rrect(d, (0.16, 0.22, 0.84, 0.78), 0.06, fill=(8, 14, 26, 215), outline=(255, 255, 255, 220), width=0.018)
     d.line([(P(0.17), P(0.32)), (P(0.83), P(0.32))], fill=(255, 255, 255, 70), width=int(P(0.01)))
     for i, c in enumerate([(255, 95, 87), (254, 188, 46), (40, 200, 64)]):
         circle(d, 0.23 + 0.05 * i, 0.27, 0.014, fill=c + (255,))
@@ -163,13 +183,14 @@ def glyph_network(d, deep):
 
 
 def glyph_missions(d, deep):
-    cx, cy = 0.47, 0.53
+    cx, cy = 0.46, 0.54
     for r, col in ((0.29, WHITE), (0.225, deep + (255,)), (0.165, WHITE), (0.10, deep + (255,)), (0.045, WHITE)):
         circle(d, cx, cy, r, fill=col)
-    # a dart in the bullseye, flying in from the top right
-    thick_line(d, [(cx + 0.02, cy - 0.02), (0.78, 0.22)], 0.035, WHITE)
-    d.polygon([(P(0.78), P(0.22)), (P(0.84), P(0.13)), (P(0.80), P(0.24)), (P(0.87), P(0.20))], fill=WHITE)
-    d.polygon([(P(0.75), P(0.19)), (P(0.83), P(0.12)), (P(0.81), P(0.25)), (P(0.88), P(0.17))], fill=(255, 255, 255, 230))
+    # a dart in the bullseye, flying in from the top right, with two pairs of flights
+    thick_line(d, [(cx + 0.015, cy - 0.015), (0.80, 0.20)], 0.032, WHITE)
+    for sx, sy in ((0.755, 0.245), (0.715, 0.285)):
+        thick_line(d, [(sx, sy), (sx + 0.075, sy + 0.005)], 0.026, WHITE)
+        thick_line(d, [(sx, sy), (sx - 0.005, sy - 0.075)], 0.026, WHITE)
 
 
 def glyph_tools(d, deep):
@@ -217,40 +238,122 @@ GLYPHS = {
 }
 
 
+# ---- liquid glass ------------------------------------------------------------------------
+
+YY, XX = np.mgrid[0:S, 0:S].astype(np.float32) / S
+
+
+def blur(a, radius):
+    """Gaussian blur of a 0..1 float map (radius as a fraction of the icon)."""
+    im = Image.fromarray(np.clip(a * 255.0 + 0.5, 0, 255).astype(np.uint8), "L")
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(P(radius))), dtype=np.float32) / 255.0
+
+
+def mask_arr(inset=0.0, radius=0.235):
+    return np.asarray(squircle_mask(inset, radius), dtype=np.float32) / 255.0
+
+
+def ellipse_arr(cx, cy, rx, ry, soft):
+    m = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(m).ellipse([P(cx - rx), P(cy - ry), P(cx + rx), P(cy + ry)], fill=255)
+    return blur(np.asarray(m, dtype=np.float32) / 255.0, soft)
+
+
+class Canvas:
+    """Premultiplied float RGBA, composited with "over"."""
+
+    def __init__(self):
+        self.p = np.zeros((S, S, 3), np.float32)
+        self.a = np.zeros((S, S), np.float32)
+
+    def over(self, colour, alpha):
+        # colour: (r, g, b) 0..255 or an (S, S, 3) array; alpha: (S, S) 0..1
+        c = np.asarray(colour, np.float32) / 255.0
+        alpha = np.clip(alpha, 0.0, 1.0)
+        self.p = c * alpha[..., None] + self.p * ( 1.0 - alpha[..., None] )
+        self.a = alpha + self.a * ( 1.0 - alpha )
+
+    def image(self):
+        a = np.clip(self.a, 0.0, 1.0)
+        rgb = np.where(a[..., None] > 1e-4, self.p / np.maximum(a[..., None], 1e-4), 0.0)
+        out = np.dstack([np.clip(rgb, 0, 1) * 255.0, a * 255.0])
+        return Image.fromarray((out + 0.5).astype(np.uint8), "RGBA")
+
+
+def gradient(c0, c1, t):
+    c0 = np.asarray(c0, np.float32)
+    c1 = np.asarray(c1, np.float32)
+    return c0 + ( c1 - c0 ) * t[..., None]
+
+
 def tile(top, bottom, glyph_fn, deep):
-    mask = squircle_mask()
-    face = vgradient((S, S), top, bottom)
+    accent = mix(top, bottom, 0.5)
+    M = mask_arr()
 
-    # soft light from the top left
-    glow = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(glow).ellipse([P(-0.25), P(-0.35), P(0.85), P(0.55)], fill=70)
-    glow = glow.filter(ImageFilter.GaussianBlur(P(0.08)))
-    face = Image.composite(Image.new("RGBA", (S, S), (255, 255, 255, 255)), face, glow)
+    # light comes from the top left: k is +1 on the top-left edge, -1 on the bottom right
+    vx, vy = XX - 0.5, YY - 0.5
+    norm = np.sqrt(vx * vx + vy * vy) + 1e-6
+    k = ( -vx - vy ) / ( norm * math.sqrt(2.0) )
+    lit = np.clip(k, 0, 1) ** 1.4
+    back = np.clip(-k, 0, 1) ** 1.4
 
-    # the artwork with a soft drop shadow
+    # how close to the rim (the glass is thicker, so denser and brighter, near its edges)
+    edge = np.clip(( 1.0 - blur(M, 0.05) ) * 2.4, 0, 1) * M
+
+    cv = Canvas()
+
+    # 1. the tinted body: clear in the middle, denser towards the rim, vivid at the top left
+    #    and deep at the bottom right
+    t = np.clip(XX * 0.35 + YY * 0.65, 0, 1)
+    body = gradient(vivid(top), deep_of(bottom), t)
+    cv.over(body, M * ( 0.58 + 0.36 * edge ))
+
+    # 2. light pooling at the bottom (caustic), the glass focusing what comes in at the top
+    cv.over(vivid(lighten(bottom, 0.25)), ellipse_arr(0.55, 0.97, 0.44, 0.20, 0.08) * M * 0.75)
+    cv.over(vivid(lighten(top, 0.20)), ellipse_arr(0.26, 0.12, 0.30, 0.12, 0.08) * M * 0.35)
+
+    # 3. the luminous inner edge, strongest where the light enters and leaves
+    edge_thin = np.clip(( 1.0 - blur(M, 0.025) ) * 2.4, 0, 1) * M
+    cv.over(vivid(lighten(accent, 0.30)), edge_thin * ( 0.10 + 0.40 * lit + 0.35 * back ))
+
+    # 4. the glyph: frosted white glass that glows into the body and casts a deep shadow
     art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     glyph_fn(ImageDraw.Draw(art), deep)
-    shadow_alpha = art.split()[3].point(lambda a: a * 0.35)
-    shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    shadow.putalpha(shadow_alpha)
-    shadow = shadow.filter(ImageFilter.GaussianBlur(P(0.018)))
-    face.alpha_composite(shadow, (0, int(P(0.018))))
-    face.alpha_composite(art)
+    g = np.asarray(art, dtype=np.float32) / 255.0
+    ga = g[..., 3]
+    cv.over(vivid(lighten(accent, 0.15)), blur(ga, 0.045) * M * 0.40)          # glow
+    sh = np.roll(blur(ga, 0.014), int(P(0.018)), axis=0)
+    cv.over(deep_of(darken(accent, 0.35)), sh * M * 0.55)                      # depth shadow
+    tv = np.clip(( YY - 0.2 ) / 0.6, 0, 1)
+    white = ( g[..., 0] > 0.92 ) & ( g[..., 1] > 0.92 ) & ( g[..., 2] > 0.92 )
+    # white parts are glass too: slightly see-through, tinted towards the bottom, with a
+    # brighter edge where they bend the light; coloured parts (screens, cut-outs) stay solid
+    tint = gradient((255, 255, 255), lighten(vivid(accent), 0.50), tv)
+    grgb = np.where(white[..., None], tint, g[..., :3] * 255.0)
+    galpha = np.where(white, 0.86 - 0.06 * tv, 0.98)
+    cv.over(grgb, ga * galpha * M)
+    gedge = ga * np.clip(1.0 - ( blur(ga, 0.006) - 0.45 ) * 2.5, 0, 1)
+    cv.over((255, 255, 255), np.where(white, gedge, 0.0) * M * 0.75)
+    top_edge = np.clip(ga - np.roll(ga, int(P(0.008)), axis=0), 0, 1)          # light catching the glyph's top edges
+    cv.over((255, 255, 255), blur(top_edge, 0.003) * M * 0.95)
 
-    # gloss over the top half, a light rim and a darker base line
-    gloss = Image.new("L", (S, S), 0)
-    gd = ImageDraw.Draw(gloss)
-    for y in range(int(S * 0.5)):
-        gd.line([(0, y), (S, y)], fill=int(46 * (1 - y / (S * 0.5))))
-    face = Image.composite(Image.new("RGBA", (S, S), (255, 255, 255, 255)), face, gloss)
+    # 5. a tinted reflection across the top, over the glyph too (it sits inside the glass),
+    #    and glints where the curve of the glass catches the light
+    sheen = ellipse_arr(0.40, -0.04, 0.58, 0.26, 0.06) * np.clip(1.0 - YY * 2.2, 0, 1)
+    cv.over(lighten(vivid(top), 0.55), sheen * M * 0.16)
+    band = blur(np.clip(mask_arr(0.024, 0.212) - mask_arr(0.042, 0.196), 0, 1), 0.006)
+    cv.over((255, 255, 255), band * M * 0.70 * lit ** 4)
+    cv.over(vivid(lighten(bottom, 0.45)), band * M * 0.55 * back ** 4)
 
-    rim = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(rim).rounded_rectangle([P(0.004), P(0.004), S - 1 - P(0.004), S - 1 - P(0.004)],
-                                          radius=P(0.232), outline=(255, 255, 255, 70), width=int(P(0.012)))
-    face.alpha_composite(rim)
+    # 6. the refraction rim: a crisp bright line lit from the top left, vivid where it leaves
+    ring = np.clip(M - mask_arr(0.014, 0.225), 0, 1)
+    ring = blur(ring, 0.003) * M
+    cv.over((255, 255, 255), ring * ( 0.04 + 0.90 * lit ))
+    cv.over(vivid(lighten(bottom, 0.35)), ring * 0.80 * back)
+    hair = np.clip(M - mask_arr(0.005, 0.232), 0, 1)
+    cv.over((255, 255, 255), hair * ( 0.22 + 0.60 * lit ))
 
-    face.putalpha(mask)
-    return face.resize((OUT, OUT), Image.LANCZOS)
+    return cv.image().resize((OUT, OUT), Image.LANCZOS)
 
 
 def app_icon(accent):
@@ -294,14 +397,34 @@ def main():
     icons.append(lg)
 
     if args.sheet:
-        pad = 24
-        sheet = Image.new("RGBA", (pad + len(icons) * (OUT + pad), OUT + 2 * pad + 140), (14, 22, 28, 255))
-        for i, im in enumerate(icons):
-            x = pad + i * (OUT + pad)
-            sheet.alpha_composite(im, (x, pad))
-            small = im.resize((48, 48), Image.LANCZOS)
-            sheet.alpha_composite(small, (x + (OUT - 48) // 2, OUT + pad + 40))
-        sheet.save(args.sheet)
+        write_sheet(icons, args.sheet)
+
+
+def write_sheet(icons, path):
+    """Preview: the icons at 256 px on the game's backdrop, then a dock row at 80 px."""
+    cols, cell, pad = 6, 256, 28
+    rows = ( len(icons) + cols - 1 ) // cols
+    w = pad + cols * ( cell + pad )
+    h = pad + rows * ( cell + pad ) + 150
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = np.clip(( xx / w ) * 0.6 + ( yy / h ) * 0.4, 0, 1)[..., None]
+    bg = np.asarray((10, 40, 44), np.float32) * ( 1 - t ) + np.asarray((34, 20, 60), np.float32) * t
+    sheet = Image.fromarray(bg.astype(np.uint8), "RGB").convert("RGBA")
+    for i, im in enumerate(icons):
+        x = pad + ( i % cols ) * ( cell + pad )
+        y = pad + ( i // cols ) * ( cell + pad )
+        sheet.alpha_composite(im.resize((cell, cell), Image.LANCZOS), (x, y))
+    # a dock shelf with the icons at 80 px
+    n, size, gap = len(icons), 80, 14
+    shelf_w = n * size + ( n - 1 ) * gap + 2 * 16
+    sx, sy = ( w - shelf_w ) // 2, h - 130
+    shelf = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(shelf).rounded_rectangle([sx, sy, sx + shelf_w, sy + size + 32], radius=26,
+                                            fill=(20, 28, 40, 170), outline=(255, 255, 255, 40), width=2)
+    sheet.alpha_composite(shelf)
+    for i, im in enumerate(icons):
+        sheet.alpha_composite(im.resize((size, size), Image.LANCZOS), (sx + 16 + i * ( size + gap ), sy + 16))
+    sheet.save(path)
 
 
 if __name__ == "__main__":

@@ -70,13 +70,16 @@ Menus hold at most 16 rows ("N more..." after that) and shorten long rows with "
 
 ## Hi-res art
 
-Dock tiles and the ZephyrOS mark use 256 x 256 RGBA art in
-`uplink/content/glasswire/zephyr/<app id>.tif` and `logo.tif`, drawn at 4x and downsampled by
-`tools/art/zephyr_icons.py` (Pillow; `--sheet preview.png` writes a contact sheet). The game
-loads them as mipmapped textures (`zicons.*`), so tiles stay sharp at every UI scale and
-render scale up to 4x and smooth while they magnify. A theme can override any of them in
-`<theme>/zephyr/`; a missing file falls back to the vector tile. Menus, labels and the menu
-bar are vector shapes and text, which sharp scaling draws at full resolution.
+Dock tiles and the ZephyrOS mark use 512 x 512 RGBA art in
+`uplink/content/glasswire/zephyr/<app id>.tif` and `logo.tif`, drawn at 3x and downsampled by
+`tools/art/zephyr_icons.py` (Pillow and numpy; `--sheet preview.png` writes a contact sheet on
+the game's backdrop). The look is liquid coloured glass (owner request): a translucent tinted
+body that is denser and brighter towards its rim, light pooling at the bottom, a crisp
+refraction rim and corner crescents lit from the top left, and a frosted glass glyph that
+glows into the body. The game loads the art as mipmapped textures (`zicons.*`), so tiles stay
+sharp at every UI scale and render scale and smooth while they magnify. A theme can override
+any of them in `<theme>/zephyr/`; a missing file falls back to the vector tile. Menus, labels
+and the menu bar are vector shapes and text, which sharp scaling draws at full resolution.
 
 ## Theme
 
