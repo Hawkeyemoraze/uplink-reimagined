@@ -25,11 +25,38 @@ int notoriety = RiHeatNotoriety ();    // the hotter of RiHeatTotal and the reac
 | B5 grudges | daily | corp heat is at least `RiWorldCompanyHeat` for the five worst grudges |
 | Share price crashed after your hack, ruined company's revenge, professional jealousy | C1 (`DEFENSE.md`) | corp +10, agent +30, agent +12 |
 
-Every game day each faction loses 2 (`data/defense/base.json`, `heat.decay_per_day`);
-a liquidated company and a jailed or dead agent drop to 0. Saved in the
-`"HEAT.table"` block (v1). `heat.cpp` has no engine dependencies and is covered
-by `ri_c1_tests`. There is no screen of its own: the Gateway Monitor shows
-words, not numbers.
+### Tiers (feds and corp heat)
+
+`feds` and every `corp:*` key has five tiers. Reaching a tier sets a **floor**: for a while the
+heat cannot be lowered below the tier's entry heat (not by daily cooling, and not by effects that
+halve heat, such as a raid). When the floor period ends the tier steps down by one and its own
+(shorter) floor starts. Cooling per day also depends on the tier. Values are in
+`data/defense/base.json` under `heat.tiers`:
+
+| Tier | Lore | Entry heat = floor | Cooling/day | Floor holds | Threats |
+|---|---|---|---|---|---|
+| 1 | petty, not worth chasing | 1 | 9 | none | none |
+| 2 | local police | 20 | 4 | 10 days | feds may backtrace (`min_heat` 20) |
+| 3 | regional police | 40 | 2.5 | 20 days | same, more often as notoriety grows |
+| 4 | national agency | 60 | 1.5 | 40 days | same |
+| 5 | international | 80 | 0.75 | 90 days | feds may raid (`raid_min_heat` 80) |
+
+A tier 5 manhunt takes roughly five months to cool completely. The `heat_cooling` difficulty knob
+(C6) scales both cooling and how fast a floor lapses (Story 1.5, Veteran 0.85, Elite 0.7).
+
+**Big crimes jump tiers.** `heat.tiers.crimes` in the data file: hacking a bank sends feds and
+that bank's company to tier 2, a government system sends feds to tier 3, and "named" systems
+(Global Criminal Database) go to tier 4. The jump raises heat to the tier's entry heat. A crime
+at or below the tier you already hold adds `repeat_heat` (2) instead, so repeat offences do not
+snowball. A tier going up posts a news item and a Script Daemon line (feds from tier 2, a
+company from tier 3). Rival agents and factions keep the flat `decay_per_day` (2).
+
+API: `RiHeatTier ( key )`, `RiHeatFloorDaysLeft ( key )`, `RiHeatRaiseToTier ( key, tier )`,
+`RiHeatTierDaily ( coolingScale, floorScale )`, `RiHeatForget ( key )`. The tier state is saved in
+its own block, `"HEAT.tiers"` (v1); `"HEAT.table"` is unchanged. An old save with no tier block
+starts every floor fresh at the heat it already has. A liquidated company and a jailed or dead
+agent drop to 0 (and lose their tier). `heat.cpp` has no engine dependencies and is covered by
+`ri_c1_tests`. There is no screen of its own: the Gateway Monitor shows words, not numbers.
 
 ## Difficulty knobs
 

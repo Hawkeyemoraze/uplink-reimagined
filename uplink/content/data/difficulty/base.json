@@ -19,6 +19,7 @@
         "c1_warning":         { "min": 0.25, "max": 2.0, "label": "Intrusion warning time", "key": "reimagined.c6.knob_c1_warning",         "harder": "down" },
         "c1_damage":          { "min": 0.25, "max": 2.0, "label": "Strike damage",          "key": "reimagined.c6.knob_c1_damage",          "harder": "up" },
         "c1_cooldown":        { "min": 0.25, "max": 2.0, "label": "Time between attacks",   "key": "reimagined.c6.knob_c1_cooldown",        "harder": "down" },
+        "heat_cooling":       { "min": 0.25, "max": 2.0, "label": "Heat cooling speed",     "key": "reimagined.c6.knob_heat_cooling",       "harder": "down" },
         "c3_suspicion_decay": { "min": 0.25, "max": 2.0, "label": "Suspicion fade",         "key": "reimagined.c6.knob_c3_suspicion_decay", "harder": "down" },
         "c3_tap_discovery":   { "min": 0.25, "max": 2.0, "label": "Route Tap discovery",    "key": "reimagined.c6.knob_c3_tap_discovery",   "harder": "up" },
         "c5_window":          { "min": 0.25, "max": 2.0, "label": "Breach window",          "key": "reimagined.c6.knob_c5_window",          "harder": "down" },
@@ -28,16 +29,16 @@
     "presets": [
         { "id": "story", "label": "Story", "rank": 0, "values": {
             "trace_speed": 0.6, "trace_min_seconds": 2.0, "payment": 1.25, "crack_time": 0.75, "fine": 0.5,
-            "security_level": -1, "npc_agent_skill": 0.8, "c1_aggression": 0.4, "c1_warning": 2.0, "c1_damage": 0.5,
+            "security_level": -1, "npc_agent_skill": 0.8, "c1_aggression": 0.4, "c1_warning": 2.0, "c1_damage": 0.5, "heat_cooling": 1.5,
             "c3_suspicion_decay": 2.0, "c3_tap_discovery": 0.6, "c5_window": 1.5, "c5_budget": 1.5, "b5_consequence": 0.75 } },
         { "id": "agent", "label": "Agent", "rank": 1, "values": { } },
         { "id": "veteran", "label": "Veteran", "rank": 2, "values": {
             "trace_speed": 1.25, "payment": 0.9, "crack_time": 1.15, "fine": 1.25,
-            "security_level": 1, "npc_agent_skill": 1.1, "c1_aggression": 1.3, "c1_warning": 0.9,
+            "security_level": 1, "npc_agent_skill": 1.1, "c1_aggression": 1.3, "c1_warning": 0.9, "heat_cooling": 0.85,
             "c3_tap_discovery": 1.2, "b5_consequence": 1.2 } },
         { "id": "elite", "label": "Elite", "rank": 3, "values": {
             "trace_speed": 1.5, "trace_min_seconds": 0.5, "payment": 0.8, "crack_time": 1.3, "fine": 1.5,
-            "security_level": 1, "npc_agent_skill": 1.25, "c1_aggression": 1.6, "c1_warning": 0.75, "c1_damage": 1.25,
+            "security_level": 1, "npc_agent_skill": 1.25, "c1_aggression": 1.6, "c1_warning": 0.75, "c1_damage": 1.25, "heat_cooling": 0.7,
             "c3_suspicion_decay": 0.75, "c3_tap_discovery": 1.4, "c5_window": 0.8, "c5_budget": 0.85, "b5_consequence": 1.4 } }
     ]
 }

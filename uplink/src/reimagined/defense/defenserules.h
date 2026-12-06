@@ -24,6 +24,8 @@
 #include <utility>
 #include <vector>
 
+#include "reimagined/heat/heat.h"
+
 class RiJson;
 
 // Strike kinds (saved: never renumber).
@@ -74,7 +76,11 @@ struct RiDefConfig
     int     floodHoursMin, floodHoursMax;
     int     frameDays;              // a planted record left this long hurts
     int     bountyDays;             // a bounty stands this long
-    double  heatDecayPerDay;
+    double  heatDecayPerDay;        // rival agents and factions; feds and corp heat cools by tier
+    RiHeatTierConfig heatTiers;     // heat.tiers (docs/reimagined/HEAT.md)
+    int     crimeBankFeds, crimeBankCorp, crimeGovFeds;    // tier a big crime jumps to, 0 = none
+    std::vector< std::pair<std::string, int> > crimeNamed; // computer name -> feds tier
+    double  crimeRepeatHeat;        // added when the crime's tier is not above the one already held
 
     RiDefConfig ();                                     // the defaults of data/defense/base.json
     void Apply ( const RiJson &root );                  // patch from a data file; unknown keys ignored

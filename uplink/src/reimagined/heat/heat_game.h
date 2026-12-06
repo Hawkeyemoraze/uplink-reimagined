@@ -15,7 +15,7 @@ void RiHeatOnMissionCompleted ( Mission *mission, Person *person );     // corp 
 // Once a game day (called by the C1 daily event): decay, the grudges of the
 // reactive world (B5) become corp heat, bankrupt companies and jailed or dead
 // agents cool to nothing.
-void RiHeatDaily ( double decayPerDay );
+void RiHeatDaily ( double decayPerDay );          // decayPerDay is for rival agents and factions; feds and corp heat cools by tier (HEAT.md)
 
 // The player's notoriety as C1 and C6 see it: the hotter of RiHeatTotal and
 // the reactive world's notoriety.
