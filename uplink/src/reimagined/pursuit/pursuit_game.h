@@ -15,6 +15,8 @@ void  RiPursuitOnHop ( Connection *connection, const char *hopIp );
 void  RiPursuitOnConnect ();
 void  RiPursuitUpdate ();                       // every Player::Update: runs the lockout countdown
 
+bool  RiPursuitPenaltyPending ();               // a loaded save was over halfway through a trace
+std::string RiPursuitSavedInfo ();
 bool  RiPursuitIsCompromised ( const char *ip );
 void  RiPursuitCompromise ( const char *ip );
 int   RiPursuitLastResponse ();                 // RI_PURSUIT_RESP_*

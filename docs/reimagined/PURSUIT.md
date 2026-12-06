@@ -13,4 +13,4 @@ The trace walks the bounce route hop by hop (vanilla). ReImagined scales each ho
 **Target responses** happen once, when the trace is half done, with a chance rising with heat tier and security:
 tip-off (feds heat up), reroute (a hop goes offline: bounce Reroute button), lockout (dropped after 20 seconds, tier 3+).
 
-State is per connection and is not saved (a loaded game starts a fresh pursuit). Bot commands: `BOT.md`. Smoke mode: `pursuit`.
+The state is saved in the `PURSUIT.state` extension block (v1): compromised hops, whether the target responded, the last response. The original login always drops the connection, so a trace cannot resume after a load. If a trace was over halfway when saved, the load costs a feds tip-off (heat) once. Bot: `trace` shows `saved_progress`, `saved_hops` and `penalty_pending` while disconnected. Bot commands: `BOT.md`. Smoke mode: `pursuit`.
