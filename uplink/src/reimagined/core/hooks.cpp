@@ -18,6 +18,12 @@ static std::vector<RiReturnKeyFn> &ReturnKeys ()
     return list;
 }
 
+static std::vector<RiHudUpdateFn> &HudUpdates ()
+{
+    static std::vector<RiHudUpdateFn> list;
+    return list;
+}
+
 bool RiRegisterTick ( RiTickFn fn, const char *name )
 {
     if ( !fn ) {
@@ -46,6 +52,27 @@ bool RiRegisterReturnKey ( RiReturnKeyFn fn, const char *name )
         }
     ReturnKeys ().push_back ( fn );
     return true;
+}
+
+bool RiRegisterHudUpdate ( RiHudUpdateFn fn, const char *name )
+{
+    if ( !fn ) {
+        RiRegistryReportProblem ( "hooks", "HUD update '%s' has no function", name ? name : "(null)" );
+        return false;
+    }
+    for ( size_t i = 0; i < HudUpdates ().size (); ++i )
+        if ( HudUpdates () [i] == fn ) {
+            RiRegistryReportProblem ( "hooks", "HUD update '%s' registered twice", name ? name : "(null)" );
+            return false;
+        }
+    HudUpdates ().push_back ( fn );
+    return true;
+}
+
+void RiRunHudUpdates ()
+{
+    std::vector<RiHudUpdateFn> &list = HudUpdates ();
+    for ( size_t i = 0; i < list.size (); ++i ) list [i] ();
 }
 
 int RiTickCount () { return (int) Ticks ().size (); }
