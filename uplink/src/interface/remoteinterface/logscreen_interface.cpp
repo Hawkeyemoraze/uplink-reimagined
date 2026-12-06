@@ -33,7 +33,12 @@
 #include "world/computer/computerscreen/logscreen.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/windowdrag.h"	// ReImagined: list rows follow a resized screen
+
 #include "mmgr.h"
+
+// ReImagined (layout system): rows on show, more when the player made the screen taller
+static int RiLogRows () { return WindowLayoutRemoteRows ( 15, 15 ); }
 
 
 int LogScreenInterface::baseoffset = 0;
@@ -104,7 +109,7 @@ void LogScreenInterface::ScrollUpClick ( Button *button )
 		
 	if ( baseoffset >= numlogs ) baseoffset = numlogs - 1;
 
-	for ( int i = 0; i < 15; ++i ) {
+	for ( int i = 0; i < RiLogRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 		char name [128];
 		UplinkSnprintf ( name, sizeof ( name ), "logscreen_log %d", i );
@@ -120,7 +125,7 @@ void LogScreenInterface::ScrollDownClick ( Button *button )
 	--baseoffset;
 	if ( baseoffset < 0 ) baseoffset = 0;
 
-	for ( int i = 0; i < 15; ++i ) {
+	for ( int i = 0; i < RiLogRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 		char name [128];
 		UplinkSnprintf ( name, sizeof ( name ), "logscreen_log %d", i );
@@ -183,7 +188,7 @@ void LogScreenInterface::ScrollChange ( char *scrollname, int newValue )
 
     baseoffset = GetLastItem ( &logbank->logs ) - newValue;
 
-	for ( int i = 0; i < 15; ++i ) {
+	for ( int i = 0; i < RiLogRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 		char name [128];
 		UplinkSnprintf ( name, sizeof ( name ), "logscreen_log %d", i );
@@ -292,7 +297,7 @@ void LogScreenInterface::Create ( ComputerScreen *newcs )
 		
 		// Create the log entries
 
-		for ( int i = 0; i < 15; ++i ) {
+		for ( int i = 0; i < RiLogRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "logscreen_log %d", i );
@@ -306,7 +311,7 @@ void LogScreenInterface::Create ( ComputerScreen *newcs )
 		*/
 		int nbLogs = GetNbItems ( &logbank->logs );
 
-		if ( nbLogs >= 15 ) {
+		if ( nbLogs >= RiLogRows () ) {	// ReImagined: rows follow the screen size
 
 			// Create the scroll bar
 
@@ -347,7 +352,7 @@ void LogScreenInterface::CreateScrollBar ( int nbItems )
 {
 
     ScrollBox::CreateScrollBox( "logscreen_scroll", 420, 140, 15, 
-	                            15 * 15, nbItems, 15, 0,  ScrollChange );
+	                            RiLogRows () * 15, nbItems, RiLogRows (), 0,  ScrollChange );	// ReImagined
 
 }
 
@@ -362,7 +367,7 @@ void LogScreenInterface::Remove ()
 		EclRemoveButton ( "logscreen_datetitle" );
 		EclRemoveButton ( "logscreen_actiontitle" );
 
-		for ( int i = 0; i < 15; ++i ) {
+		for ( int i = 0; i < RiLogRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "logscreen_log %d", i );
@@ -407,7 +412,7 @@ void LogScreenInterface::Update ()
 
 	if ( newnumlogs != previousnumlogs ) {
 
-		for ( int i = 0; i < 15; ++i ) {
+		for ( int i = 0; i < RiLogRows (); ++i ) {	// ReImagined: rows follow the screen size
 
 			char name [128];
 			UplinkSnprintf ( name, sizeof ( name ), "logscreen_log %d", i );
@@ -430,7 +435,7 @@ void LogScreenInterface::Update ()
 		int indexLastItem = GetLastItem ( &logbank->logs );
 		ScrollBox *sb = ScrollBox::GetScrollBox("logscreen_scroll");
 
-		if ( newnumlogs >= 15 ) {
+		if ( newnumlogs >= RiLogRows () ) {	// ReImagined: rows follow the screen size
 			if ( !sb ) {
 				baseoffset = indexLastItem;
 				CreateScrollBar ( newnumlogs );

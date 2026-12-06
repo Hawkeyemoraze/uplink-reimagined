@@ -27,6 +27,15 @@
 #include "interface/taskmanager/uplinktask.h"
 
 #include "reimagined/smoketest/smoketest.h"
+#include "app/serialise.h"
+#include "game/data/data.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/connection.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/computerscreen/computerscreen.h"
 
 void RiSmokeMouse ( int button, int state, int x, int y );
 void RiSmokeMouseMove ( int x, int y );
@@ -290,6 +299,53 @@ bool TestResize ( LocalInterface *li, std::string &error )
     return true;
 }
 
+int CountPrefix ( const char *prefix )
+{
+    int n = 0;
+    for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+        Button *m = EclGetButtonAtIndex ( i );
+        if ( m && m->name && strncmp ( m->name, prefix, strlen ( prefix ) ) == 0 ) ++n;
+    }
+    return n;
+}
+
+// The remote screen is a panel too: InterNIC's link list made taller by its grip is built
+// again with more rows (not stretched), and comes back with them.
+bool TestRemote ( std::string &error )
+{
+    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_INTERNIC );
+    Computer *comp = vl ? vl->GetComputer () : NULL;
+    if ( !comp ) return Fail ( error, "no InterNIC" );
+    int index = -1;
+    for ( int i = 0; i < comp->screens.Size () && index < 0; ++i )
+        if ( comp->screens.ValidIndex ( i ) && comp->screens.GetData ( i )->GetOBJECTID () == OID_LINKSSCREEN ) index = i;
+    if ( index < 0 ) return Fail ( error, "InterNIC has no link list" );
+    Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+    c->Disconnect (); c->Reset (); c->AddVLocation ( comp->ip ); c->Connect ();
+    RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+    ri->RunNewLocation ();
+    ri->RunScreen ( index, comp );
+
+    int rows = CountPrefix ( "linksscreen_link " );
+    Button *grip = EclGetButton ( (char *) "riwin_rgrip_r" );
+    if ( rows < 3 || !grip ) return Fail ( error, "the link list has no rows or no resize grip" );
+    int gx = grip->x + grip->width / 2, gy = grip->y + grip->height / 2;
+    Drag ( gx, gy, gx, gy - 61 );
+    int fewer = CountPrefix ( "linksscreen_link " );
+    char got [96];
+    snprintf ( got, sizeof ( got ), "%d rows, then %d", rows, fewer );
+    if ( fewer != rows - 4 ) return Fail ( error, "a shorter link list should have 4 rows fewer (%s)", got );
+    Button *row = EclGetButton ( (char *) "linksscreen_link 1" );
+    Button *row0 = EclGetButton ( (char *) "linksscreen_link 0" );
+    if ( !row || !row0 || row->y - row0->y != 15 ) return Fail ( error, "the rows of a resized link list are not 15 pixels apart" );
+    ri->RunScreen ( index, comp );
+    if ( CountPrefix ( "linksscreen_link " ) != fewer ) return Fail ( error, "the link list lost its size when opened again (%s)", got );
+    WindowLayoutReset ();
+    ri->RunScreen ( index, comp );
+    if ( CountPrefix ( "linksscreen_link " ) != rows ) return Fail ( error, "Reset windows did not bring the rows back (%s)", got );
+    return true;
+}
+
 bool TestPanel ( std::string &error )
 {
     LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
@@ -359,6 +415,7 @@ int Stage ( int stage, std::string &, std::string &error )
     if ( kTools [t] == NULL ) {
         while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
         if ( !TestPanel ( error ) ) return -1;
+        if ( !TestRemote ( error ) ) return -1;
         return 0;
     }
     if ( stage % 2 == 0 ) return LaunchTool ( kTools [t], error ) ? 500 : -1;

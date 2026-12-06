@@ -1,9 +1,8 @@
 # ReImagined: run the bot scenarios, then a timed bot session, against a real uplink.exe with a throwaway profile.
 #   tools\bot\session.ps1 -PlayDir <play folder> -OutDir <results folder> [-Minutes 10]
 # Writes <OutDir>\bot-results.json: steps (name, status PASS/FAIL/SKIP, detail) and stats (balance, peakHeat, hacked).
-# The game has no bot "new agent" command yet, so a first-run profile cannot log in by itself: the session looks for
-# a saved agent through the login screen (button "proceed"/load) and reports SKIP if none is available.
-# To make bot runs fully automatic, give a new feature a bot command that creates an agent (docs/reimagined/DEVTOOLS.md).
+# The bot command "newagent [handle] [background=<id>] [city=<Name_With_Underscores>]" creates and logs in a fresh agent;
+# set RI_BOT_AGENT_ARGS="background=thief city=Tokyo" to choose. SKIP is reported only if that fails.
 param(
     [Parameter(Mandatory = $true)] [string] $PlayDir,
     [Parameter(Mandatory = $true)] [string] $OutDir,
@@ -31,7 +30,10 @@ try {
     function Field($t, $n) { if ($t -match "(?m)(?:^|\|)$n=(-?[\d.]+)") { [double]$Matches[1] } else { $null } }
     $loggedIn = ($st -match "handle=\S")
     if (-not $loggedIn) {
-        foreach ($c in @("click proceed", "click loaduser_0", "click user_0")) { try { & $bot -Dir $botDir -Raw -TimeoutSec 10 $c | Out-Null } catch { } ; Start-Sleep 2 }
+        # no saved agent needed: the bot creates one (new world + registration, ~30 s)
+        $na = ""
+        try { $na = (& $bot -Dir $botDir -Raw -TimeoutSec 180 "newagent BotAgent $env:RI_BOT_AGENT_ARGS") -join "`n" } catch { }
+        if ($na -match "^ok") { Step "new agent" "PASS" $na } else { Step "new agent" "FAIL" $na }
         $st = (& $bot -Dir $botDir -Raw "state") -join "`n"; $loggedIn = ($st -match "handle=\S")
     }
     if (-not $loggedIn) {

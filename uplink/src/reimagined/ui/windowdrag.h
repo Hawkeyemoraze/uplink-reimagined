@@ -46,6 +46,15 @@ void WindowLayoutApplyPanel ( int screencode );	// just after it
 // "auto": across, buttons near an edge follow it and the middle stretches; down, tall parts take the
 // extra height and the rest keeps its spacing. The panel's whole box is remembered as "panel_<screen> dx dy dw dh" (older files that
 // only have "dx dy" still load).
+//
+// The remote screen (the connected server's screen) is a second panel with the same behaviour, kept
+// per kind of screen ("remote_<kind>"): RemoteInterface::RunScreen calls these around Create.
+void WindowLayoutRemoteBegin ( int screenkind );		// object id, or 1000 + type for generic screens
+void WindowLayoutApplyRemote ( int screenkind );
+// For list screens: how many rows to show, baserows plus as many as the player's resize of this kind
+// of remote screen adds (never fewer than 3). Call it wherever the screen used its fixed row count;
+// a screen that does is built again at its new size when a resize ends.
+int WindowLayoutRemoteRows ( int baserows, int rowheight );
 bool WindowLayoutSnapLock ();
 void WindowLayoutSetSnapLock ( bool on );
 

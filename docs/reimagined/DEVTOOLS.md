@@ -11,7 +11,7 @@
 3. `tools\bot\session.ps1` starts the game with `UPLINK_BOT_DIR`, runs every script in `tools\bot\scenarios\`, then a timed bot session (`-Minutes`, game speed 3, state and heat sampled every 15 s);
 4. writes `<PlayDir>\playtest-results\ALL-<stamp>\REPORT.md` (+ `report.json`): verdict, bugs (modes not PASS), money, companies hacked, peak heat, and PASS/FAIL/SKIP per mode and scenario. The last line printed is `PLAYTEST-ALL: PASS|FAIL`.
 
-Known gap: there is no bot command that creates an agent, so the bot steps need a profile that can log in from the login screen (a saved agent). Without one they report **SKIP** (never PASS). Adding a bot `newagent` command removes the gap; money/heat/hacks then come from the timed session, otherwise from the balance `playtest` mode's `playtest.log`.
+The bot steps create their own agent with the bot command `newagent` (no saved agent needed); `RI_BOT_AGENT_ARGS="background=thief city=Tokyo"` picks background and city. Money, heat and hacks come from the timed session, otherwise from the balance `playtest` mode's `playtest.log`.
 
 ## 2. CI flake triage
 
