@@ -73,7 +73,7 @@ Everything above can be driven and observed through the bot (`BOT.md`), so a scr
 | `econ summary` | hour, index, mood, treasury total, stress counts, money in / out per flow |
 | `econ list [n]`, `econ company <name>` | price, lifestyle, runway, cash, budget, hiring, pay factor, stress, rating |
 | `econ contracts [n]` | the Uplink board: employer, type, pay, that employer's budget and hiring factor |
-| `econ news [n]` | newest news headlines with type and company |
+| `econ news [n]` | newest news headlines (newest first) with type and company |
 | `econ step <hours>` | runs the real world forward (10-minute steps, all notifications) |
 | `econ pay <company> <amount> contract\|ransom\|buyback\|other` | a company pays the player through `Authorise` |
 | `econ spend <amount> bill\|fee\|spend [company]` | the player spends; the money reaches treasuries |

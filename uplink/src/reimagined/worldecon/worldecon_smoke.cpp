@@ -145,7 +145,16 @@ static int Stage ( int stage, std::string &, std::string &error )
         FAILIF ( e.AccountAt ( 0 ).name.empty (), "empty account name" );
         const RiEcoAccount *a = e.Account ( name );
         FAILIF ( !a, "account missing" );
-        FAILIF ( NewsCount () <= news0, "no news after a cash crunch" );
+        // The news list is capped, so look for the story itself rather than counting stories.
+        {
+            CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+            bool found = false;
+            for ( int i = 0; cu && i < cu->news.Size () && i < 40 && !found; ++i ) {      // newest first
+                News *ne = cu->news.GetData ( i );
+                if ( ne && strstr ( ne->headline, name ) && strstr ( ne->headline, "cash" ) ) found = true;
+            }
+            FAILIF ( !found, "no cash-crunch story for %s in the newest 40 (news %d, was %d)", name, NewsCount (), news0 );
+        }
         // The bot commands see all of it.
         std::string s = RiWorldEconBot ( "econ", "summary" );
         FAILIF ( s.find ( "treasury_total=" ) == std::string::npos || s.find ( "flow.ransom=" ) == std::string::npos, "econ summary: %s", s.c_str () );
