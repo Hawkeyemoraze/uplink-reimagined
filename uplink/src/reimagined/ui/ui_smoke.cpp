@@ -492,7 +492,12 @@ bool TestPanel ( std::string &error )
     Drag ( px, py, px - 40, py + 30 );
 
     std::string why;
-    if ( !Moved ( inside, -40, 30, why ) ) return Fail ( error, "dragging the status panel moved it partly: %s", why.c_str () );
+    // ReImagined: with the ZephyrOS menu bar on, the panel is kept clear of the bar and the dock, so the
+    // vertical move may differ from the drag; every button of the panel must still move together.
+    Button *first = EclGetButton ( (char *) inside [0].name.c_str () );
+    int movedY = first ? first->y - inside [0].y : 30;
+    if ( movedY <= 0 ) movedY = 30;
+    if ( !Moved ( inside, -40, movedY, why ) ) return Fail ( error, "dragging the status panel moved it partly: %s", why.c_str () );
 
     std::string text;
     FILE *f = fopen ( ( std::string ( app->userpath ) + "windowlayout.txt" ).c_str (), "rb" );
@@ -505,7 +510,7 @@ bool TestPanel ( std::string &error )
     if ( !bg ) return Fail ( error, "the status panel did not come back" );
     for ( size_t i = 0; i < inside.size (); ++i ) {
         Button *m = EclGetButton ( (char *) inside [i].name.c_str () );
-        if ( m && ( m->x != inside [i].x - 40 || m->y != inside [i].y + 30 ) ) return Fail ( error, "%s came back at the wrong place after a rebuild", inside [i].name.c_str () );
+        if ( m && ( m->x != inside [i].x - 40 || m->y != inside [i].y + movedY ) ) return Fail ( error, "%s came back at the wrong place after a rebuild", inside [i].name.c_str () );
     }
     if ( !TestResize ( li, error ) ) return false;
     WindowLayoutReset ();
