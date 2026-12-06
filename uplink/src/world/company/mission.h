@@ -17,7 +17,7 @@
 #include "app/uplinkobject.h"
 #include "world/date.h"
 
-#define SIZE_MISSION_DESCRIPTION    128
+#define SIZE_MISSION_DESCRIPTION    512		// ReImagined: was 128 (saved as a length-prefixed string, old saves still load)
 #define SIZE_MISSION_EMPLOYER       64
 #define SIZE_MISSION_COMPLETION     64
 

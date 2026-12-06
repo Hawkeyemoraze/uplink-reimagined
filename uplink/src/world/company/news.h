@@ -17,8 +17,8 @@
 #include "app/uplinkobject.h"
 #include "world/date.h"
 
-#define SIZE_NEWS_HEADLINE	128
-#define SIZE_NEWS_DATA		128
+#define SIZE_NEWS_HEADLINE	256		// ReImagined: was 128 (saved as a length-prefixed string, old saves still load)
+#define SIZE_NEWS_DATA		256		// ReImagined: was 128
 
 #define NEWS_TYPE_NONE		0
 #define NEWS_TYPE_HACKED	1				// Data1 = IP
