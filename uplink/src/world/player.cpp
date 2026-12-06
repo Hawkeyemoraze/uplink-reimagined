@@ -27,6 +27,7 @@
 
 #include "reimagined/missions/missiontwists.h"	// ReImagined (B6)
 #include "reimagined/bounce/bounce_game.h"   // ReImagined: bounce routing
+#include "reimagined/pursuit/pursuit_game.h"   // ReImagined: real-time trace pursuit
 
 #include "reimagined/rivals/rivals_game.h"	// ReImagined: named rivals can snoop on active traces
 #include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
@@ -326,6 +327,9 @@ int Player::TimeToTrace ( char *tracerIP, char *routerIP )
     // ReImagined (C7): a botnet flood on the tracing system slows its trace; a transfer alarm (extortion) speeds it up
     { float f = RiC7TraceDivisor ( tracerIP ); if ( f > 0.0f && f != 1.0f ) timetonexttrace = (int) ( timetonexttrace / f ); }
 
+    // ReImagined: pursuit - target security and heat tier, gateway CPU, compromised hops
+    { float f = RiPursuitHopFactor ( tracerIP, routerIP ); if ( f != 1.0f && timetonexttrace > 0 ) timetonexttrace = (int) ( timetonexttrace * f ); }
+
     // ReImagined (C6): difficulty scales the time between hops; Agent leaves it untouched
     { float k = RiDiff ( "trace_speed" ); if ( k != 1.0f && timetonexttrace > 0 ) timetonexttrace = (int) ( timetonexttrace / k ); }
     if ( timetonexttrace < RiDiffI ( "trace_min_seconds", 2 ) ) timetonexttrace = RiDiffI ( "trace_min_seconds", 2 );    // ReImagined (C6): vanilla floor is 2
@@ -340,6 +344,7 @@ void Player::Update ()
 	Agent::Update ();
 
 	RiMissionsUpdate ();								// ReImagined (B6): time limits, multi-stage contracts
+	RiPursuitUpdate ();									// ReImagined: pursuit lockout countdown
 
 	//
 	// Update the remote monitors watching the hack on the
@@ -377,6 +382,7 @@ void Player::Update ()
 
 				GetConnection ()->nexttrace.SetDate ( &(game->GetWorld ()->date) );
 				GetConnection ()->nexttrace.AdvanceSecond ( timetonexttrace );
+				RiPursuitOnHop ( GetConnection (), thisip );		// ReImagined: pursuit - compromise, target response
 
 			}
 
