@@ -57,6 +57,7 @@
 #include "app/opengl.h"
 #include "reimagined/smoketest/smoketest.h"		// ReImagined: F0-4 smoke tests
 #include "reimagined/bot/bot.h"
+#include "reimagined/timetrial/timetrial.h"		// ReImagined: time trial launch mode
 #include "app/opengl_interface.h"
 #include "app/miscutils.h"
 #include "app/serialise.h"
@@ -413,6 +414,7 @@ void RunUplink ( int argc, char **argv )
 #endif
 		Init_Options  ( argc, argv );
 		ReSmokeTest_Init ( argc, argv );			// ReImagined: F0-4, no-op without --smoketest=
+		RiTimeTrial_Init ( argc, argv );			// ReImagined: --timetrial[=relays] --seed=n
 
 #if defined(FULLGAME) || defined(TESTGAME)
 #if defined(WIN32)
@@ -443,6 +445,7 @@ void RunUplink ( int argc, char **argv )
 		Init_Music    ();
 		ReSmokeTest_Start ();					// ReImagined: F0-4, no-op without --smoketest=
 		RiBot_Start ();							// ReImagined: no-op without UPLINK_BOT_DIR
+		RiTimeTrial_Start ();						// ReImagined: no-op without --timetrial
 
 		// Run everything
 

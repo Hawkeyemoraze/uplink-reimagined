@@ -23,6 +23,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
 | `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu: new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
+| `timetrial setup [hops=<n>] [seed=<n>] [who=human\|bot]\|status\|result\|reset` | the time trial: the bot's day-one job as a launch mode for a human, with timestamps and a result file (`TIMETRIAL.md`) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
 | `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, a bounce route plus connect, and a computer's user records (debugging) |
 | `ledger [reset]` | exact money figures: spent and earned per description, jobs with employer, companies hacked, peak heat per key |

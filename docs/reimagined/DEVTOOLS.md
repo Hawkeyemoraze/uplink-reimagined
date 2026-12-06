@@ -13,6 +13,8 @@
 
 The bot steps create their own agent with the bot command `newagent` (no saved agent needed); `RI_BOT_AGENT_ARGS="background=thief city=Tokyo"` picks background and city. Money, heat and hacks come from the timed session, otherwise from the balance `playtest` mode's `playtest.log`.
 
+Time trial (a human against the real-play bot on the same day-one job, with timestamps): `tools\timetrial.bat -Who human|bot|compare`, see `TIMETRIAL.md`.
+
 ## 2. CI flake triage
 
     tools/ci/triage.sh <pr> [--rerun]

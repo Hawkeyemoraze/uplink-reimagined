@@ -59,12 +59,12 @@ struct State {
     Attempt cur;
     int stuck;
     Phase lastPhase;
-    int bail, hops, skipLogsBelow;
-    int toolStage, homeSteps, logWait, retries; std::string pendingLog, lastHop; std::set<int> baseline;
+    int bail, hops, skipLogsBelow, adopt;  // adopt: the next start uses the mission the time trial already took (reimagined/timetrial)
+    int toolStage, homeSteps, logWait, retries; std::string pendingLog, lastHop, lastCode; std::set<int> baseline;
     std::vector<Attempt> done;
     int paid, traced, bailed, failed;
     long earned;
-    State () : phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), skipLogsBelow ( 20 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), retries ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
+    State () : phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), skipLogsBelow ( 20 ), adopt ( 0 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), retries ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
 };
 State S;
 
@@ -171,9 +171,14 @@ std::string Start ()
     if ( ++S.homeSteps < 5 ) return "waiting for the first-run dialogs to finish\n";   // the tutorial question arrives a few seconds late
     if ( !p->gateway.databank.GetData ( (char *) "Password_Breaker" ) ) { std::string r = X ( "buy Password_Breaker 1" ); if ( r.compare ( 0, 5, "error" ) == 0 ) return "error: cannot buy Password_Breaker: " + r; }
     if ( !p->gateway.databank.GetData ( (char *) "Log_Deleter" ) ) { std::string r = X ( "buy Log_Deleter 1" ); if ( r.compare ( 0, 5, "error" ) == 0 ) return "error: cannot buy Log_Deleter: " + r; }
-    std::string t = X ( "job take" );
-    if ( t.compare ( 0, 5, "error" ) == 0 ) return t;
-    int idx = Field ( t, "index", -1 );
+    std::string t;
+    int idx = -1;
+    if ( S.adopt && p->missions.Size () > 0 ) { idx = p->missions.Size () - 1; S.adopt = 0; }   // the time trial took it already
+    else {
+        t = X ( "job take" );
+        if ( t.compare ( 0, 5, "error" ) == 0 ) return t;
+        idx = Field ( t, "index", -1 );
+    }
     if ( idx < 0 || idx >= p->missions.Size () ) return "error: no mission index\n";
     Mission *m = p->missions.GetData ( idx );
     S.cur = Attempt (); S.cur.dirty = false;
@@ -183,7 +188,7 @@ std::string Start ()
     std::string r = X ( cmd );
     S.baseline.clear ();
     { std::string lg = X ( "logs" ); for ( size_t pos = 0; pos < lg.size (); ) { size_t nl = lg.find ( '\n', pos ); if ( nl == std::string::npos ) nl = lg.size (); if ( nl > pos && isdigit ( (unsigned char) lg [pos] ) ) S.baseline.insert ( atoi ( lg.c_str () + pos ) ); pos = nl + 1; } }
-    S.phase = LOGIN; S.stuck = 0; S.toolStage = 0; S.logWait = 0; S.retries = 0; S.lastHop = "";
+    S.phase = LOGIN; S.stuck = 0; S.toolStage = 0; S.logWait = 0; S.retries = 0; S.lastHop = ""; S.lastCode = "";
     Trace ( "START " + S.cur.ip + " file=" + S.cur.file + " " + r );
     return "started " + S.cur.ip + " " + S.cur.file + " " + r;
 }
@@ -254,6 +259,9 @@ std::string Step ()
         }
         // window closed: if the box is still empty the tool gave up, so start it again (twice at most) instead of logging in blind
         if ( Caption ( codeBox ).empty () && S.toolStage == 2 ) { S.toolStage = 0; if ( ++S.retries > 2 ) { Disconnect (); Finish ( "failed: Password_Breaker did not fill the code" ); return std::string ( head ) + "outcome=failed breaker\n"; } return std::string ( head ) + "breaker closed with an empty box: again\n"; }
+        // window closed with the box filled: the code is revealed letter by letter after the tool's window is gone, so
+        // wait until the box stops changing (clicking Proceed on "co" is refused as an invalid login)
+        { std::string now = Caption ( codeBox ); if ( now != S.lastCode ) { S.lastCode = now; return std::string ( head ) + "code still appearing [" + now + "]\n"; } }
         // window closed with the box filled: log in
         X ( Has ( "useridscreen_proceed" ) ? "click useridscreen_proceed" : "click passwordscreen_proceed" );
         S.toolStage = 3;
@@ -422,7 +430,7 @@ std::string BotPlay ( const std::string &args )
     }
     if ( sub == "set" ) {
         char k [16]; int v = 0;
-        if ( sscanf ( rest.c_str (), "%15s %d", k, &v ) == 2 ) { if ( !strcmp ( k, "bail" ) ) S.bail = v; else if ( !strcmp ( k, "hops" ) ) S.hops = v; else if ( !strcmp ( k, "skiplogs" ) ) S.skipLogsBelow = v; else return "error: set bail|hops|skiplogs <n>\n"; return "ok\n"; }
+        if ( sscanf ( rest.c_str (), "%15s %d", k, &v ) == 2 ) { if ( !strcmp ( k, "bail" ) ) S.bail = v; else if ( !strcmp ( k, "hops" ) ) S.hops = v; else if ( !strcmp ( k, "skiplogs" ) ) S.skipLogsBelow = v; else if ( !strcmp ( k, "adopt" ) ) S.adopt = v; else return "error: set bail|hops|skiplogs <n>\n"; return "ok\n"; }
         return "error: set bail|hops <n>\n";
     }
     if ( sub == "stats" ) return Stats ();
