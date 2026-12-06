@@ -11,6 +11,8 @@
 
 #include "app/opengl_interface.h"
 
+#include "app/app.h"
+#include "options/options.h"
 #include "game/game.h"
 
 #include "interface/interface.h"
@@ -31,7 +33,11 @@ static int nummembers = 0;
 static bool armed = false;						// Left button is down on a part of the window that can drag it
 static bool dragging = false;
 static int pressX = 0, pressY = 0;				// Where the button went down
-static int lastX = 0, lastY = 0;				// Mouse position the window has been moved to so far
+static int lastX = 0, lastY = 0;				// Mouse position at the last press, drag offsets are measured from pressX/pressY
+static int startL = 0, startT = 0, startR = 0, startB = 0;	// Bounding box of the window when the drag began
+static int appliedX = 0, appliedY = 0;			// How far the window has been moved from there
+#define WINDOWDRAG_SNAP     10					// Pixels from a screen edge at which the window snaps to it
+#define WINDOWDRAG_KEEPSEEN 60					// At least this much of the window stays on screen
 
 
 // Tools that have no MoveTo of their own, so the window can't tell us its
@@ -188,21 +194,61 @@ void WindowDragMouseMove ( int x, int y )
 
 		dragging = true;
 
+		// Bounding box of the window, so it can snap to the screen edges and stay reachable
+		bool any = false;
+		for ( int i = 0; i < nummembers; ++i ) {
+			Button *mb = EclGetButton ( members [i] );
+			if ( !mb ) continue;
+			if ( !any || mb->x < startL ) startL = mb->x;
+			if ( !any || mb->y < startT ) startT = mb->y;
+			if ( !any || mb->x + mb->width  > startR ) startR = mb->x + mb->width;
+			if ( !any || mb->y + mb->height > startB ) startB = mb->y + mb->height;
+			any = true;
+		}
+		appliedX = appliedY = 0;
+
 		// A window that was glued to the pointer (picked up earlier) is put down by dragging it
 		if ( game && game->IsRunning () )
 			game->GetInterface ()->GetTaskManager ()->SetTargetProgram ( -1 );
 
 	}
 
-	int dx = x - lastX;
-	int dy = y - lastY;
+	// Where the window should be: follow the pointer, snap to the screen edges, and keep
+	// part of the window on screen so it can always be grabbed again.
+	int wantX = x - pressX;
+	int wantY = y - pressY;
+
+	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+
+	if ( screenw > 0 && screenh > 0 && startR > startL && startB > startT ) {
+
+		int l = startL + wantX, r = startR + wantX;
+		int t = startT + wantY, b = startB + wantY;
+
+		if ( abs ( l ) <= WINDOWDRAG_SNAP )                wantX -= l;
+		else if ( abs ( r - screenw ) <= WINDOWDRAG_SNAP ) wantX -= r - screenw;
+		if ( abs ( t ) <= WINDOWDRAG_SNAP )                wantY -= t;
+		else if ( abs ( b - screenh ) <= WINDOWDRAG_SNAP ) wantY -= b - screenh;
+
+		l = startL + wantX; r = startR + wantX;
+		t = startT + wantY; b = startB + wantY;
+		if ( r < WINDOWDRAG_KEEPSEEN )           wantX += WINDOWDRAG_KEEPSEEN - r;
+		if ( l > screenw - WINDOWDRAG_KEEPSEEN ) wantX -= l - ( screenw - WINDOWDRAG_KEEPSEEN );
+		if ( b < WINDOWDRAG_KEEPSEEN )           wantY += WINDOWDRAG_KEEPSEEN - b;
+		if ( t > screenh - WINDOWDRAG_KEEPSEEN ) wantY -= t - ( screenh - WINDOWDRAG_KEEPSEEN );
+
+	}
+
+	int dx = wantX - appliedX;
+	int dy = wantY - appliedY;
 	if ( dx == 0 && dy == 0 ) return;
 
 	for ( int i = 0; i < nummembers; ++i )
 		EclMoveButtonBy ( members [i], dx, dy );		// Does nothing for a button that has gone
 
-	lastX = x;
-	lastY = y;
+	appliedX = wantX;
+	appliedY = wantY;
 
 }
 

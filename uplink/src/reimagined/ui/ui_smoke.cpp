@@ -115,6 +115,24 @@ bool LaunchTool ( const char *tool, std::string &error )
     return true;
 }
 
+// Dragging snaps a window to the screen edges, so the exact-distance checks below start
+// from a window in the middle of the screen.
+static void CenterWindow ( const std::vector<Pos> &members )
+{
+    int l = 100000, t = 100000, r = -100000, bt = -100000;
+    for ( size_t i = 0; i < members.size (); ++i ) {
+        Button *b = EclGetButton ( (char *) members [i].name.c_str () );
+        if ( !b ) continue;
+        if ( b->x < l ) l = b->x;
+        if ( b->y < t ) t = b->y;
+        if ( b->x + b->width > r ) r = b->x + b->width;
+        if ( b->y + b->height > bt ) bt = b->y + b->height;
+    }
+    if ( r < l ) return;
+    int dx = 400 - ( l + r ) / 2, dy = 300 - ( t + bt ) / 2;
+    for ( size_t i = 0; i < members.size (); ++i ) EclMoveButtonBy ( (char *) members [i].name.c_str (), dx, dy );
+}
+
 bool TestTool ( const char *tool, std::string &error )
 {
     g_tool = tool;
@@ -126,6 +144,7 @@ bool TestTool ( const char *tool, std::string &error )
     int candidates = 0, dragged = 0;
     std::string firstProblem;
     for ( size_t i = 0; i < members.size (); ++i ) {
+        CenterWindow ( Members ( pid ) );
         Button *b = EclGetButton ( (char *) members [i].name.c_str () );
         if ( !b || b->width < 6 || b->height < 6 ) continue;
         if ( strstr ( b->name, "_close" ) ) continue;
