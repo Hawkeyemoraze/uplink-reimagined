@@ -34,6 +34,7 @@ void Begin ()
     glDisable ( GL_TEXTURE_2D );
     glEnable ( GL_BLEND );
     glBlendFunc ( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+    glEnable ( GL_LINE_SMOOTH );		// ReImagined: feathered outlines and strokes
 }
 
 void End ()
@@ -103,33 +104,65 @@ RiRGB ZHex ( unsigned hex )
     return c;
 }
 
+// ReImagined: anti-aliased fill. The shape is a triangle fan over a polygon inset by half a pixel, plus a one
+// pixel feathered fringe (full alpha to zero) around it, so rounded corners and circles are smooth at any
+// scale and on both renderers without relying on multisampling. Vertex colours follow y, so the vertical
+// gradient is exact across the fan.
+namespace {
+
+int CornerSegs ( float rr )
+{
+    int n = (int) ( rr * 1.6f );
+    return n < 6 ? 6 : ( n > 32 ? 32 : n );
+}
+
+// Points of a rounded rectangle path (x0,y0)-(x1,y1) with corner radius rr; nx/ny are the outward unit
+// directions (the corner angle), identical in topology for every call with the same segs.
+void RoundPoly ( float x0, float y0, float x1, float y1, float rr, int segs, float *px, float *py, float *nx, float *ny, int &n )
+{
+    struct C { float cx, cy, a0; } corners [4] = {
+        { x0 + rr, y0 + rr, 3.14159265f }, { x1 - rr, y0 + rr, 4.71238898f },
+        { x1 - rr, y1 - rr, 0.0f },        { x0 + rr, y1 - rr, 1.57079633f },
+    };
+    n = 0;
+    for ( int c = 0; c < 4; ++c )
+        for ( int i = 0; i <= segs; ++i ) {
+            float a = corners[c].a0 + 1.57079633f * i / segs;
+            nx[n] = cosf ( a ); ny[n] = sinf ( a );
+            px[n] = corners[c].cx + rr * nx[n]; py[n] = corners[c].cy + rr * ny[n];
+            ++n;
+        }
+}
+
+}
+
 void ZFillRound ( const ZRect &r, int radius, RiRGB top, float topAlpha, RiRGB bottom, float bottomAlpha )
 {
     if ( r.w <= 0 || r.h <= 0 ) return;
-    int rad = ClampRadius ( r, radius );
+    float rr = (float) ClampRadius ( r, radius );
+    int segs = CornerSegs ( rr );
+    float ix [140], iy [140], ox [140], oy [140], nx [140], ny [140], dummyx [140], dummyy [140];
+    int n = 0, m = 0;
+    float in = 0.5f, rin = rr - in < 0.0f ? 0.0f : rr - in;
+    RoundPoly ( r.x + in, r.y + in, r.x + r.w - in, r.y + r.h - in, rin, segs, ix, iy, nx, ny, n );
+    RoundPoly ( r.x - in, r.y - in, r.x + r.w + in, r.y + r.h + in, rr + in, segs, ox, oy, dummyx, dummyy, m );
     Begin ();
-    glBegin ( GL_QUADS );
-    for ( int i = 0; i < r.h; ++i ) {
-        int row = i < rad ? i : ( i >= r.h - rad ? r.h - 1 - i : -1 );
-        if ( row < 0 ) {
-            // the straight middle part in one quad
-            float t0 = (float) i / r.h, t1 = (float) ( r.h - rad ) / r.h;
-            RiRGB c0 = RiMix ( top, bottom, t0 ), c1 = RiMix ( top, bottom, t1 );
-            glColor4f ( c0.r, c0.g, c0.b, topAlpha + ( bottomAlpha - topAlpha ) * t0 );
-            glVertex2i ( r.x, r.y + i ); glVertex2i ( r.x + r.w, r.y + i );
-            glColor4f ( c1.r, c1.g, c1.b, topAlpha + ( bottomAlpha - topAlpha ) * t1 );
-            glVertex2i ( r.x + r.w, r.y + r.h - rad ); glVertex2i ( r.x, r.y + r.h - rad );
-            i = r.h - rad - 1;
-            continue;
-        }
-        float in = Inset ( row, rad );
-        float t = ( i + 0.5f ) / r.h;
-        RiRGB c = RiMix ( top, bottom, t );
-        glColor4f ( c.r, c.g, c.b, topAlpha + ( bottomAlpha - topAlpha ) * t );
-        glVertex2f ( r.x + in, (float) ( r.y + i ) );       glVertex2f ( r.x + r.w - in, (float) ( r.y + i ) );
-        glVertex2f ( r.x + r.w - in, (float) ( r.y + i + 1 ) ); glVertex2f ( r.x + in, (float) ( r.y + i + 1 ) );
+    glDisable ( GL_LINE_SMOOTH );
+    float h = (float) r.h;
+    #define ZCOL(yy, aMul) { float t = ( (yy) - r.y ) / h; if ( t < 0 ) t = 0; if ( t > 1 ) t = 1; RiRGB c = RiMix ( top, bottom, t ); \
+                            glColor4f ( c.r, c.g, c.b, ( topAlpha + ( bottomAlpha - topAlpha ) * t ) * ( aMul ) ); }
+    glBegin ( GL_TRIANGLE_FAN );
+    ZCOL ( r.y + h * 0.5f, 1.0f ); glVertex2f ( r.x + r.w * 0.5f, r.y + h * 0.5f );
+    for ( int i = 0; i <= n; ++i ) { int k = i % n; ZCOL ( iy[k], 1.0f ); glVertex2f ( ix[k], iy[k] ); }
+    glEnd ();
+    glBegin ( GL_TRIANGLE_STRIP );
+    for ( int i = 0; i <= n; ++i ) {
+        int k = i % n;
+        ZCOL ( iy[k], 1.0f ); glVertex2f ( ix[k], iy[k] );
+        ZCOL ( oy[k], 0.0f ); glVertex2f ( ox[k], oy[k] );
     }
     glEnd ();
+    #undef ZCOL
     End ();
 }
 
@@ -148,14 +181,29 @@ void ZOutlineRound ( const ZRect &r, int radius, RiRGB colour, float alpha )
 
 void ZDisc ( float cx, float cy, float radius, RiRGB colour, float alpha )
 {
+    // ReImagined: solid core to radius - 0.5, feathered ring out to radius + 0.5 (anti-aliased edge)
+    int seg = (int) ( radius * 4.0f );
+    if ( seg < 24 ) seg = 24;
+    if ( seg > 96 ) seg = 96;
+    float rin = radius - 0.5f < 0.0f ? 0.0f : radius - 0.5f, rout = radius + 0.5f;
     Begin ();
+    glDisable ( GL_LINE_SMOOTH );
     Colour ( colour, alpha );
     glBegin ( GL_TRIANGLE_FAN );
     glVertex2f ( cx, cy );
-    const int seg = 20;
     for ( int i = 0; i <= seg; ++i ) {
         float a = 6.2831853f * i / seg;
-        glVertex2f ( cx + radius * cosf ( a ), cy + radius * sinf ( a ) );
+        glVertex2f ( cx + rin * cosf ( a ), cy + rin * sinf ( a ) );
+    }
+    glEnd ();
+    glBegin ( GL_TRIANGLE_STRIP );
+    for ( int i = 0; i <= seg; ++i ) {
+        float a = 6.2831853f * i / seg;
+        float c = cosf ( a ), sn = sinf ( a );
+        glColor4f ( colour.r, colour.g, colour.b, alpha );
+        glVertex2f ( cx + rin * c, cy + rin * sn );
+        glColor4f ( colour.r, colour.g, colour.b, 0.0f );
+        glVertex2f ( cx + rout * c, cy + rout * sn );
     }
     glEnd ();
     End ();
@@ -483,9 +531,13 @@ void ZDrawMenu ( const ZRect &menu, const char *const *rows, const bool *enabled
         bool on = !enabled || enabled [i];
         ZRect row = ZRectMake ( menu.x + 4, menu.y + ZOS_MENU_PAD + i * ZOS_MENU_ROW_H, menu.w - 8, ZOS_MENU_ROW_H );
         bool lit = on && i == hover;
-        if ( lit ) ZFillRound ( row, 5, RiPal ( RI_PAL_ACCENT ), 0.85f, RiMix ( RiPal ( RI_PAL_ACCENT ), kBlack, 0.2f ), 0.85f );
-        RiRGB colour = lit ? ZHex ( 0x04140F ) : ( on ? RiPal ( RI_PAL_TEXT ) : RiPal ( RI_PAL_DIM ) );
+        if ( lit ) ZFillRound ( row, 5, RiMix ( RiPal ( RI_PAL_ACCENT ), kBlack, 0.30f ), 0.95f, RiMix ( RiPal ( RI_PAL_ACCENT ), kBlack, 0.50f ), 0.95f );		// ReImagined: deeper highlight, light text
+        RiRGB colour = lit ? kWhite : ( on ? RiPal ( RI_PAL_TEXT ) : RiPal ( RI_PAL_DIM ) );
+        // ReImagined: the global text shadow smeared dark text on the highlight; the lit row is drawn crisp, without it
+        bool shadow = GciGetTextShadow ();
+        if ( lit && shadow ) GciSetTextShadow ( false );
         ZText ( row.x + 10, row.y + 15, rows [i], HELVETICA_10, colour, on ? 1.0f : 0.7f );
+        if ( lit && shadow ) GciSetTextShadow ( true );
     }
 }
 

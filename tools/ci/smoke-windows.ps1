@@ -12,7 +12,7 @@
 param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\smoke",
-    [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "story", "opening", "economy", "ransom", "coverup", "botplay", "rivalsui", "savefixtures"),   # features covers the A5 notepad, ui the window/pointer handlers
+    [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "story", "opening", "economy", "ransom", "coverup", "botplay", "rivalsui", "startscreen", "savefixtures"),   # features covers the A5 notepad, ui the window/pointer handlers
     [int]      $TimeoutSec = 180,
     [string]   $Renderer = ""
 )

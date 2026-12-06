@@ -58,6 +58,7 @@
 #include "world/scheduler/notificationevent.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/startdraw.h"	// ReImagined: glass start animation
 #include "mmgr.h"
 #include "reimagined/ngplus/ngplus.h"                // ReImagined: B3 New Game+
 #include "reimagined/opening/opening.h"              // ReImagined: C6 starting background
@@ -546,13 +547,13 @@ void ScriptLibrary::Script31 ()
 		EclRegisterButton ( 230, 200, 64, 78, " ", " ", "start_localhost" );
 		
 #ifdef WIN32		
-		button_assignbitmap ( "start_localhost", "start/localhost_win32.tif" );
+		RiStartAssign ( "start_localhost", "start/localhost_win32.tif" );		// ReImagined: glass nodes with a glass theme
 #else
-		button_assignbitmap ( "start_localhost", "start/localhost_linux.tif" );	
+		RiStartAssign ( "start_localhost", "start/localhost_linux.tif" );		// ReImagined: glass nodes with a glass theme	
 #endif
 
 		EclRegisterButton ( 330, 220, 32, 32, " ", " ", "start_key" );
-		button_assignbitmap ( "start_key", "analyser/nonsecure.tif" );
+		RiStartAssign ( "start_key", "analyser/nonsecure.tif" );		// ReImagined: glass nodes with a glass theme
 
 		Button *key = EclGetButton ( "start_key" );
 		UplinkAssert (key);
@@ -568,10 +569,10 @@ void ScriptLibrary::Script31 ()
 		// Second time through
 
 		EclRegisterButton ( 690, 320, 100, 100, " ", " ", "start_target" );
-		button_assignbitmap ( "start_target", "start/publicaccessserver.tif" );
+		RiStartAssign ( "start_target", "start/publicaccessserver.tif" );		// ReImagined: glass nodes with a glass theme
 		
 		EclRegisterButton ( 650, 340, 32, 32, " ", " ", "start_lock" );
-		button_assignbitmap ( "start_lock", "analyser/secure.tif" );
+		RiStartAssign ( "start_lock", "analyser/secure.tif" );		// ReImagined: glass nodes with a glass theme
 
 		Button *lock = EclGetButton ( "start_lock" );
 		UplinkAssert (lock);
@@ -607,6 +608,8 @@ void ScriptLibrary::Script31 ()
 
 void ScriptLibrary::DrawConnection ( Button *button, bool highlighted, bool clicked )
 {
+
+	if ( RiStartLinkDraw ( button ) ) return;		// ReImagined: glowing anti-aliased link with a glass theme
 
 	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
 	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
@@ -834,13 +837,13 @@ void ScriptLibrary::Script34 ()
 		EclRegisterButton ( 230, 200, 64, 78, " ", " ", "start_localhost" );
 
 #ifdef WIN32		
-		button_assignbitmap ( "start_localhost", "start/localhost_win32.tif" );
+		RiStartAssign ( "start_localhost", "start/localhost_win32.tif" );		// ReImagined: glass nodes with a glass theme
 #else
-		button_assignbitmap ( "start_localhost", "start/localhost_linux.tif" );
+		RiStartAssign ( "start_localhost", "start/localhost_linux.tif" );		// ReImagined: glass nodes with a glass theme
 #endif
 
 		EclRegisterButton ( 330, 220, 32, 32, " ", " ", "start_key" );
-		button_assignbitmap ( "start_key", "analyser/nonsecure.tif" );
+		RiStartAssign ( "start_key", "analyser/nonsecure.tif" );		// ReImagined: glass nodes with a glass theme
 
 		Button *key = EclGetButton ( "start_key" );
 		UplinkAssert (key);
@@ -849,7 +852,7 @@ void ScriptLibrary::Script34 ()
 		EclRegisterButtonCallbacks ( "start_keylink", DrawConnection, NULL, NULL, NULL );
 
 		EclRegisterButton ( 450, 340, 32, 32, " ", " ", "start_lock" );
-		button_assignbitmap ( "start_lock", "analyser/secure.tif" );
+		RiStartAssign ( "start_lock", "analyser/secure.tif" );		// ReImagined: glass nodes with a glass theme
 
 		Button *lock = EclGetButton ( "start_lock" );
 		UplinkAssert (lock);
@@ -914,7 +917,7 @@ void ScriptLibrary::Script35 ()
 		EclRemoveButton ( "start_target" );
 
 		EclRegisterButton ( 706, 320, 64, 80, " ", " ", "start_target2" );
-		button_assignbitmap ( "start_target2", "start/gateway.tif" );
+		RiStartAssign ( "start_target2", "start/gateway.tif" );		// ReImagined: glass nodes with a glass theme
 		EclButtonSendToBack ( "start_target2" );
 
 		Button *lock = EclGetButton ( "start_lock" );
@@ -1456,7 +1459,7 @@ void ScriptLibrary::Script50 ()
     // Recreate some of the missing interface
 
 	EclRegisterButton ( 490, 320, 100, 100, " ", " ", "start_target" );
-	button_assignbitmap ( "start_target", "start/publicaccessserver.tif" );
+	RiStartAssign ( "start_target", "start/publicaccessserver.tif" );		// ReImagined: glass nodes with a glass theme
 	
 }
 
