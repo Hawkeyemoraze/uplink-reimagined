@@ -33,6 +33,7 @@
 #include "reimagined/market/market_ids.h"
 #include "reimagined/missions/missionhooks.h"
 #include "reimagined/rivals/rivalrules.h"
+#include "reimagined/rivals/rivalgoals_game.h"
 #include "reimagined/rivals/rivals_game.h"
 #include "reimagined/rivals/rivals_ids.h"
 #include "reimagined/stats/lifestats.h"
@@ -40,6 +41,8 @@
 struct PendingClaim { std::string fingerprint; long long due; int rival, payment; };
 static std::map<std::string, PendingClaim> g_claims;
 static bool g_dataLoaded = false;
+static void LoadData ();
+void RiRivalsEnsureData () { LoadData (); }
 
 static std::string F ( const char *tmpl, const char *a1 = NULL, const char *a2 = NULL, const char *a3 = NULL )
 {
@@ -136,6 +139,7 @@ static RiMissionObserverRegistrar g_missionObserver ( "B3.rivals", MissionEvent,
 
 static void ApplyRivalJob ( const RiRivalJob &job )
 {
+    if ( true ) return;      // ReImagined (rival goals): the canned market shocks are replaced by goal raids (rivalgoals_game.cpp)
     RiRivalWorld &w = RiRivals ();
     if ( job.rival < 0 || job.rival >= (int) w.defs.size () ) return;
     const RiRivalDef &d = w.defs [job.rival];
@@ -168,6 +172,7 @@ void RiRivalsDaily ()
     std::vector<RiRivalJob> jobs;
     w.AdvanceDay ( RiDiff ( "npc_agent_skill" ), RiDiff ( "c1_aggression" ), jobs );
     for ( size_t i = 0; i < jobs.size (); ++i ) ApplyRivalJob ( jobs [i] );
+    RiRivalGoalsDaily ();                                   // ReImagined (rival goals)
 
     int attacker = w.ChooseCounterAttack ();
     if ( attacker >= 0 && w.RandInt ( 100 ) < (unsigned) ( 35 * RiDiff ( "c1_aggression" ) ) ) {

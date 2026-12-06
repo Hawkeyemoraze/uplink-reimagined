@@ -4,6 +4,8 @@
 #include <string>
 
 void RiRivalsTick ();
+void RiRivalsEnsureData ();        // ReImagined (rival goals): roster data is loaded
+
 void RiRivalsDaily ();
 double RiRivalsTraceRisk (); // 1.0 normally, up to 1.12 while rivals snoop
 

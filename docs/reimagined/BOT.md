@@ -22,6 +22,9 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
 
+Rivals (`RIVALGOALS.md`): `rivals list|traces|hunts`, `rivals hit <company>`, `rivals goal <handle> earn|hit|shadow|frame [company]`,
+`rivals step <days>`, `rivals follow <trace>`, `rivals scrub <trace>`, `rivals grudge <handle> <n>`. Scenario: `tools\bot\scenarios\rivals.ps1`.
+
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 
 ## Playing

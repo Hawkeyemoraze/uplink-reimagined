@@ -182,6 +182,8 @@ int RiRivalWorld::ChooseClaim ( int missionType, int payment, int minRating, int
                      ( d.specialty == "trace" && ( missionType == 5 || missionType == 6 || missionType == 10 ) );
         if ( !wanted && s.grudge < tuning.grudgeSnoopThreshold ) continue;
         int weight = s.notoriety * 3 + d.greed * payment / 5000 + ( wanted ? 80 : 0 ) + s.grudge;
+        if ( i < claimBias.size () ) weight += claimBias [i];        // ReImagined (rival goals): a rival chasing contracts bids harder, one on a raid barely looks
+        if ( weight < 1 ) weight = 1;
         if ( minRating > d.skill / 7 ) weight /= 2;
         if ( weight > bestWeight ) { bestWeight = weight; best = (int) i; }
     }

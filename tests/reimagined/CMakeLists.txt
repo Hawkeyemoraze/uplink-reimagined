@@ -519,6 +519,22 @@ else()
 endif()
 add_test(NAME ri_rivals_tests COMMAND ri_rivals_tests)
 
+# Rival goals: goals, targeting, traces and the save payload
+add_executable(ri_rivalgoals_tests
+    test_rivalgoals.cpp
+    ${RI_SRC}/reimagined/rivals/rivalgoals.cpp
+    ${RI_SRC}/reimagined/rivals/rivalrules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_rivalgoals_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_rivalgoals_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_rivalgoals_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_rivalgoals_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_rivalgoals_tests COMMAND ri_rivalgoals_tests)
+
 # Cover-ups: case file scrubbing and fall guys (rules, shipped data, heat floor helpers, save round trip)
 add_executable(ri_coverup_tests
     test_coverup.cpp

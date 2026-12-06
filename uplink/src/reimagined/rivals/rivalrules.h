@@ -55,6 +55,7 @@ public:
     uint64_t rng;
     long long day;
     long long offersSeen, claimsMade;
+    std::vector<int> claimBias;     // ReImagined (rival goals): per rival, added to the claim weight (set by rivalgoals)
 
     RiRivalWorld ();
     void Reset ();

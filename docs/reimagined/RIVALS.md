@@ -3,6 +3,8 @@
 Code: `uplink/src/reimagined/rivals/`. Roster and tuning: `data/rivals/*.json`.
 Unit tests: `ri_rivals_tests`. The existing `pacing` smoke includes rivals in its no-player world.
 
+> **Goals.** Rivals now pursue persistent goals (raids, shadowing the player's targets, framing the player) and leave traces: see `RIVALGOALS.md`. The canned market shocks of the daily job model below are replaced by goal raids.
+
 Rivals are profile-world characters, not temporary mission NPCs. Four named hackers progress, compete for ordinary BBS work, cause attributed market events, write to the player and retaliate through C1. Their money, Neuromancer-style score, notoriety, grudges, relationships and counters survive save/load.
 
 ## Roster
