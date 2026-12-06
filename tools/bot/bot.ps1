@@ -1,5 +1,6 @@
 # Send bot commands to a game started with UPLINK_BOT_DIR set, and print the reply.
 #   tools\bot\bot.ps1 -Dir C:\temp\bot state "list" "click newgame"
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [Parameter(Mandatory = $true)] [string] $Dir,
     [Parameter(Mandatory = $true, ValueFromRemainingArguments = $true)] [string[]] $Commands,
