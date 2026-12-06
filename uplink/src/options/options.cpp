@@ -221,11 +221,19 @@ void Options::CreateDefaultOptions ()
 	// mode switch, so the game fills the display at its own resolution and aspect ratio from the first start
 	if ( !GetOption ( "graphics_fullscreen" ) )			SetOptionValue ( "graphics_fullscreen", 1, "Sets the game to run fullscreen or in a window", true, true );
 	if ( !GetOption ( "graphics_borderless" ) )			SetOptionValue ( "graphics_borderless", 1, "Fullscreen uses a borderless window at desktop resolution (no display mode change)", true, true );
+#ifdef WIN32
+	// ReImagined (render overhaul): Direct3D 11 presenter, on by default; falls back to the OpenGL window if it cannot
+	// start. Tooltips must stay under SIZE_OPTION_TOOLTIP (128 characters): a longer one asserts at startup.
+	if ( !GetOption ( "graphics_d3d11" ) )				SetOptionValue ( "graphics_d3d11", 1, "Show the game through Direct3D 11: smooth with overlays, alt-tab and the volume pop-up. 0 = plain OpenGL. Needs a restart.", true, true );
+#endif
 	// ReImagined (A1): UI scaling
 	if ( !GetOption ( "graphics_uiscale" ) )			SetOptionValue ( "graphics_uiscale", 0, "Size of the interface in percent (200 = double size). 0 picks a readable size for your display.", false, true );
 	if ( !GetOption ( "graphics_integerscale" ) )		SetOptionValue ( "graphics_integerscale", 0, "Only enlarge the interface by whole multiples, which keeps every pixel sharp", true, true );
 	// ReImagined (GW-1): antialiased text
 	if ( !GetOption ( "graphics_smoothtext" ) )		SetOptionValue ( "graphics_smoothtext", 1, "Draw text with smooth (antialiased) edges. 0 uses the original sharp pixel font.", true, true );
+	// ReImagined (readable text)
+	if ( !GetOption ( "graphics_textsize" ) )			SetOptionValue ( "graphics_textsize", 100, "Size of text in percent, 85 to 150. Above about 120 some text may not fit its box.", true, true );
+	if ( !GetOption ( "graphics_textshadow" ) )		SetOptionValue ( "graphics_textshadow", 1, "Draw a soft shadow under text so it stays readable on see-through panels. 0 turns it off.", true, true );
 	// ReImagined (GW-5): draw the enlarged interface at full resolution
 	if ( !GetOption ( "graphics_sharpscale" ) )		SetOptionValue ( "graphics_sharpscale", 1, "Draw an enlarged interface at full resolution so text and lines stay sharp. 0 enlarges the original-size picture.", true, true );
 	if ( !GetOption ( "graphics_blur" ) )			SetOptionValue ( "graphics_blur", 1, "Blur what is behind see-through panels in themes that ask for it (frosted glass). 0 draws them more solid instead.", true, true );   // ReImagined (GW-8)

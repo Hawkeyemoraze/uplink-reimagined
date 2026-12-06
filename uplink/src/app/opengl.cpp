@@ -128,10 +128,16 @@ void opengl_initialise (int argc, char **argv)
 						 app->GetOptions ()->GetOption ( "graphics_borderless" ) &&
 						 app->GetOptions ()->IsOptionEqualTo ( "graphics_borderless", 1 );
 
+	// ReImagined (render overhaul): Direct3D 11 presenter (Windows), not in safe mode
+	bool runD3D11 = app->GetOptions ()->GetOption ( "graphics_d3d11" ) &&
+					app->GetOptions ()->IsOptionEqualTo ( "graphics_d3d11", 1 ) &&
+					!app->GetOptions ()->IsOptionEqualTo ( "graphics_safemode", 1 );
+
 	int graphics_flags = GCI_DOUBLE | 
 	                     GCI_RGB | 
 	                     (runFullScreen ? GCI_FULLSCREEN : 0) |
 	                     (runBorderless ? GCI_BORDERLESS : 0) |
+	                     (runD3D11 ? GCI_D3D11 : 0) |					// ReImagined (render overhaul)
 	                     (debugging ? GCI_DEBUGSTART : 0);
 
 	char *errorMessageInitLib = GciInitGraphicsLibrary ( graphics_flags );

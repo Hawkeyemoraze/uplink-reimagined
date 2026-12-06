@@ -5,18 +5,18 @@
 {
     "format": 1,
     "missions": [
-        { "id": "stealfile",      "kind": "stealfile",      "weight": [ 30, 40, 30, 15,  5, 30, 15, 10,  0,  0,  0,  5,  5,  5,  5,  5,  5 ] },
-        { "id": "destroyfile",    "kind": "destroyfile",    "weight": [ 30, 40, 30, 15, 40, 10, 15,  5,  0,  0,  0,  5,  5,  5,  5,  5,  5 ] },
-        { "id": "changedata",     "kind": "changedata",     "weight": [ 25, 15, 25, 60, 40, 30, 20, 15, 15,  5,  0,  5,  5,  5,  5,  5,  5 ] },
-        { "id": "finddata",       "kind": "finddata",       "weight": [ 15,  5, 15, 10, 15, 30, 15, 15,  5,  0,  0,  5,  5,  5,  5,  5,  5 ] },
-        { "id": "removecomputer", "kind": "removecomputer", "weight": [  0,  0,  0,  0,  0,  0, 35, 25, 20,  5, 10, 20, 20, 20, 20, 20, 20 ] },
-        { "id": "changeaccount",  "kind": "changeaccount",  "weight": [  0,  0,  0,  0,  0,  0,  0, 30, 20, 25, 30, 20, 20, 20, 20, 20, 20 ] },
-        { "id": "removeuser",     "kind": "removeuser",     "weight": [  0,  0,  0,  0,  0,  0,  0,  0, 40, 25, 30, 20, 20, 20, 20, 20, 20 ] },
-        { "id": "frameuser",      "kind": "frameuser",      "weight": [  0,  0,  0,  0,  0,  0,  0,  0,  0, 40, 30, 20, 20, 20, 20, 20, 20 ] },
+        { "id": "stealfile",      "kind": "stealfile",      "weight": [ 30, 40, 30, 15,  5, 30, 15, 10,  0,  0,  0,  5,  5,  5,  5,  5,  5 ], "react": [ { "when": { "life": ["expanding", "ruthless"] }, "weight": 1.4 }, { "when": { "sector": ["boom"] }, "weight": 1.2 } ] },
+        { "id": "destroyfile",    "kind": "destroyfile",    "weight": [ 30, 40, 30, 15, 40, 10, 15,  5,  0,  0,  0,  5,  5,  5,  5,  5,  5 ], "react": [ { "when": { "life": ["ruthless"] }, "weight": 1.8 }, { "when": { "life": ["expanding"] }, "weight": 1.3 }, { "when": { "stress": ["crunch"] }, "weight": 0.6 } ] },
+        { "id": "changedata",     "kind": "changedata",     "weight": [ 25, 15, 25, 60, 40, 30, 20, 15, 15,  5,  0,  5,  5,  5,  5,  5,  5 ], "react": [ { "when": { "stress": ["crunch"] }, "weight": 1.6 }, { "when": { "state": ["scandal"] }, "weight": 1.6 } ] },
+        { "id": "finddata",       "kind": "finddata",       "weight": [ 15,  5, 15, 10, 15, 30, 15, 15,  5,  0,  0,  5,  5,  5,  5,  5,  5 ], "react": [ { "when": { "life": ["investigated", "defensive"] }, "weight": 1.6 } ] },
+        { "id": "removecomputer", "kind": "removecomputer", "weight": [  0,  0,  0,  0,  0,  0, 35, 25, 20,  5, 10, 20, 20, 20, 20, 20, 20 ], "react": [ { "when": { "life": ["ruthless"] }, "weight": 2.0 }, { "when": { "life": ["expanding"] }, "weight": 1.5 }, { "when": { "stress": ["crunch"] }, "weight": 0.5 } ] },
+        { "id": "changeaccount",  "kind": "changeaccount",  "weight": [  0,  0,  0,  0,  0,  0,  0, 30, 20, 25, 30, 20, 20, 20, 20, 20, 20 ], "react": [ { "when": { "stress": ["crunch"] }, "weight": 1.4 } ] },
+        { "id": "removeuser",     "kind": "removeuser",     "weight": [  0,  0,  0,  0,  0,  0,  0,  0, 40, 25, 30, 20, 20, 20, 20, 20, 20 ], "react": [ { "when": { "state": ["scandal"] }, "weight": 1.8 } ] },
+        { "id": "frameuser",      "kind": "frameuser",      "weight": [  0,  0,  0,  0,  0,  0,  0,  0,  0, 40, 30, 20, 20, 20, 20, 20, 20 ], "react": [ { "when": { "life": ["ruthless"] }, "weight": 2.0 }, { "when": { "state": ["scandal", "takeover"] }, "weight": 1.5 } ] },
 
         // B6: trace an intruder across several systems before the trail goes cold.
         { "id": "investigation",  "kind": "trace_investigation",
-          "weight": [ 0, 0, 0, 0, 5, 8, 10, 10, 10, 10, 10, 8, 8, 8, 8, 8, 8 ],
+          "weight": [ 0, 0, 0, 0, 5, 8, 10, 10, 10, 10, 10, 8, 8, 8, 8, 8, 8 ], "react": [ { "when": { "state": ["breach"] }, "weight": 4.0 }, { "when": { "life": ["defensive", "investigated"] }, "weight": 2.0 }, { "when": { "stress": ["crunch"] }, "weight": 0.5 } ],
           "params": { "hops": [ 3, 6 ], "wipe": 0.25, "hours": [ 24, 72 ] } },
 
         // B8: contracts built on the DNS root servers (docs/reimagined/DNS.md).
@@ -31,14 +31,28 @@
         { "id": "timed", "kind": "timed",
           "chance": [ 0, 0, 8, 10, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12 ],
           "applies_to": [ "stealfile", "destroyfile", "changedata", "finddata", "removecomputer", "changeaccount", "dns_steal", "dns_redirect" ],
-          "hours": [ 12, 48 ], "payment_scale": 1.4 }
+          "hours": [ 12, 48 ], "payment_scale": 1.4 },
+        // A company that has just been breached or is in a takeover fight wants it done now.
+        { "id": "timed_crisis", "kind": "timed", "group": "timed",
+          "when": { "state": ["breach", "takeover"] },
+          "chance": [ 0, 0, 25, 30, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35 ],
+          "hours": [ 8, 24 ], "payment_scale": 1.6 },
+        // A flush company in a booming sector pays over the odds. Stacks with the timed twists.
+        { "id": "premium_boom", "kind": "premium",
+          "when": { "stress": ["flush"], "sector": ["boom"] },
+          "chance": [ 0, 0, 20, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25 ],
+          "payment_scale": 1.25 },
+        { "id": "premium_expanding", "kind": "premium", "group": "premium_expanding",
+          "when": { "life": ["expanding"], "budget_min": 3000 },
+          "chance": [ 0, 0, 15, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20 ],
+          "payment_scale": 1.15 }
     ],
     "chains": [
         // Steal a file, then wipe the machine.
         { "id": "takedown", "target": "internal", "stages": [ "steal_single", "destroy_all" ],
-          "weight": [ 0, 0, 0, 5, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5 ], "bonus": 0.25 },
+          "weight": [ 0, 0, 0, 5, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5 ], "react": [ { "when": { "life": ["ruthless"] }, "weight": 2.0 }, { "when": { "life": ["expanding"] }, "weight": 1.5 }, { "when": { "sector": ["slump"] }, "weight": 0.7 } ], "bonus": 0.25 },
         // Copy everything off a central mainframe, wipe it, then take it down.
         { "id": "dismantle", "target": "mainframe", "stages": [ "steal_all", "destroy_all", "removecomputer" ],
-          "weight": [ 0, 0, 0, 0, 0, 0, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 ], "bonus": 0.35, "hours_per_stage": 72 }
+          "weight": [ 0, 0, 0, 0, 0, 0, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 ], "react": [ { "when": { "life": ["ruthless"] }, "weight": 1.8 }, { "when": { "state": ["takeover"] }, "weight": 2.5 }, { "when": { "stress": ["crunch"] }, "weight": 0.4 } ], "bonus": 0.35, "hours_per_stage": 72 }
     ]
 }

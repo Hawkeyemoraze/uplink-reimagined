@@ -68,6 +68,10 @@ void GciDeleteAllTrueTypeFonts ();
 // Applies to fonts loaded afterwards, so reload the fonts after changing it.
 void GciSetSmoothText ( bool smooth );
 bool GciGetSmoothText ();
+void GciSetTextScale ( int percent );		// ReImagined: 85..150, fonts loaded after the call
+int  GciGetTextScale ();
+void GciSetTextShadow ( bool on );			// ReImagined: soft shadow under text
+bool GciGetTextShadow ();
 
 
 /* Graphics flags */
@@ -76,6 +80,7 @@ bool GciGetSmoothText ();
 #define GCI_FULLSCREEN 0x4
 #define GCI_DEBUGSTART 0x8
 #define GCI_BORDERLESS 0x10   // ReImagined: with GCI_FULLSCREEN, a borderless desktop-sized window instead of a mode switch
+#define GCI_D3D11      0x20   // ReImagined: show frames through the Direct3D 11 presenter (Windows; falls back to GL)
 
 // ReImagined: size of the desktop on the primary display. Needs GciInitGraphicsLibrary first.
 bool GciGetDesktopSize ( int *width, int *height );

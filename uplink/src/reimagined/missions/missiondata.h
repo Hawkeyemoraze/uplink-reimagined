@@ -28,6 +28,59 @@
 
 #define RI_MISSION_RATINGS      17          // == NUM_UPLINKRATINGS (checked in missionregistry.cpp)
 
+// ---- world-state conditions (living economy) -------------------------------------
+//
+// "when" on a mission, twist or chain says which employers may use it; "react" on a
+// mission or chain multiplies its weight for employers in a given state:
+//
+//   "when":  { "stress": ["crunch"], "life": ["ruthless", "expanding"], "sector": "slump",
+//              "state": ["breach"], "budget_min": 5000, "runway_max": 6 }
+//   "react": [ { "when": { "life": ["ruthless"] }, "weight": 2.0 } ]
+//
+// Every given key must hold (lists mean "any of"). Keys: stress (flush, tight, crunch),
+// life (stable, expanding, defensive, ruthless, distressed, investigated), sector (boom,
+// slump, steady), state (breach, scandal, takeover), budget_min / budget_max (credits of
+// weekly contract budget left), runway_min / runway_max (months of cash).
+// The pure matcher below has no game dependency; missionreact.cpp builds the view.
+
+enum { RI_WSTRESS_FLUSH = 1, RI_WSTRESS_TIGHT = 2, RI_WSTRESS_CRUNCH = 4 };
+enum { RI_WMOOD_SLUMP = 1, RI_WMOOD_STEADY = 2, RI_WMOOD_BOOM = 4 };
+enum { RI_WSTATE_BREACH = 1, RI_WSTATE_SCANDAL = 2, RI_WSTATE_TAKEOVER = 4 };
+
+struct RiMissionWhen
+{
+    unsigned stress;            // mask of RI_WSTRESS_*, 0 = any
+    unsigned life;              // mask of 1 << RiLifestyle, 0 = any
+    unsigned mood;              // mask of RI_WMOOD_*, 0 = any
+    unsigned state;             // mask of RI_WSTATE_* (any of them), 0 = any
+    double   budgetMin, budgetMax;
+    double   runwayMin, runwayMax;
+    RiMissionWhen () : stress ( 0 ), life ( 0 ), mood ( 0 ), state ( 0 ), budgetMin ( -1 ), budgetMax ( -1 ), runwayMin ( -1 ), runwayMax ( -1 ) {}
+    bool IsEmpty () const { return !stress && !life && !mood && !state && budgetMin < 0 && budgetMax < 0 && runwayMin < 0 && runwayMax < 0; }
+};
+
+struct RiMissionWorldView       // one employer as the economy and the market see it
+{
+    int      stress;            // RI_WSTRESS_*
+    int      life;              // RiLifestyle
+    int      mood;              // RI_WMOOD_*
+    unsigned state;             // RI_WSTATE_* flags
+    double   budget;
+    double   runway;
+    RiMissionWorldView () : stress ( RI_WSTRESS_FLUSH ), life ( 0 ), mood ( RI_WMOOD_STEADY ), state ( 0 ), budget ( 0 ), runway ( 12 ) {}
+};
+
+struct RiMissionReact
+{
+    RiMissionWhen when;
+    double        weight;       // multiplies the offer weight
+    RiMissionReact () : weight ( 1.0 ) {}
+};
+
+bool   RiMissionWhenMatch ( const RiMissionWhen &when, const RiMissionWorldView &view );
+// Product of the weights of every matching reaction (1 if none).
+double RiMissionReactFactor ( const std::vector<RiMissionReact> &react, const RiMissionWorldView &view );
+
 struct RiMissionEntryDef
 {
     std::string id;
@@ -38,6 +91,8 @@ struct RiMissionEntryDef
     bool        enabled;
     RiJson      params;                     // kind-specific settings ("params": { ... }), merged member by member
     std::string source;                     // file of the last change, for messages
+    RiMissionWhen when;                     // employers allowed to post it
+    std::vector<RiMissionReact> react;      // weight reactions to the employer's state
 
     RiMissionEntryDef ();
 };
@@ -45,7 +100,9 @@ struct RiMissionEntryDef
 struct RiMissionTwistDef
 {
     std::string id;
-    std::string kind;                       // "timed"
+    std::string kind;                       // "timed" (time limit) or "premium" (bonus pay, no clock)
+    std::string group;                      // twists of one group exclude each other; default: the kind
+    RiMissionWhen when;                     // employers it can happen to
     double      chance [RI_MISSION_RATINGS];   // percent, per Uplink rating
     std::vector<std::string> appliesTo;     // mission entry ids; empty = every entry
     int         hoursMin, hoursMax;         // time allowed from acceptance
@@ -67,6 +124,8 @@ struct RiMissionChainDef
     double      paymentScale;
     bool        enabled;
     std::string source;
+    RiMissionWhen when;
+    std::vector<RiMissionReact> react;
 
     RiMissionChainDef ();
 };
