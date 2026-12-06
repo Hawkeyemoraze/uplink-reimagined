@@ -36,6 +36,8 @@
 #include "world/computer/computerscreen/linksscreen.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/windowdrag.h"	// ReImagined: list rows follow a resized screen
+
 #include "mmgr.h"
 
 
@@ -681,7 +683,7 @@ int LinksScreenInterface::NumLinksOnScreen ()
 
     int screenheight = app->GetOptions()->GetOptionValue( "graphics_screenheight" );
     int availablePixels = screenheight - 120 - 145;
-    return availablePixels/15;
+    return WindowLayoutRemoteRows ( availablePixels/15, 15 );		// ReImagined: more rows when the player made the screen taller
 
 }
 

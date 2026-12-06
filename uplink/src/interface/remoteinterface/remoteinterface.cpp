@@ -79,6 +79,8 @@
 
 #include "reimagined/core/screenregistry.h"         // ReImagined: F0-3 remote screen factory
 
+#include "reimagined/ui/windowdrag.h"	// ReImagined: movable, resizable remote screen
+
 #include "mmgr.h"
 
 
@@ -342,7 +344,10 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 		}
 
 		UplinkAssert ( screen );
+		int rikind = cs->GetOBJECTID () == OID_GENERICSCREEN ? 1000 + ((GenericScreen *) cs)->SCREEN_TYPE : cs->GetOBJECTID ();	// ReImagined: kind of screen, for its layout
+		WindowLayoutRemoteBegin ( rikind );						// ReImagined: note what is on screen before the remote screen
 		screen->Create ( cs );
+		WindowLayoutApplyRemote ( rikind );						// ReImagined: remembered position and size
 
 		// Bring all running tasks to the front
 		SvbShowAllTasks ();
