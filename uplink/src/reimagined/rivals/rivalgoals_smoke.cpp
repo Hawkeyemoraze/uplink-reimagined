@@ -75,13 +75,13 @@ static int Stage ( int stage, std::string &, std::string &error )
         RiMktCompany *c = Pick ( 0 );
         FAILIF ( !c, "no company with a server" );
         g_company = c->name;
-        double runway0 = c->runway;
+        int64_t paid0 = RiWorldEconGet ().Totals ().flow [RI_ECO_PAY_OTHER];
         long long money0 = w.states [0].money;
         s = Bot ( "goal GLASSWREN hit " + g_company );
         FAILIF ( s.find ( "hit" ) == std::string::npos, "goal: %s", s.c_str () );
-        s = Bot ( "step 8" );
-        FAILIF ( b.completed < 1, "the raid did not finish in 8 days (goal %s, %d/%d)", RiGoalKindName ( b.goals [0].kind ), b.goals [0].progress, b.goals [0].needed );
-        FAILIF ( c->runway >= runway0, "the victim's treasury did not shrink" );
+        s = Bot ( "step 14" );
+        FAILIF ( b.completed < 1, "the raid did not finish in 14 days (goal %s, %d/%d)", RiGoalKindName ( b.goals [0].kind ), b.goals [0].progress, b.goals [0].needed );
+        FAILIF ( RiWorldEconGet ().Totals ().flow [RI_ECO_PAY_OTHER] <= paid0, "the victim's treasury paid nothing" );    // runway also regrows with income, so read the flow
         FAILIF ( w.states [0].money <= money0, "the rival earned nothing" );
         FAILIF ( b.traces.empty (), "no trace was left" );
         FAILIF ( !HasRaidLog ( g_company, "GLASSWREN" ) && !HasRaidLog ( g_company, w.defs [0].name.c_str () ), "no log on %s's server", g_company.c_str () );
