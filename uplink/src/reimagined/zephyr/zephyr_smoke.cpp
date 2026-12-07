@@ -239,6 +239,15 @@ int Stage ( int stage, std::string &shot, std::string &error )
             return 300;
 
         case 14:
+            // ReImagined: the Connection window (status, route, trace, Disconnect)
+            ZosConnectionToggle ();
+            shot = "zephyr-connection.bmp";
+            return 300;
+
+        case 15:
+            if ( !ZosConnectionIsOpen () ) { error = "the Connection window did not open"; return -1; }
+            ZosConnectionToggle ();
+            if ( ZosConnectionIsOpen () ) { error = "the Connection window did not close"; return -1; }
             RiSmokeLog ( "zephyr: classic HUD hidden, dock, hover, open, menus, dock menu, About, speed and off all passed" );
             return 0;
     }
