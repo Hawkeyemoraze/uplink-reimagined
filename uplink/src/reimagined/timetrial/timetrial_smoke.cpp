@@ -27,6 +27,7 @@
 
 static int s_calls = 0;
 static bool s_armedSeen = false;
+static bool s_scrollChecked = false;
 
 static double Num ( const std::string &t, const char *key )
 {
@@ -49,7 +50,7 @@ static int Stage ( int stage, std::string &, std::string &error )
     std::string st = RiBotExecute ( "timetrial status" );
     if ( st.find ( "state=done" ) != std::string::npos ) {
         std::string res = RiBotExecute ( "timetrial result" );
-        FAILIF ( res.find ( "outcome=copied" ) == std::string::npos && res.find ( "outcome=traced" ) == std::string::npos && res.find ( "outcome=disconnected" ) == std::string::npos, "unexpected result: %s", res.c_str () );
+        FAILIF ( res.find ( "outcome=copied" ) == std::string::npos && res.find ( "outcome=traced" ) == std::string::npos, "the bot did not copy the file and the trace did not catch it: %s", res.c_str () );
         FAILIF ( res.find ( "target=" ) == std::string::npos || Num ( res, "size_gq" ) < 1, "result lacks the job: %s", res.c_str () );
         double a = Num ( res, "trace_start_s" ), b = Num ( res, "crack_start_s" );
         FAILIF ( b >= 0 && a < 0, "cracking started but no trace start was recorded: %s", res.c_str () );
@@ -68,6 +69,12 @@ static int Stage ( int stage, std::string &, std::string &error )
             RiSmokeLog ( "timetrial armed: %s", st.substr ( 0, 200 ).c_str () );
         }
         std::string r = RiBotExecute ( "play step" );
+        // ReImagined: the window's corner grip once covered the file list's scroll-down arrow, so files below the visible rows could not be reached
+        if ( !s_scrollChecked && ( r.find ( "phase=files" ) != std::string::npos || r.find ( "phase=filework" ) != std::string::npos ) && EclGetButton ( (char *) "scrolldown fileserverscreen_scroll" ) ) {
+            s_scrollChecked = true;
+            std::string c = RiBotExecute ( "click scrolldown fileserverscreen_scroll" );
+            FAILIF ( c.compare ( 0, 5, "error" ) == 0, "the file list's scroll-down arrow cannot be clicked: %s", c.c_str () );
+        }
     if ( r.find ( "outcome=" ) != std::string::npos ) RiSmokeLog ( "timetrial bot ended: %s", RiBotExecute ( "play log" ).c_str () );
         if ( s_calls % 8 == 0 || r.find ( "login" ) != std::string::npos || r.find ( "outcome" ) != std::string::npos ) RiSmokeLog ( "timetrial step %d: %s", s_calls, r.substr ( 0, 120 ).c_str () );
         return 700;

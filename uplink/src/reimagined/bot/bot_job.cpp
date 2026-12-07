@@ -1,7 +1,7 @@
 // ReImagined: bot command "job" - plays a paid contract end to end (docs/reimagined/BOT.md, "Paid jobs").
 //
 //   job list              player missions the bot can play (steal or destroy one named file), with the target
-//   job take [n]          take the best-paying playable contract from the Uplink BBS (rolls new ones if the board has none)
+//   job take [steal]      take the best-paying playable contract from the Uplink BBS (rolls new ones if the board has none)
 //   job do <n>            play player mission n: bounce route, connect, copy or delete the file, clear our logs,
 //                         disconnect, mail the employer, get paid
 //   job auto [count]      take + do, up to <count> contracts (default 1)
@@ -81,7 +81,7 @@ std::string List ()
     return out.empty () ? "none\n" : out;
 }
 
-std::string Take ()
+std::string Take ( bool stealOnly = false )
 {
     CompanyUplink *cu = Bbs ();
     Player *p = game->GetWorld ()->GetPlayer ();
@@ -91,7 +91,7 @@ std::string Take ()
         for ( int i = 0; i < cu->missions.Size (); ++i ) {
             if ( !cu->missions.ValidIndex ( i ) ) continue;
             Mission *m = cu->missions.GetData ( i );
-            if ( Playable ( m ) && m->payment > pay ) { best = i; pay = m->payment; }
+            if ( Playable ( m ) && ( !stealOnly || m->TYPE == MISSION_STEALFILE ) && m->payment > pay ) { best = i; pay = m->payment; }
         }
         if ( best >= 0 ) {
             Mission *m = cu->missions.GetData ( best );
@@ -227,7 +227,7 @@ std::string BotJob ( const std::string &args )
     int n = rest.empty () ? -1 : atoi ( rest.c_str () );
     if ( sub == "list" ) return List ();
     if ( sub == "stats" ) return Stats ();
-    if ( sub == "take" ) return Take ();
+    if ( sub == "take" ) return Take ( rest == "steal" );
     if ( sub == "do" ) return Do ( n, 3 );
     if ( sub == "auto" ) {
         std::string out;

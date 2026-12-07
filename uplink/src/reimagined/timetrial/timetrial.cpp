@@ -302,11 +302,12 @@ void Arm ()
     printf ( "[timetrial] armed: %s on %s via %d relays, file %s (%d GQ)\n", R.who.c_str (), R.ip.c_str (), R.hops, R.file.c_str (), R.size ); fflush ( stdout );
 }
 
+// Only a steal-a-file job: the time trial times a copy (a destroy job has nothing to copy).
 // The job is taken at once, in the same call that created the world, so no game time has passed and the contract board is the
 // one the generator made: a seed gives the same job for a human run and a bot run. The bot's "play auto" then adopts it.
 void TakeJob ()
 {
-    std::string r = X ( "job take" );
+    std::string r = X ( "job take steal" );
     printf ( "[timetrial] job: %s", r.c_str () ); fflush ( stdout );
     if ( r.compare ( 0, 5, "error" ) != 0 ) X ( "play set adopt 1" );
 }

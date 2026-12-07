@@ -9,7 +9,7 @@ Code: `uplink/src/reimagined/timetrial/` (`timetrial.cpp`, `timetrial_smoke.cpp`
 `uplink.exe --timetrial=<relays> --seed=<n> [--who=human|bot]` (the launcher passes these; `UPLINK_SEED` also works). The game waits for the login menu (a first run goes straight into the intro game, which is replaced), then:
 
 1. `srand(seed)`, bot `newagent` (new world, registered agent "TimeTrial");
-2. `job take` in the same call, before any game time passes, so the contract board is the one the generator made: **a seed gives the same job to a human run and a bot run** (the result file names target and file; the compare table warns if they differ);
+2. `job take steal` (a copy job, never a destroy job) in the same call, before any game time passes, so the contract board is the one the generator made: **a seed gives the same job to a human run and a bot run** (the result file names target and file; the compare table warns if they differ);
 3. the bot's own `play auto` (`bot_play.cpp`): buys Password_Breaker + Log_Deleter, adopts that job (`play set adopt 1`), builds a bounce route of `<relays>` relays (default 5, the bot's default) and connects. First-run dialogs are clicked through as the bot does;
 4. the game is set to normal speed and the clock arms. The human then has the login screen, nothing else; the bot run adds `play step` calls (about every 0.7 s, as in `tools\bot\session.ps1`).
 
