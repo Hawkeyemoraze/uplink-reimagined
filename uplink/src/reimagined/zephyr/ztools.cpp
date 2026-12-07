@@ -40,7 +40,7 @@
 #define TL_HEAD_H   24
 #define TL_BTN_H    16
 #define TL_PILL_W   46
-#define TL_BG       "ri_zos_tools_bg"
+#define TL_BG       "ri_tools_bg"
 
 namespace {
 
@@ -189,9 +189,9 @@ void Rebuild ();
 
 void RunClick ( Button *b )
 {
-    // name: "ri_zos_tools_run <row> <version index>"
+    // name: "ri_tools_run <row> <version index>"
     int row = 0, vi = 0;
-    sscanf ( b->name + strlen ( "ri_zos_tools_run " ), "%d %d", &row, &vi );
+    sscanf ( b->name + strlen ( "ri_tools_run " ), "%d %d", &row, &vi );
     if ( row < 0 || row >= (int) g_rows.size () || vi < 0 || vi >= (int) g_rows [row].versions.size () ) return;
     std::string name = g_rows [row].label;
     float v = g_rows [row].versions [vi];
@@ -259,7 +259,7 @@ void Rebuild ()
         for ( size_t v = 0; v < r.versions.size () && shown < 4; ++v, ++shown ) {
             x -= TL_PILL_W;
             char n [64];
-            snprintf ( n, sizeof ( n ), "ri_zos_tools_run %d %d", i, (int) v );
+            snprintf ( n, sizeof ( n ), "ri_tools_run %d %d", i, (int) v );
             Add ( n, ZRectMake ( x, y, TL_PILL_W - 4, TL_BTN_H ), Version ( r.versions [v] ).c_str (),
                   UT ( "reimagined.zephyr.tools.run_tip", "Run this program" ), RunClick );
         }
@@ -267,7 +267,7 @@ void Rebuild ()
     if ( pages > 1 ) {
         std::string cap = std::string ( UT ( "reimagined.zephyr.tools.more", "More" ) ) + " >";
         int pw = ZTextWidth ( cap.c_str (), HELVETICA_10 ) + 18;
-        Add ( "ri_zos_tools_page", ZRectMake ( l.x0 + l.w - pw, l.statusY - 14, pw, TL_BTN_H ), cap.c_str (),
+        Add ( "ri_tools_page", ZRectMake ( l.x0 + l.w - pw, l.statusY - 14, pw, TL_BTN_H ), cap.c_str (),
               UT ( "reimagined.zephyr.tools.more_tip", "Next page of programs" ), PageClick );
     }
     g_sig = Signature ();

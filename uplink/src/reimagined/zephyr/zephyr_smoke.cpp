@@ -237,11 +237,11 @@ int Stage ( int stage, std::string &shot, std::string &error )
 
         case 13:
         {
-            if ( li->InScreen () != SCREEN_RI_TOOLS || !Get ( "ri_zos_tools_bg" ) ) { error = "the Tools tile did not open the Tools window"; return -1; }
+            if ( li->InScreen () != SCREEN_RI_TOOLS || !Get ( "ri_tools_bg" ) ) { error = "the Tools tile did not open the Tools window"; return -1; }
             std::string text = RiToolsScreenText ();
             if ( text.find ( "prog|" ) == std::string::npos ) { error = "the Tools window lists no programs (a new agent owns some)"; return -1; }
-            Button *pill = Get ( "ri_zos_tools_run 1 0" );
-            if ( !pill ) pill = Get ( "ri_zos_tools_run 2 0" );
+            Button *pill = Get ( "ri_tools_run 1 0" );
+            if ( !pill ) pill = Get ( "ri_tools_run 2 0" );
             if ( !pill ) { error = "the Tools window has no run button"; return -1; }
             ClickCentre ( ZRectMake ( pill->x, pill->y, pill->width, pill->height ) );
             shot = "zephyr-tools.bmp";
@@ -250,7 +250,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
 
         case 14:
         {
-            Button *bg = Get ( "ri_zos_tools_bg" );
+            Button *bg = Get ( "ri_tools_bg" );
             if ( li->InScreen () != SCREEN_RI_TOOLS || !bg ) { error = "the Tools window closed when a program was picked"; return -1; }
             if ( RiToolsScreenText ().find ( "status=Started" ) == std::string::npos ) { error = "picking a program in the Tools window did not start it"; return -1; }
             ZChrome c;
@@ -260,7 +260,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
         }
 
         case 15:
-            if ( li->InScreen () == SCREEN_RI_TOOLS || Get ( "ri_zos_tools_bg" ) ) { error = "the Tools window's close control did not close it"; return -1; }
+            if ( li->InScreen () == SCREEN_RI_TOOLS || Get ( "ri_tools_bg" ) ) { error = "the Tools window's close control did not close it"; return -1; }
             ZosSetEnabled ( false );
             return 400;
 
