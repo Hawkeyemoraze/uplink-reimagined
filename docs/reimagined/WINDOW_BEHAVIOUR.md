@@ -30,7 +30,7 @@ windows too, with no edit mode needed:
   below the ZephyrOS menu bar and above the dock (`WindowLayoutSetReservedTop` / `...Bottom`, set by
   the shell each frame; windows on show move in at once when the shell turns on). The bottom strip is the
   dock's whole click zone (`ZOS_DOCK_RESERVED`: the shelf plus the room its tiles rise into), since the dock
-  takes every click there. A strip that goes away (the shell turned off) moves nothing. A server screen keeps
+  takes every click there. When a strip goes away (the shell turned off), windows go back to where their screen or the player put them. A server screen keeps
   room for the glass drawn around it at the left and right screen edges (`RiRemoteGlassMargin`), so its title
   never ends up outside the glass. Eclipse draws no button left of or above the screen, so a window half off screen
   used to lose parts (the Gateway window vanished in a corner).
