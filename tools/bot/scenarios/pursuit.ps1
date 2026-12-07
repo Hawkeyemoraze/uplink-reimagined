@@ -16,7 +16,11 @@ $failed = $false
 $r = Bot "trace"
 $self = $false
 if ($r -match "connected=0") {      # a bot session starts offline: connect through a three-hop bounce here, and disconnect when done
-    $ip = (((Bot "links") -split "`n") | Where-Object { $_ -match "^\d+\.\d+\.\d+\.\d+\|" } | Select-Object -Last 1) -replace "\|.*$", ""
+    # a server that traces the player (the public access server does not): an internal services machine, a bank or InterNIC
+    $lk = @(((Bot "links") -split "`n") | Where-Object { $_ -match "^\d+\.\d+\.\d+\.\d+\|" })
+    $pick = $lk | Where-Object { $_ -match "Internal Services|Bank|InterNIC" } | Select-Object -First 1
+    if (-not $pick) { $pick = $lk | Select-Object -Last 1 }
+    $ip = $pick -replace "\|.*$", ""
     if ($ip) { $null = Bot "route $ip 3"; $self = $true; $r = Bot "trace" }
 }
 Check ($r -notmatch "connected=0") "the agent is connected (connect through a bounce first)"

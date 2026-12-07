@@ -55,7 +55,7 @@ $null = Bot "rivals goal MOTHLEDGER frame $Company"
 $null = Bot "rivals step 10"
 $frames = Rows (Bot "rivals screen") "frame"
 $live = $frames | Where-Object { $_ -match "Forged log live" } | Select-Object -First 1
-Check ($null -ne $live) "a live frame shows on the screen"
+Check ($null -ne $live) "a live frame shows on the screen (frames: $(($frames -join ' ; ')); company: $Company)"
 if ($live -and $live -match "^frame\|(\d+)\|") {
     $fi = $Matches[1]
     if ($live -match "locate=1") {
