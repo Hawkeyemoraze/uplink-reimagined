@@ -16,6 +16,8 @@ tour:dock-network|buried|linksscreen_link #
 tour:dock-network|buried|linksscreen_link ##
 tour:dock-network|buried|linksscreen_showlink #
 tour:dock-network|buried|linksscreen_showlink ##
+tour:dock-tools|buried|linksscreen_showlink #
+tour:dock-tools|buried|linksscreen_showlink ##
 tour:local-###|buried|linksscreen_link #
 tour:local-###|buried|linksscreen_link ##
 tour:local-###|buried|linksscreen_showlink #
