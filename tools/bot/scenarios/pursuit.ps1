@@ -14,9 +14,14 @@ function Check([bool]$ok, [string]$what) {
 $failed = $false
 
 $r = Bot "trace"
+$self = $false
+if ($r -match "connected=0") {      # a bot session starts offline: connect through a three-hop bounce here, and disconnect when done
+    $ip = (((Bot "links") -split "`n") | Where-Object { $_ -match "^\d+\.\d+\.\d+\.\d+\|" } | Select-Object -Last 1) -replace "\|.*$", ""
+    if ($ip) { $null = Bot "route $ip 3"; $self = $true; $r = Bot "trace" }
+}
 Check ($r -notmatch "connected=0") "the agent is connected (connect through a bounce first)"
 if ($r -match "connected=0") { exit 1 }
-if (-not ($r -match "hops=(\d+)" -and [int]$Matches[1] -ge 3)) { Write-Host "skip  no bounce route to test (connect through a bounce hop first)"; exit 0 }
+if (-not ($r -match "hops=(\d+)" -and [int]$Matches[1] -ge 3)) { Write-Host "skip  no bounce route to test (connect through a bounce hop first)"; if ($self) { $null = Bot "disconnect" }; exit 0 }
 $hop = if ($r -match "(?m)^hop1=([^|]+)\|") { $Matches[1] } else { "" }
 
 $null = Bot "trace begin"
@@ -33,5 +38,6 @@ Check ($h1 -gt $h0) "a tip-off raised feds heat ($h0 -> $h1)"
 $null = Bot "trace respond lockout"
 Check ((Bot "trace") -match "response=lockout" -and (Bot "trace") -match "lockout_in=[1-9]") "a lockout countdown is running"
 
+if ($self) { $null = Bot "disconnect" }
 if ($failed) { exit 1 }
 Write-Host "pursuit scenario passed"
