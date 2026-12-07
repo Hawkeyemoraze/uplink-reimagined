@@ -298,6 +298,13 @@ void Arm ()
             R.size = d ? d->size : 0;
         }
     }
+    // A copy of the same file from an earlier job would make the run "copied" at once: clear it so the trial starts clean
+    for ( int guard = 0; guard < 8 && !R.file.empty () && p->gateway.databank.GetData ( (char *) R.file.c_str () ); ++guard ) {
+        for ( int i = 0; i < p->gateway.databank.GetDataSize (); ++i ) {
+            Data *gd = p->gateway.databank.GetDataFile ( i );
+            if ( gd && R.file == gd->title ) { p->gateway.databank.RemoveDataFile ( i ); break; }
+        }
+    }
     NoteShow ();
     printf ( "[timetrial] armed: %s on %s via %d relays, file %s (%d GQ)\n", R.who.c_str (), R.ip.c_str (), R.hops, R.file.c_str (), R.size ); fflush ( stdout );
 }
