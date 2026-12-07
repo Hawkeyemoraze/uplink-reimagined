@@ -1,4 +1,4 @@
-# Tool window behaviour (A8)
+# Window behaviour (A8)
 
 The task manager's tool windows (Password Breaker, Log Deleter, Trace Tracker,
 Tutorial …) are groups of Eclipse buttons. They now behave like windows:
@@ -13,6 +13,33 @@ Tutorial …) are groups of Eclipse buttons. They now behave like windows:
   still closes, and so on.
 - Tools that could never be moved (Password Breaker, Dictionary Hacker, IP Lookup,
   IP Probe, Defrag) can now be dragged too.
+
+## Panels and server screens (always movable, like a real OS)
+
+The sidebar screen (status, memory, market monitor ...) and the server screen you are connected to are
+windows too, with no edit mode needed:
+
+- **Move:** drag the title bar, any part that does not take the press, or empty space inside the window's
+  frame (a glass window's margin). The whole window moves as one.
+- **Always on screen:** every drag, stretch, nudge and remembered place keeps the whole window on screen,
+  below the ZephyrOS menu bar and above the resting dock (`WindowLayoutSetReservedTop` / `...Bottom`, set by
+  the shell each frame; windows on show move in at once when the shell turns on). Eclipse draws no button left of or above the screen, so a window half off screen
+  used to lose parts (the Gateway window vanished in a corner).
+- **Resize:** the corner grips and the band just inside the window's edge. A screen that does not lay
+  itself out never gets smaller than it was drawn for (its text would overlap); a list screen builds fewer
+  or more rows; a *native* screen (below) reflows.
+- **Pointer shapes:** real system cursors (SDL): move on a title bar, resize arrows on edges and grips,
+  a hand on anything that clicks, a text beam in text fields (`GciSetCursorShape`, `WindowDragCursorAt`).
+- **Native screens** call `WindowLayoutPanelBox` from their `Create` with their default box and minimum
+  size, and lay everything out inside the box they get back (rows added later too). They are built again
+  in the new box while an edge is dragged, and after a move. The Market Monitor works this way: it fits
+  as many rows as the window holds and scrolls pages that are longer (the ^ and v buttons).
+- **Buttons made later:** a moved or resized panel whose screen makes buttons after it was built (a list
+  refilled, a page changed) gets them where the panel is now (`PanelFollow`, run every frame).
+- Window backgrounds are solid (the frost only tints them), so nothing behind a window shows through.
+
+Bot: `window list|cursor <x> <y>|drag <x0> <y0> <x1> <y1>|open <screen>|inside|reset` (`BOT.md`).
+Scenario: `tools\bot\scenarios\windows.ps1`. Smoke: `ui` and `startscreen` (`SMOKE_TESTS.md`).
 
 ## Where the code is
 

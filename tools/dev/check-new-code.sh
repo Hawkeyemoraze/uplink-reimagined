@@ -23,12 +23,24 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 if [ $ALL = 1 ]; then
     git ls-files | while read -r f; do [ -f "$f" ] && grep -nI '' "$f" 2>/dev/null | sed "s|^|$f\t|; s|:|\t|"; done > "$tmp/added"
 else
-    git diff -U0 --no-color "$BASE" -- . | awk '
+    # Lines that were only moved (the same text is also removed somewhere in this diff, e.g. a file split) are not new code.
+    git diff -U0 --no-color "$BASE" -- . > "$tmp/diff"
+    awk '
+        /^--- / || /^\+\+\+ / { next }
+        /^-/ { t = substr($0, 2); sub(/\r$/, "", t); gsub(/^[ \t]+|[ \t]+$/, "", t); if (t != "") removed[t] = 1 }
+        END { for (t in removed) print t }
+    ' "$tmp/diff" > "$tmp/removed"
+    awk -v removedfile="$tmp/removed" '
+        BEGIN { while ((getline r < removedfile) > 0) removed[r] = 1 }
         /^\+\+\+ b\//  { file = substr($0, 7); next }
         /^\+\+\+ /     { file = ""; next }
         /^@@/          { split($3, a, ","); line = substr(a[1], 2) + 0; next }
-        /^\+/ && file != "" { printf "%s\t%d\t%s\n", file, line, substr($0, 2); line++ }
-    ' > "$tmp/added"
+        /^\+/ && file != "" {
+            t = substr($0, 2); k = t; sub(/\r$/, "", k); gsub(/^[ \t]+|[ \t]+$/, "", k)
+            if (!(k in removed)) printf "%s\t%d\t%s\n", file, line, t
+            line++
+        }
+    ' "$tmp/diff" > "$tmp/added"
 fi
 
 found=0

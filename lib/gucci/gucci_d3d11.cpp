@@ -9,6 +9,7 @@
 #ifdef _WIN32
 
 #define WIN32_LEAN_AND_MEAN
+#include "ri_vsync.h"          // ReImagined: UPLINK_NOVSYNC
 #include <windows.h>
 #include <d3d11.h>
 #include <dxgi1_3.h>
@@ -128,8 +129,8 @@ bool GciD3D11Present ( const unsigned char *pixels, int w, int h )
 
   // Never block for long: some sessions (no active display, remote desktop, display asleep)
   // never reach a vertical blank, and a blocking Present would freeze the whole game.
-  if ( frameWait ) WaitForSingleObjectEx ( frameWait, 50, TRUE );
-  HRESULT hr = chain->Present ( 1, DXGI_PRESENT_DO_NOT_WAIT );
+  if ( frameWait && !RiNoVsync () ) WaitForSingleObjectEx ( frameWait, 50, TRUE );   // ReImagined: UPLINK_NOVSYNC
+  HRESULT hr = chain->Present ( RiNoVsync () ? 0 : 1, DXGI_PRESENT_DO_NOT_WAIT );
   if ( hr == DXGI_ERROR_WAS_STILL_DRAWING ) { Sleep ( 1 ); return true; }   // queue full: drop this frame
   if ( hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET ) return false;   // caller falls back
   return true;

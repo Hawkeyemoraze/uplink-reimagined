@@ -58,3 +58,10 @@ Renderer (owned by the Glasswire restyle; reported there, not changed here): 77%
 `Image::Draw` (`glDrawPixels`). Every button is redrawn every frame. `EclGetButton` is a linear
 `strcmp` search over all buttons; `HUDInterface::Update` calls it once per message and mission each
 frame.
+
+## No-vsync measuring (`UPLINK_NOVSYNC=1`)
+
+With vertical sync on, Direct3D 11 reads about one refresh interval (16.4 ms at 60 Hz on the laptop, about 15 ms of it waiting
+for vsync), which hides the real cost. `UPLINK_NOVSYNC=1` (or `tools\ci\frametime-windows.ps1 -NoVsync`) turns sync off for every
+path: Direct3D 11 presents with interval 0 and, after each present, waits for a GPU event query so "present" includes the
+GPU's drawing time; OpenGL sets swap interval 0. The perf log labels the lines ", no vsync". For measuring only, never for play.

@@ -780,6 +780,7 @@ void mouse ( int button, int state, int x, int y )
 			WindowDragMouseDown ( name, x, y );
 			if ( button ) button->MouseDown ();			
 		}
+		else WindowDragMouseDown ( NULL, x, y );		// ReImagined: empty space inside a window's frame picks it up
 
 	}
 	else if ( button == GCI_LEFT_BUTTON && state == GCI_UP ) {

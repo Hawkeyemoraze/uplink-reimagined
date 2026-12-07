@@ -877,10 +877,13 @@ void ZosHudUpdate ()
             RestoreClassicHud ();
         }
         if ( WindowLayoutReservedTop () == ZOS_MENUBAR_H ) WindowLayoutSetReservedTop ( 0 );
+        if ( WindowLayoutReservedBottom () == ZOS_DOCK_RESERVED ) WindowLayoutSetReservedBottom ( 0 );
         return;
     }
-    // panels, remote screens and tool windows lay out below the menu bar (not saved: set each run)
+    // panels, remote screens and tool windows lay out below the menu bar and above the resting dock
+    // (not saved: set each run)
     if ( WindowLayoutReservedTop () != ZOS_MENUBAR_H ) WindowLayoutSetReservedTop ( ZOS_MENUBAR_H );
+    if ( WindowLayoutReservedBottom () != ZOS_DOCK_RESERVED ) WindowLayoutSetReservedBottom ( ZOS_DOCK_RESERVED );
     HideClassicHud ();
     MenuBarUpdate ();
     PopupAutoClose ();
