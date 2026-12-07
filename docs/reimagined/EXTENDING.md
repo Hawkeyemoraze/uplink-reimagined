@@ -138,6 +138,14 @@ Return-key hooks run before the remote screen sees Return; the first that return
 paused, right after the toolbar buttons are laid out. Use it to create or move your own HUD Eclipse
 buttons (the ZephyrOS shell does).
 
+## 8b. Player connect hook and option defaults
+
+- `RI_REGISTER_PLAYER_CONNECT ( fn, order )` (`hooks.h`): runs when the player opens a connection, from
+  `Connection::Connect`. Lower order first. Existing hooks are 10..70 in `core/connect_hooks.cpp`; use 100+ for new ones.
+  Do not add calls to `world/connection.cpp`.
+- `RI_REGISTER_OPTION_DEFAULT ( name, value, tooltip, yesorno, visible )` (`optiondefaults.h`): the default of a new
+  option, set only when the options file lacks it. Do not add lines to `Options::CreateDefaultOptions`.
+
 ## 9. ZephyrOS dock apps (`reimagined/zephyr/zapps.h`)
 
 `RI_REGISTER_ZOS_APP ( app )` puts an app on the ZephyrOS dock: id, UT name (the hover label),
