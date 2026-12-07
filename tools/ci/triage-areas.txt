@@ -6,6 +6,7 @@ economy|uplink/src/reimagined/economy|economy (Batch 4)
 worldecon|uplink/src/reimagined/economy uplink/src/reimagined/market|living economy / stock market
 rivalsui|uplink/src/reimagined/rivals uplink/src/reimagined/zephyr|Rivals screen (trails, frames)
 startscreen|uplink/src/reimagined/ui uplink/src/game/scriptlibrary.cpp uplink/src/interface/remoteinterface/linksscreen_interface.cpp|Start animation and Gateway link list (glass)
+disconnect|uplink/src/reimagined/zephyr|Menu bar Disconnect button and Ctrl+D
 rivalgoals|uplink/src/reimagined/rival|rival goals
 security|uplink/src/reimagined/security|security v2
 zephyr|uplink/src/reimagined/ui uplink/src/reimagined/zephyr|ZephyrOS shell / HUD

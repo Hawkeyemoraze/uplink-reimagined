@@ -5,7 +5,7 @@ Code: `uplink/src/reimagined/location/`. Data: `data/locbonus/*.json` (later lay
 
 Each gateway city gives a +10% pay bonus on contracts whose employer matches (industry id or company type),
 plus one small perk. Rules in one city do not stack with each other; the city bonus stacks with the
-starting background and the difficulty preset. The bonus is shown in each city's tooltip on the map screen.
+starting background and the difficulty preset. The bonus is shown in a box under the map screen for the city the mouse is on (the bottom tooltip line also has it, but the ZephyrOS dock covers that line). Smoke mode `startscreen` takes the `gateway-perks` screenshot.
 
 | City | Pay +10% on | Perk |
 |---|---|---|

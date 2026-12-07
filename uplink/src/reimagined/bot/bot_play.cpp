@@ -37,6 +37,9 @@
 #include "world/company/mission.h"
 #include "world/generator/missiongenerator.h"
 #include "interface/interface.h"
+#include "interface/taskmanager/taskmanager.h"
+#include "world/computer/databank.h"
+#include "reimagined/localization/localization.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "world/computer/computerscreen/computerscreen.h"
 #include "reimagined/bot/bot.h"
@@ -296,6 +299,15 @@ std::string Step ()
                 if ( S.toolStage == 1 ) {                            // the tool follows the mouse: click the file's row to start it
                     char nm [64]; snprintf ( nm, sizeof ( nm ), "fileserverscreen_file %d", row - offset );
                     X ( std::string ( "click " ) + nm ); S.toolStage = 2; return std::string ( head ) + "aimed the file tool\n";
+                }
+                // the download is done: File_Copier now waits for a memory slot to put the file in (a person clicks a free block on the
+                // Memory screen; without this the copy never finishes). Auto placement, as clicking a free block does.
+                if ( !tool.empty () && S.cur.type == MISSION_STEALFILE ) {
+                    std::string prog = FindPrefix ( "filecopier_progress " );
+                    if ( !prog.empty () && Caption ( prog.c_str () ) == UT ( "taskmgr.filecopier.select_memory_slot", "Select memory slot" ) ) {
+                        game->GetInterface ()->GetTaskManager ()->SetProgramTarget ( &p->gateway.databank, (char *) "memory_block 0", -1 );
+                        return std::string ( head ) + "picked a memory slot\n";
+                    }
                 }
                 if ( !tool.empty () ) { char sz [32]; snprintf ( sz, sizeof ( sz ), "tool working (file %d GQ)\n", S.cur.fileSize ); return std::string ( head ) + sz; }
                 if ( S.toolStage == 2 && ++S.stuck < 4 ) return std::string ( head ) + "waiting for the tool window\n";

@@ -1,0 +1,12 @@
+save (start): encrypted 31.4 ms (median of 3), 2594714 bytes; plain 11.6 ms, 2594685 bytes, hash 8379a36a4172496c
+world (start): date '09:35.04, 24 March 2010', computers 614, people 175, companies 175, locations 648, events 25, uplink missions 41, news 80, player messages 5
+simulating 30 game days, 303 s steps, from '09:40.00, 24 March 2010'
+  day 10 ('00:00, 4-4-2010'): 34.7 ms for 296 steps; events 25, computers 620, people 175, news 124
+  day 20 ('00:00, 14-4-2010'): 26.4 ms for 293 steps; events 25, computers 625, people 175, news 134
+  day 30 ('00:00, 24-4-2010'): 28.1 ms for 294 steps; events 25, computers 629, people 175, news 197
+simulation: 8850 steps in 804 ms: 0.091 ms a step, 26.8 ms a game day, slowest step 5.0 ms at '00:00.01, 19 April 2010', slowest day 47.2 ms
+save (end): encrypted 48.0 ms (median of 3), 3233541 bytes; plain 18.0 ms, 3233512 bytes, hash afeb928ff0548e54
+world (end): date '09:40.34, 24 April 2010', computers 630, people 175, companies 175, locations 664, events 25, uplink missions 49, news 203, player messages 20
+frames (gateway, 200, OpenGL): update mean 0.116 ms p95 0.146 ms; display mean 14.49 ms p95 17.87 ms max 26.91 ms; present mean 1.17 ms
+frames (world map, 200, OpenGL): update mean 0.157 ms p95 0.222 ms; display mean 22.81 ms p95 30.14 ms max 35.40 ms; present mean 0.25 ms
+load (real path, script 91): 108.1 ms

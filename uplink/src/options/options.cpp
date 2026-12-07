@@ -22,6 +22,7 @@
 #include "reimagined/ui/themestyle.h"    // ReImagined (GW-3): theme style switches
 
 #include "reimagined/platform/atomicfile.h"          // ReImagined: crash-safe writes
+#include "reimagined/core/optiondefaults.h"         // ReImagined: defaults added by features
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -176,12 +177,6 @@ void Options::CreateDefaultOptions ()
 	// Game
 
 	if ( !GetOption ( "game_debugstart" ) )				SetOptionValue ( "game_debugstart", 1, "z", true, false );
-	if ( !GetOption ( "game_hardcore" ) )				SetOptionValue ( "game_hardcore", 0, "ReImagined: new agents are created in Hardcore mode (permadeath)", false, false );	// ReImagined: A3
-	if ( !GetOption ( "game_difficulty" ) )				SetOptionValue ( "game_difficulty", 1, "ReImagined: difficulty of new agents (position in the list on the login screen, 1 = Agent)", false, false );	// ReImagined: C6
-	if ( !GetOption ( "game_story_delay_days" ) )		SetOptionValue ( "game_story_delay_days", 0, "ReImagined: the main plot (Revelation) runs this many days later (0 to 365)", false, true );	// ReImagined: B3
-	if ( !GetOption ( "game_c5_classic_story" ) )		SetOptionValue ( "game_c5_classic_story", 1, "ReImagined: new agents get puzzle hacks in the ARC Infiltration and Darwin missions", true, true );	// ReImagined: C5
-	if ( !GetOption ( "game_cheat_menu" ) )				SetOptionValue ( "game_cheat_menu", 0, "ReImagined: enable the cheat / debug menu (F1). An agent that uses it is flagged and earns no achievements", true, true );	// ReImagined: cheats
-	if ( !GetOption ( "game_world_digest" ) )			SetOptionValue ( "game_world_digest", 1, "ReImagined: send a short daily mail about what changed in the world (new agents; each agent can switch it on the Threat Radar)", true, true );	// ReImagined: Batch 2 legibility
 
 #ifndef TESTGAME
 	if ( !GetOption ( "game_firsttime" ) ) {
@@ -221,23 +216,10 @@ void Options::CreateDefaultOptions ()
 	// mode switch, so the game fills the display at its own resolution and aspect ratio from the first start
 	if ( !GetOption ( "graphics_fullscreen" ) )			SetOptionValue ( "graphics_fullscreen", 1, "Sets the game to run fullscreen or in a window", true, true );
 	if ( !GetOption ( "graphics_borderless" ) )			SetOptionValue ( "graphics_borderless", 1, "Fullscreen uses a borderless window at desktop resolution (no display mode change)", true, true );
-#ifdef WIN32
-	// ReImagined (render overhaul): Direct3D 11 presenter, on by default; falls back to the OpenGL window if it cannot
-	// start.
-	if ( !GetOption ( "graphics_d3d11" ) )				SetOptionValue ( "graphics_d3d11", 1, "Draw with Direct3D 11: smooth with overlays, alt-tab and the volume pop-up. 0 = OpenGL. Needs a restart.", true, true );
-#endif
 	// ReImagined (A1): UI scaling
-	if ( !GetOption ( "graphics_uiscale" ) )			SetOptionValue ( "graphics_uiscale", 0, "Size of the interface in percent (200 = double size). 0 picks a readable size for your display.", false, true );
-	if ( !GetOption ( "graphics_integerscale" ) )		SetOptionValue ( "graphics_integerscale", 0, "Only enlarge the interface by whole multiples, which keeps every pixel sharp", true, true );
 	// ReImagined (GW-1): antialiased text
-	if ( !GetOption ( "graphics_smoothtext" ) )		SetOptionValue ( "graphics_smoothtext", 1, "Draw text with smooth (antialiased) edges. 0 uses the original sharp pixel font.", true, true );
 	// ReImagined (readable text)
-	if ( !GetOption ( "graphics_textsize" ) )			SetOptionValue ( "graphics_textsize", 100, "Size of text in percent, 85 to 150. Above about 120 some text may not fit its box.", true, true );
-	if ( !GetOption ( "graphics_textshadow" ) )		SetOptionValue ( "graphics_textshadow", 1, "Draw a soft shadow under text so it stays readable on see-through panels. 0 turns it off.", true, true );
 	// ReImagined (GW-5): draw the enlarged interface at full resolution
-	if ( !GetOption ( "graphics_sharpscale" ) )		SetOptionValue ( "graphics_sharpscale", 1, "Draw an enlarged interface at full resolution so text and lines stay sharp. 0 enlarges the original-size picture.", true, true );
-	if ( !GetOption ( "graphics_blur" ) )			SetOptionValue ( "graphics_blur", 1, "Blur what is behind see-through panels in themes that ask for it (frosted glass). 0 draws them more solid instead.", true, true );   // ReImagined (GW-8)
-	if ( !GetOption ( "graphics_dpiaware" ) )			SetOptionValue ( "graphics_dpiaware", 1, "Never make the interface smaller than the display scale of your system (when uiscale is 0)", true, true );
 	// ReImagined: one-time display setup. Options files written before this existed still hold the old windowed
 	// default (a small 4:3 box with tiny text), so move them to borderless fullscreen once. An interface size the
 	// player typed in is kept. Later changes made on the options screen are never touched again.
@@ -248,7 +230,6 @@ void Options::CreateDefaultOptions ()
 	}
 	if ( !GetOption ( "graphics_buttonanimations" ) )	SetOptionValue ( "graphics_buttonanimations", 1, "Enables or disables button animations", true, true );
 	// ReImagined: the options screens appear in place; 1 brings back the original slide-in
-	if ( !GetOption ( "graphics_menuslide" ) )			SetOptionValue ( "graphics_menuslide", 0, "Options screens slide into place (the original animation)", true, true );
 	if ( !GetOption ( "graphics_safemode" ) )			SetOptionValue ( "graphics_safemode", 0, "Enables graphical safemode for troubleshooting", true, true );
 	if ( !GetOption ( "graphics_softwaremouse" ) )		SetOptionValue ( "graphics_softwaremouse", 0, "Render a software mouse.  Use to correct mouse problems.", true, true );
 	if ( !GetOption ( "graphics_fasterbuttonanimations" ) )	SetOptionValue ( "graphics_fasterbuttonanimations", 0, "Increase the speed of button animations.", true, true );
@@ -279,6 +260,9 @@ void Options::CreateDefaultOptions ()
 	if ( !GetOption ( "sound_musicvolume" ) )			SetOptionValue ( "sound_musicvolume", 100, "Music volume, 0-100", false, false );
 	if ( !GetOption ( "sound_effectsvolume" ) )			SetOptionValue ( "sound_effectsvolume", 100, "Effects volume, 0-100", false, false );
 	if ( !GetOption ( "sound_shuffle" ) )				SetOptionValue ( "sound_shuffle", 0, "Shuffle the soundtrack", true, false );
+
+	// ReImagined: defaults added by features (game_*, graphics_uiscale, ..., Direct3D 11) live in reimagined/core/optiondefaults.cpp
+	RiOptionsCreateDefaults ( this );
 
 	// Network
 

@@ -59,6 +59,12 @@ std::string ZosMenuOwner    ();         // "title:<index>" or "app:<id>"
 // Where the game-speed control is drawn in the menu bar (for tests and the bot).
 ZRect ZosSpeedControlRect ();
 
+// Drops the live connection exactly as the world map's Connect button does when connected (access log,
+// trace and pursuit end through Connection::Disconnect, then the "disconnected" screen). False if offline.
+bool  ZosDisconnect ();
+// Where the menu bar's Disconnect button is drawn (empty while offline), for tests and the bot.
+ZRect ZosDisconnectRect ();
+
 // True while the classic HUD is hidden behind the shell.
 bool ZosClassicHudHidden ();
 

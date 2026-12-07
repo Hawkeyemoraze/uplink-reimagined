@@ -12,5 +12,7 @@ float RiLocMult ( const char *key );
 int   RiLocScaleI ( const char *key, int value );
 // "Silicon Valley: +10% pay on tech hacks. Software costs 5% less." for a city, "" if it has none.
 std::string RiLocBonusText ( const char *city );
+// The same in parts, for the on-screen box on the map screen: "Moscow", "+10% pay on ...", "Traces 8% slower". False if none.
+bool RiLocBonusParts ( const char *city, std::string &title, std::string &pay, std::string &perk );
 
 #endif

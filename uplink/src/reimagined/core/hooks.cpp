@@ -90,3 +90,38 @@ bool RiDispatchReturnKey ()
         if ( list [i] () ) return true;
     return false;
 }
+
+// Player connect hooks, kept sorted by order (stable for equal orders).
+struct PlayerConnectEntry { RiPlayerConnectFn fn; int order; };
+
+static std::vector<PlayerConnectEntry> &PlayerConnects ()
+{
+    static std::vector<PlayerConnectEntry> list;
+    return list;
+}
+
+bool RiRegisterPlayerConnect ( RiPlayerConnectFn fn, int order, const char *name )
+{
+    if ( !fn ) {
+        RiRegistryReportProblem ( "hooks", "player-connect hook '%s' has no function", name ? name : "(null)" );
+        return false;
+    }
+    std::vector<PlayerConnectEntry> &list = PlayerConnects ();
+    for ( size_t i = 0; i < list.size (); ++i )
+        if ( list [i].fn == fn ) {
+            RiRegistryReportProblem ( "hooks", "player-connect hook '%s' registered twice", name ? name : "(null)" );
+            return false;
+        }
+    PlayerConnectEntry e = { fn, order };
+    size_t at = list.size ();
+    while ( at > 0 && list [at - 1].order > order ) --at;
+    list.insert ( list.begin () + at, e );
+    return true;
+}
+
+void RiRunPlayerConnect ( Connection *connection, Computer *target )
+{
+    // Copy: a hook must not be able to invalidate the loop by registering more hooks.
+    std::vector<PlayerConnectEntry> list = PlayerConnects ();
+    for ( size_t i = 0; i < list.size (); ++i ) list [i].fn ( connection, target );
+}

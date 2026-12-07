@@ -49,6 +49,7 @@
 #include "reimagined/core/hooks.h"			// ReImagined: Return-key hooks
 #include "reimagined/platform/screenshot.h"	// ReImagined: F12 screenshot
 #include "reimagined/core/hudbuttons.h"		// ReImagined: Ops menu closes on an outside click
+#include "reimagined/zephyr/zshell.h"			// ReImagined: Ctrl+D disconnect
 #include "reimagined/tutorial/tutorial_game.h"	// ReImagined (C6): tutorial highlight
 
 #include "reimagined/cheats/cheats.h"		// ReImagined: cheat menu
@@ -529,6 +530,18 @@ void display(void)
 		EclClearRectangle ( 0, 0, app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ), 
 								  app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) );
         
+		RiTutKeepInFront ();				// ReImagined: the tutorial question is never hidden by a screen opened after it
+
+		// ReImagined: a tooltip follows its button's current text while the mouse stays on it (cycling buttons,
+		// toggles and pickers change their tooltip on click; the original only refreshed it on a mouse move)
+		{
+			char *hover = EclGetHighlightedButton ();
+			if ( hover && hover [0] && strcmp ( hover, "tooltip" ) != 0 ) {
+				Button *hb = EclGetButton ( hover );
+				if ( hb && hb->tooltip && hb->tooltip [0] ) tooltip_update ( hb->tooltip );
+			}
+		}
+
 		EclDrawAllButtons ();
 		RiTutHighlightDraw ();				// ReImagined (C6): border around the control the tutorial points at
 
@@ -620,6 +633,11 @@ void keyboard(unsigned char key, int x, int y)
 	else if ( key == 9 ) {								// ========= Tab key
 		
         EclHighlightNextEditableButton ();
+
+	}
+	else if ( key == 4 && game->IsRunning () ) {		// ReImagined: Ctrl+D disconnects, like the menu bar's Disconnect button
+
+		ZosDisconnect ();
 
 	}
 	else if ( key == 96 ) { // backtick (`)
