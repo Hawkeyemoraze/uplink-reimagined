@@ -529,6 +529,18 @@ void display(void)
 		EclClearRectangle ( 0, 0, app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ), 
 								  app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) );
         
+		RiTutKeepInFront ();				// ReImagined: the tutorial question is never hidden by a screen opened after it
+
+		// ReImagined: a tooltip follows its button's current text while the mouse stays on it (cycling buttons,
+		// toggles and pickers change their tooltip on click; the original only refreshed it on a mouse move)
+		{
+			char *hover = EclGetHighlightedButton ();
+			if ( hover && hover [0] && strcmp ( hover, "tooltip" ) != 0 ) {
+				Button *hb = EclGetButton ( hover );
+				if ( hb && hb->tooltip && hb->tooltip [0] ) tooltip_update ( hb->tooltip );
+			}
+		}
+
 		EclDrawAllButtons ();
 		RiTutHighlightDraw ();				// ReImagined (C6): border around the control the tutorial points at
 

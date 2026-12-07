@@ -16,6 +16,9 @@
 
 #include "app/app.h"
 #include "game/game.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/connection.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/player.h"
@@ -70,6 +73,21 @@ int Stage ( int stage, std::string &shot, std::string &error )
     if ( stage == 0 ) return 5500;                              // the question is asked a few seconds after the HUD appears
     if ( stage == 1 ) {
         if ( !EclGetButton ( (char *) "ri_c6_ask_yes" ) || !EclGetButton ( (char *) "ri_c6_ask_later" ) || !EclGetButton ( (char *) "ri_c6_ask_classic" ) ) { error = "the tutorial question was not shown to a new agent"; return -1; }
+        {
+            // the Gateway link list opens after the question; it must not cover the question or take its clicks
+            Player *pl = game->GetWorld ()->GetPlayer ();
+            pl->GetConnection ()->Disconnect ();
+            pl->GetConnection ()->Reset ();
+            game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+            game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0 );
+            RiTutKeepInFront ();
+            const char *btns [] = { "ri_c6_ask_yes", "ri_c6_ask_later", "ri_c6_ask_classic", NULL };
+            for ( int i = 0; btns [i]; ++i ) {
+                Button *b = EclGetButton ( (char *) btns [i] );
+                char *hit = b ? EclGetButtonAtCoord ( b->x + b->width / 2, b->y + b->height / 2 ) : NULL;
+                if ( !hit || strcmp ( hit, btns [i] ) != 0 ) { error = std::string ( btns [i] ) + " is covered by " + ( hit ? hit : "nothing" ); return -1; }
+            }
+        }
         if ( !Click ( "ri_c6_ask_yes" ) ) { error = "Yes does not click"; return -1; }
         if ( EclGetButton ( (char *) "ri_c6_ask_yes" ) ) { error = "the question stayed after Yes"; return -1; }
         if ( !RiTutRunning () || RiTutGetProgress ().chapter != "gateway" ) { error = "Yes did not start the first chapter"; return -1; }
