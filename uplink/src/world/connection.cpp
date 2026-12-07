@@ -20,7 +20,7 @@
 #include "world/computer/lanmonitor.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
 
-#include "reimagined/routes/routes_game.h"   // ReImagined: A4
+#include "reimagined/core/hooks.h"          // ReImagined: player-connect hooks
 #include "reimagined/security/securityv2.h"   // ReImagined: B2 Security v2
 #include "reimagined/puzzles/c5game.h"         // ReImagined: C5 puzzle hacks
 #include "reimagined/c8/stuffing.h"            // ReImagined: C8 user DBs on company file servers
@@ -218,13 +218,7 @@ void Connection::Connect ()
 
 	if ( strcmp ( owner, "PLAYER" ) == 0 ) {
 
-		RiPursuitOnConnect ();					// ReImagined: fresh pursuit state
-		RiRoutesOnPlayerConnect ( this );		// ReImagined: A4 remember the last route
-		RiSecurityV2OnPlayerConnect ( comp );	// ReImagined: B2 place Security v2 systems on first visit
-		RiC5OnPlayerConnect ( comp );			// ReImagined: C5 place/restore one-off puzzle hacks
-		RiC8OnPlayerConnect ( comp );			// ReImagined: C8 place user DBs on first visit
-		RiExtOnPlayerConnect ( comp );			// ReImagined: C7 extortion, valuable and recon files on first visit
-		RiBounceOnPlayerConnect ( this );		// ReImagined: bounce routing, anonymizer for this connection
+		RiRunPlayerConnect ( this, comp );		// ReImagined: pursuit, routes, Security v2, C5, C8, C7, bounce (reimagined/core/connect_hooks.cpp)
 
 		SecurityMonitor::BeginAttack ();
         LanMonitor::BeginAttack ();
