@@ -94,7 +94,7 @@ const int kMenuCount = sizeof ( kMenus ) / sizeof ( kMenus [0] );
 
 int MenuStage ( int stage, std::string &shot, std::string &error )
 {
-    if ( stage > 0 ) {
+    if ( stage > 0 && stage <= kMenuCount ) {   // ReImagined: the stage after the last menu has nothing to check (was a read past kMenus)
         std::string v = std::string ( "tour:" ) + kMenus [stage - 1].name;
         RiUiQaCheck ( v.c_str () );
     }
