@@ -37,6 +37,7 @@ void RiTutHighlightDraw ();
 std::string RiTutExpandHighlight ( const std::string &pattern );     // {ip:Server Name} -> its address
 // The question for a new agent: Yes / Later / Classic.
 void RiTutAskCreate ();
+void RiTutKeepInFront ();                   // the question stays above screens opened later
 void RiTutAskRemove ();
 
 #endif

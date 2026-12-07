@@ -26,6 +26,15 @@
                  static void Zos_HudUpdate () { ... }
                  RI_REGISTER_HUD_UPDATE ( Zos_HudUpdate );
 
+  Player connect  called from Connection::Connect when the player opens a
+             connection, after the trace set-up and before the access logs are
+             written. Lower "order" runs first; equal orders keep registration
+             order. Use a number in your feature's block (see docs/reimagined/
+             EXTENDING.md) and never edit world/connection.cpp for this.
+
+                 static void Foo_OnConnect ( Connection *c, Computer *target ) { ... }
+                 RI_REGISTER_PLAYER_CONNECT ( Foo_OnConnect, 500 );
+
   */
 
 #ifndef _included_reimagined_hooks_h
@@ -37,11 +46,18 @@ typedef void (*RiTickFn) ();
 typedef bool (*RiReturnKeyFn) ();
 typedef void (*RiHudUpdateFn) ();
 
+class Connection;
+class Computer;
+typedef void (*RiPlayerConnectFn) ( Connection *connection, Computer *target );
+
 bool RiRegisterTick      ( RiTickFn fn, const char *name );
 bool RiRegisterReturnKey ( RiReturnKeyFn fn, const char *name );
 bool RiRegisterHudUpdate ( RiHudUpdateFn fn, const char *name );
 
+bool RiRegisterPlayerConnect ( RiPlayerConnectFn fn, int order, const char *name );
+
 int  RiTickCount ();
+void RiRunPlayerConnect ( Connection *connection, Computer *target );   // Connection::Connect
 void RiRunTicks ();                 // Game::Update
 bool RiDispatchReturnKey ();        // app/opengl.cpp keyboard(); true = consumed
 void RiRunHudUpdates ();            // RiHudUpdateButtons (reimagined/core/hudbuttons.cpp)
@@ -49,6 +65,11 @@ void RiRunHudUpdates ();            // RiHudUpdateButtons (reimagined/core/hudbu
 struct RiTickRegistrar      { RiTickRegistrar      ( RiTickFn fn, const char *name )      { RiRegisterTick ( fn, name ); } };
 struct RiReturnKeyRegistrar { RiReturnKeyRegistrar ( RiReturnKeyFn fn, const char *name ) { RiRegisterReturnKey ( fn, name ); } };
 struct RiHudUpdateRegistrar { RiHudUpdateRegistrar ( RiHudUpdateFn fn, const char *name ) { RiRegisterHudUpdate ( fn, name ); } };
+
+struct RiPlayerConnectRegistrar { RiPlayerConnectRegistrar ( RiPlayerConnectFn fn, int order, const char *name ) { RiRegisterPlayerConnect ( fn, order, name ); } };
+
+#define RI_REGISTER_PLAYER_CONNECT(fn, order) \
+    static RiPlayerConnectRegistrar RI_UNIQUE_NAME(ri_pconn_) ( fn, order, #fn )
 
 #define RI_REGISTER_TICK(fn) \
     static RiTickRegistrar RI_UNIQUE_NAME(ri_tick_) ( fn, #fn )
