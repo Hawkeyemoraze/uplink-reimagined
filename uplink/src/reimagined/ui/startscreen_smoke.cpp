@@ -86,7 +86,7 @@ bool OnScreen ( const char *what, std::string &error )
     bool native;
     if ( !WindowLayoutPanelInfo ( 1, key, x, y, w, h, native ) ) { error = std::string ( "the Gateway window went away after " ) + what; return false; }
     int sw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ), sh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-    if ( x < 0 || y < WindowLayoutReservedTop () || x + w > sw || y + h > sh ) {
+    if ( x < 0 || y < WindowLayoutReservedTop () || x + w > sw || y + h > sh - WindowLayoutReservedBottom () ) {
         char buf [160];
         snprintf ( buf, sizeof ( buf ), "after %s the Gateway window is at %d,%d %dx%d, partly off the %dx%d screen", what, x, y, w, h, sw, sh );
         error = buf;

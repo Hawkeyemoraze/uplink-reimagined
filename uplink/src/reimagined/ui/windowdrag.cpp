@@ -64,6 +64,7 @@ struct Rect { int l, t, r, b; };
 static std::vector<Rect> obstacles;				// Other windows' boxes, gathered when a drag begins
 #define WINDOWDRAG_SNAP     10					// Pixels from a screen edge at which the window snaps to it
 #define WINDOWDRAG_TITLEBAND 28					// The top of a window that shows the move pointer (its title bar)
+static int reservedbottom = 0;						// Rows at the bottom kept clear (a dock): windows stop above it
 static int reservedtop = 0;						// Rows at the top of the screen kept clear (a menu bar): the top edge for snapping
 
 // Resizing a main panel: a press on a corner grip, or within a few pixels of the panel's
@@ -385,7 +386,8 @@ static void KeepOnScreen ( const Rect &box, int &dx, int &dy )
 	if ( r > screenw ) { dx -= r - screenw; l -= r - screenw; }
 	if ( l < 0 ) dx -= l;
 	int t = box.t + dy, b = box.b + dy;
-	if ( b > screenh ) { dy -= b - screenh; t -= b - screenh; }
+	int bottom = screenh - reservedbottom;
+	if ( b > bottom ) { dy -= b - bottom; t -= b - bottom; }
 	if ( t < reservedtop ) dy += reservedtop - t;
 }
 
@@ -940,7 +942,7 @@ static void ClampNativeBox ( const PanelState *ps, Rect &r )
 	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
 	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
 	int fx = ps->framex, fy = ps->framey;
-	int maxw = screenw - 2 * fx, maxh = screenh - reservedtop - 2 * fy;
+	int maxw = screenw - 2 * fx, maxh = screenh - reservedbottom - reservedtop - 2 * fy;
 	int w = r.r - r.l, h = r.b - r.t;
 	if ( w > maxw ) w = maxw;
 	if ( h > maxh ) h = maxh;
@@ -949,7 +951,7 @@ static void ClampNativeBox ( const PanelState *ps, Rect &r )
 	r.r = r.l + w; r.b = r.t + h;
 	if ( r.r > screenw - fx ) { r.l -= r.r - ( screenw - fx ); r.r = screenw - fx; }
 	if ( r.l < fx ) { r.r += fx - r.l; r.l = fx; }
-	if ( r.b > screenh - fy ) { r.t -= r.b - ( screenh - fy ); r.b = screenh - fy; }
+	if ( r.b > screenh - reservedbottom - fy ) { r.t -= r.b - ( screenh - reservedbottom - fy ); r.b = screenh - reservedbottom - fy; }
 	if ( r.t < reservedtop + fy ) { r.b += reservedtop + fy - r.t; r.t = reservedtop + fy; }
 }
 
@@ -1408,7 +1410,7 @@ static void DragMove ( int x, int y )
 		if ( dw < -bw * 40 / 100 ) dw = -bw * 40 / 100;
 		if ( dh < -bh * 40 / 100 ) dh = -bh * 40 / 100;
 		if ( screenw > 0 && box.l + bw + dw > screenw ) dw = screenw - box.l - bw;
-		if ( screenh > 0 && box.t + bh + dh > screenh ) dh = screenh - box.t - bh;
+		if ( screenh > 0 && box.t + bh + dh > screenh - reservedbottom ) dh = screenh - reservedbottom - box.t - bh;
 		if ( dw > WINDOWLAYOUT_LIMIT ) dw = WINDOWLAYOUT_LIMIT;
 		if ( dh > WINDOWLAYOUT_LIMIT ) dh = WINDOWLAYOUT_LIMIT;
 		if ( dw == olddw && dh == olddh ) return;
@@ -1432,7 +1434,7 @@ static void DragMove ( int x, int y )
 
 		if ( snapOn ) {
 			std::vector<Rect> targets = obstacles;
-			Rect scr = { 0, reservedtop, screenw, screenh };
+			Rect scr = { 0, reservedtop, screenw, screenh - reservedbottom };
 			targets.push_back ( scr );
 			int bestX = WINDOWDRAG_SNAP + 1, bestY = WINDOWDRAG_SNAP + 1, snapX = 0, snapY = 0;
 			int ex = ( resizeedges & EDGE_L ) ? n.l : n.r, ey = ( resizeedges & EDGE_T ) ? n.t : n.b;
@@ -1463,7 +1465,7 @@ static void DragMove ( int x, int y )
 		}
 		int fx = P->framex, fy = P->framey;				// the frame stays on screen too
 		if ( screenw > 0 ) { if ( n.l < fx ) n.l = fx; if ( n.r > screenw - fx ) n.r = screenw - fx; }
-		if ( screenh > 0 ) { if ( n.t < reservedtop + fy ) n.t = reservedtop + fy; if ( n.b > screenh - fy ) n.b = screenh - fy; }
+		if ( screenh > 0 ) { if ( n.t < reservedtop + fy ) n.t = reservedtop + fy; if ( n.b > screenh - reservedbottom - fy ) n.b = screenh - reservedbottom - fy; }
 		if ( n.r - n.l < minw ) { if ( resizeedges & EDGE_L ) n.l = n.r - minw; else n.r = n.l + minw; }
 		if ( n.b - n.t < minh ) { if ( resizeedges & EDGE_T ) n.t = n.b - minh; else n.b = n.t + minh; }
 
@@ -1496,7 +1498,7 @@ static void DragMove ( int x, int y )
 			// nearest edge within reach: the screen's, or another window's
 			int bestX = WINDOWDRAG_SNAP + 1, bestY = WINDOWDRAG_SNAP + 1, shiftX = 0, shiftY = 0;
 			std::vector<Rect> targets = obstacles;
-			Rect scr = { 0, reservedtop, screenw, screenh };
+			Rect scr = { 0, reservedtop, screenw, screenh - reservedbottom };
 			targets.push_back ( scr );
 			for ( size_t k = 0; k < targets.size (); ++k ) {
 				int cx [4] = { targets [k].l - l, targets [k].r - l, targets [k].l - r, targets [k].r - r };
@@ -1609,12 +1611,34 @@ static void MovePanelBy ( int dx, int dy )
 	SnapshotPlaced ( P );
 }
 
+static void KeepPanelsOnScreen ();
+
 void WindowLayoutSetReservedTop ( int px )
 {
-	InitPanels ();
 	if ( px < 0 ) px = 0;
 	if ( px > 200 ) px = 200;
 	reservedtop = px;
+	KeepPanelsOnScreen ();
+}
+
+void WindowLayoutSetReservedBottom ( int px )
+{
+	if ( px < 0 ) px = 0;
+	if ( px > 200 ) px = 200;
+	if ( px == reservedbottom ) return;
+	reservedbottom = px;
+	KeepPanelsOnScreen ();
+}
+
+int WindowLayoutReservedBottom ()
+{
+	return reservedbottom;
+}
+
+// Panels on show move inside the strips kept clear at once
+static void KeepPanelsOnScreen ()
+{
+	InitPanels ();
 	PanelState *keep = P;
 	for ( int i = 0; i < PANEL_COUNT; ++i ) {			// panels on show move down at once
 		P = &panelstate [i];

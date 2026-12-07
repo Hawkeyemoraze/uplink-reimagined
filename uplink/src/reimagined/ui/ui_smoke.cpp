@@ -321,8 +321,13 @@ bool TestResize ( LocalInterface *li, std::string &error )
     if ( !bg ) return Fail ( error, "the background went away during a resize" );
     char got [128];
     snprintf ( got, sizeof ( got ), "%d,%d %dx%d -> %d,%d %dx%d", l, t, w, h, bg->x, bg->y, bg->width, bg->height );
-    if ( bg->x != l - 60 || bg->y != t || bg->width != w + 60 || bg->height != h + 20 )
+    int sh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+    int room = sh - WindowLayoutReservedBottom () - ( t + h );   // it stops at the dock
+    int grow = room < 20 ? ( room > 0 ? room : 0 ) : 20;
+    if ( bg->x != l - 60 || bg->y != t || bg->width != w + 60 || bg->height != h + grow )
         return Fail ( error, "resizing from the bottom-left grip gave %s", got );
+    if ( bg->y + bg->height > sh - WindowLayoutReservedBottom () )
+        return Fail ( error, "resizing stretched the panel under the dock (%s)", got );
     int nl = bg->x, nt = bg->y, nw = bg->width, nh = bg->height;
     for ( int i = 0; i < EclGetNumButtons (); ++i ) {
         Button *m = EclGetButtonAtIndex ( i );
@@ -634,7 +639,7 @@ bool TestMarket ( std::string &error )
     if ( !bg ) return Fail ( error, "the market monitor closed while it was resized" );
     snprintf ( got, sizeof ( got ), "%d,%d %dx%d (screen %dx%d)", bg->x, bg->y, bg->width, bg->height, ScreenW (), ScreenH () );
     int top = WindowLayoutReservedTop ();
-    if ( bg->x != 0 || bg->y != top || bg->x + bg->width != ScreenW () || bg->y + bg->height != ScreenH () )
+    if ( bg->x != 0 || bg->y != top || bg->x + bg->width != ScreenW () || bg->y + bg->height != ScreenH () - WindowLayoutReservedBottom () )
         return Fail ( error, "the market monitor did not grow to fill the screen: %s", got );
     if ( !MarketInside ( why ) ) return Fail ( error, "largest market monitor: %s", why.c_str () );
     if ( ShownRows () <= small ) return Fail ( error, "the largest market monitor shows no more rows than the smallest (%s)", got );

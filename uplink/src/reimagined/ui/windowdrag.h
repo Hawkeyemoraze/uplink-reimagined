@@ -86,6 +86,11 @@ void WindowLayoutPanelBox ( int &x, int &y, int &w, int &h, int minw, int minh )
 void WindowLayoutSetReservedTop ( int px );
 int  WindowLayoutReservedTop ();
 //
+// The same at the bottom of the screen, e.g. for a dock: windows never slide under it when moved,
+// stretched or built, and panels on show move up at once. Not saved.
+void WindowLayoutSetReservedBottom ( int px );
+int  WindowLayoutReservedBottom ();
+//
 // A remote screen that draws a frame around its buttons (a glass window) says how wide, from its
 // Create: the frame grabs the window like its title bar does, its outer edge resizes it, and it stays
 // on screen with the window. Every RemoteBegin forgets it.

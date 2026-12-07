@@ -21,8 +21,9 @@ windows too, with no edit mode needed:
 
 - **Move:** drag the title bar, any part that does not take the press, or empty space inside the window's
   frame (a glass window's margin). The whole window moves as one.
-- **Always on screen:** every drag, nudge and remembered place keeps the whole window on screen and below
-  the ZephyrOS menu bar. Eclipse draws no button left of or above the screen, so a window half off screen
+- **Always on screen:** every drag, stretch, nudge and remembered place keeps the whole window on screen,
+  below the ZephyrOS menu bar and above the resting dock (`WindowLayoutSetReservedTop` / `...Bottom`, set by
+  the shell each frame; windows on show move in at once when the shell turns on). Eclipse draws no button left of or above the screen, so a window half off screen
   used to lose parts (the Gateway window vanished in a corner).
 - **Resize:** the corner grips and the band just inside the window's edge. A screen that does not lay
   itself out never gets smaller than it was drawn for (its text would overlap); a list screen builds fewer
