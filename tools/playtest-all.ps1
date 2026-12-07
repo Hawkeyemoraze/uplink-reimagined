@@ -1,5 +1,5 @@
 # ReImagined: one-command laptop playtest (Windows 11, PowerShell 5.1 or 7).
-#   tools\playtest-all.ps1 [-Minutes 10] [-SkipUpdate] [-Suite full] [-Seed N] [-PlayDir ...]
+#   tools\playtest-all.ps1 [-Minutes 10] [-SkipUpdate] [-Suite full] [-Mode name] [-Seed N] [-PlayDir ...]
 # Steps: 1 pull main + refresh the play build  2 every playtest mode (tools\playtest\playtest.ps1)
 #        3 the bot scenarios in tools\bot\scenarios  4 a timed bot session  5 one standard report.
 # Report: <PlayDir>\playtest-results\ALL-<stamp>\REPORT.md (+ report.json); the last line printed is the verdict.
@@ -10,6 +10,7 @@ param(
     [ValidateSet("quick", "standard", "full")] [string] $Suite = "full",
     [int]    $Minutes = 10,          # length of the timed bot session
     [string] $Seed = "",
+    [string] $Mode = "",             # one playtest mode instead of the suite (CI: the modes the smoke step lacks)
     [switch] $SkipUpdate,
     [switch] $SkipBot
 )
@@ -38,6 +39,7 @@ if (-not $SkipUpdate) {
 
 # 2. all playtest modes (this also refreshes the play build unless -SkipUpdate)
 $pt = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $repo "tools\playtest\playtest.ps1"), "-PlayDir", $PlayDir, "-Suite", $Suite, "-NoOpen")
+if ($Mode) { $pt += @("-Modes", $Mode) }
 if ($SkipUpdate) { $pt += "-SkipUpdate" }
 if ($Seed) { $pt += @("-Seed", $Seed) }
 & powershell @pt

@@ -196,7 +196,14 @@ jobs:
           cmake --build --preset linux-asan
           ccache --show-stats
 
-      - name: Smoke tests under ASan/UBSan
+      # Pull requests run every mode except the four longest ones (timetrial, botplay, demo, tutorial: about a third of the
+      # suite, and they already run without ASan in the Linux job). Pushes to main and manual runs run all modes.
+      - name: Smoke tests under ASan/UBSan (pull request subset)
+        if: github.event_name == 'pull_request'
+        run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures endgame endgame_nameless coverup swbalance playtest zephyr startscreen disconnect
+
+      - name: Smoke tests under ASan/UBSan (all modes)
+        if: github.event_name != 'pull_request'
         run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan
 
       - name: Upload logs
@@ -294,7 +301,8 @@ jobs:
         shell: pwsh
         run: |
           $bin = (Resolve-Path build\windows-x64\bin\RelWithDebInfo).Path
-          tools\playtest-all.ps1 -PlayDir $bin -SkipUpdate -Suite quick -Minutes 1
+          # -Mode tutorial: menu, saveload and opening already ran in the Windows smoke step above.
+          tools\playtest-all.ps1 -PlayDir $bin -SkipUpdate -Suite quick -Mode tutorial -Minutes 1
           $LASTEXITCODE | Out-Null
 
       - name: Upload playtest-all report
