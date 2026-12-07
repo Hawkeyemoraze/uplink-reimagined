@@ -44,6 +44,7 @@
 #include "world/company/companyuplink.h"
 #include "world/scheduler/eventscheduler.h"
 
+#include "reimagined/legibility/radar_interface.h"
 #include "reimagined/smoketest/smoketest.h"
 
 namespace {
@@ -242,6 +243,26 @@ void ClickButton ( const char *name )
     else Out ( "no button %s", name );
 }
 
+// The other key screens of the local interface, one measurement each (RI_PERF_SCREENS=0 skips them).
+void ScreenFrames ()
+{
+    if ( EnvInt ( "RI_PERF_SCREENS", 1 ) == 0 ) return;
+    struct Entry { int screen; const char *label; };
+    static const Entry kScreens [] = {
+        { SCREEN_HW, "hardware" }, { SCREEN_MEMORY, "memory" },
+        { SCREEN_FINANCE, "finance" },
+        { SCREEN_STATUS, "status" }, { SCREEN_RI_RADAR, "threat radar" }
+    };
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    for ( size_t i = 0; i < sizeof ( kScreens ) / sizeof ( kScreens [0] ); ++i ) {
+        li->RunScreen ( kScreens [i].screen );
+        for ( int w = 0; w < 5; ++w ) { game->Update (); display (); }       // let the screen settle
+        if ( li->InScreen () != kScreens [i].screen ) { Out ( "frames (%s): screen did not open", kScreens [i].label ); continue; }
+        Frames ( kScreens [i].label );
+    }
+    li->RunScreen ( SCREEN_NONE );
+}
+
 int Stage ( int stage, std::string &shot, std::string &error )
 {
     (void) shot;
@@ -266,6 +287,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
         case 3:
             Frames ( "world map" );
             ClickButton ( "worldmap_close" );
+            ScreenFrames ();
             // log out to the menu the way the game does it (cf. Script51), then load for real
             app->SaveGame ( s_handle );
             game->SetGameSpeed ( GAMESPEED_PAUSED );
