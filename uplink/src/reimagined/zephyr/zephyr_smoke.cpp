@@ -27,6 +27,7 @@
 #include "options/options.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
+#include "interface/taskmanager/taskmanager.h"
 
 #include "reimagined/core/registrar.h"
 #include "reimagined/smoketest/smoketest.h"
@@ -256,11 +257,17 @@ int Stage ( int stage, std::string &shot, std::string &error )
             ZChrome c;
             ZChromeCompute ( c, ZRectMake ( bg->x, bg->y, bg->width, bg->height ) );
             Click ( c.lightX [0], c.lightY );
+            // ReImagined: the program just started rides on the pointer (it waits for a target). Carry it to an
+            // empty spot on the left, as a player would, so it is not left over the windows opened next.
+            RiSmokePassiveMouse ( 60, ScreenH () / 2 );
             return 300;
         }
 
         case 15:
             if ( li->InScreen () == SCREEN_RI_TOOLS || Get ( "ri_tools_bg" ) ) { error = "the Tools window's close control did not close it"; return -1; }
+            RiSmokeMouse ( GCI_RIGHT_BUTTON, GCI_DOWN, 60, ScreenH () / 2 );     // and put it down there
+            RiSmokeMouse ( GCI_RIGHT_BUTTON, GCI_UP, 60, ScreenH () / 2 );
+            if ( game->GetInterface ()->GetTaskManager ()->GetTargetProgram () ) { error = "a right click did not put the running program down"; return -1; }
             ZosSetEnabled ( false );
             return 400;
 
