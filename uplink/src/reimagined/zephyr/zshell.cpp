@@ -862,7 +862,7 @@ void AboutClick ( Button *button )
 // ---- Connection window (dock tile without the analyser upgrade) ----------------------------
 // ReImagined: status, the bounce route, trace progress and a Disconnect button.
 
-const int kConnW = 380, kConnH = 300;
+const int kConnW = 250, kConnH = 300;
 
 ZRect ConnDisconnectRect ( const ZRect &body )
 {
@@ -1139,7 +1139,7 @@ void ZosConnectionToggle ()
     if ( ZosConnectionIsOpen () ) { Remove ( ZOS_BUTTON_CONNECTION ); return; }
     char bname [64];
     UplinkStrncpy ( bname, ZOS_BUTTON_CONNECTION, sizeof ( bname ) );
-    int x = ScreenW () - kConnW - 24, y = ZOS_MENUBAR_H + 24;      // top right: clear of the Gateway window on the left
+    int x = ScreenW () - kConnW - 12, y = ZOS_MENUBAR_H + 24;      // top right: clear of the Gateway window on the left
     EclRegisterButton ( x, y, kConnW, kConnH, "", "", bname );
     EclRegisterButtonCallbacks ( bname, ConnectionDraw, ConnectionClick, button_click, button_highlight );
     EclButtonBringToFront ( bname );
