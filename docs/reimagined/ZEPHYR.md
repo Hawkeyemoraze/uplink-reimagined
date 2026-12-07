@@ -132,3 +132,12 @@ running dot and the focused-app name in the menu bar follow automatically. New i
   the top strip be released, `zephyr-classic`). The reserved strip must be set while the
   shell is on. Key screens for `tools/ci/screenshot-diff.sh`: `zephyr-dock`, `zephyr-menu`,
   `zephyr-utilities`, `zephyr-about`.
+
+## Polish: dock ease, glass menu, Tools window, glass server screens
+- Dock magnification eases in (about 40 ms) and back out (about 200 ms) instead of snapping (`DockDraw`, `zshell.cpp`).
+- Main menu screens get a glass card fitted around their buttons (`ui/mainmenuglass.*`, created by `MainMenuScreen::Create`).
+- The Tools dock app opens `ztools.*` (`SCREEN_RI_TOOLS`), a glass local screen listing every program in memory by kind with a pill
+  per version. Starting one keeps the window open; the close control closes it. As a local screen it moves, resizes and saves in presets.
+- Every remote (server) screen sits in a glass window (`ui/remoteglass.*`, created in `RemoteInterface::RunScreen`, sized from
+  `WindowLayoutRemoteBox`). The BBS rows no longer clear the backdrop and locked rows use the dim palette colour.
+- Baselines: `zephyr/zephyr-tools`, `servers/server1-screen0`, `server5-screen1`, `server8-screen1/4/5` (CI `servers` step also visits Uplink Internal Services).

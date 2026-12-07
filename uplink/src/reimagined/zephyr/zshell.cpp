@@ -1,6 +1,8 @@
 // ReImagined (ZephyrOS, phase 1b): the ZephyrOS desktop shell at runtime. See zshell.h.
 
 #include "stdafx.h"
+#include <chrono>
+#include <math.h>
 
 #include <GL/gl.h>
 
@@ -401,6 +403,27 @@ void DockDraw ( Button *button, bool highlighted, bool clicked )
     MouseIn ( button, highlighted, mx, my );
     ZDockCompute ( g_dock, ScreenW (), DockBottom (), (int) apps.size (), mx, my, 1.0f );
     g_hover = g_dock.hover;
+    // ReImagined: ease the magnification in and out (owner: icons must shrink back smoothly)
+    {
+        static std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now ();
+        static float mag = 0.0f;
+        static int lastMx = 0, lastMy = 0;
+        std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now ();
+        float dt = std::chrono::duration<float> ( now - last ).count ();
+        last = now;
+        if ( dt > 0.1f ) dt = 0.1f;
+        bool active = g_dock.zone.w > 0 && ZRectContains ( g_dock.zone, mx, my ) && g_dock.hover >= 0;
+        if ( active ) { lastMx = mx; lastMy = my; }
+        float target = active ? 1.0f : 0.0f;
+        float tau = active ? 0.04f : 0.07f;
+        mag += ( target - mag ) * ( 1.0f - expf ( -dt / tau ) );
+        if ( mag < 0.01f ) mag = 0.0f;
+        if ( !active && mag > 0.0f )
+            ZDockCompute ( g_dock, ScreenW (), DockBottom (), (int) apps.size (), lastMx, lastMy, mag );
+        else if ( active && mag < 1.0f )
+            ZDockCompute ( g_dock, ScreenW (), DockBottom (), (int) apps.size (), mx, my, mag );
+        g_hover = active ? g_dock.hover : -1;
+    }
 
     ZDrawDockShelf ( g_dock.shelf );
     int baseline = g_dock.shelf.y + g_dock.shelf.h;

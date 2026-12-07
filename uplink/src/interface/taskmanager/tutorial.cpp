@@ -36,6 +36,7 @@
 #include "interface/taskmanager/filecopier.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/zephyr/ztools.h"
 #include "mmgr.h"
 
 
@@ -2053,7 +2054,7 @@ bool Tutorial::HasCompletedCurrentSection ()
         else if ( current_part == 20 )                  return ( game->GetWorld ()->GetPlayer ()->gateway.databank.GetData ( "Password_Breaker" ) != NULL );
         else if ( current_part == 22 )                  return ( strcmp ( game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->ip, IP_UPLINKTESTMACHINE ) == 0 &&
                                                                  game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetOBJECTID () == OID_USERIDSCREEN );
-        else if ( current_part == 24 )                  return ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->si.IsVisibleSoftwareMenu () );
+        else if ( current_part == 24 )                  return ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->si.IsVisibleSoftwareMenu () || game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_TOOLS );		// ReImagined: the ZephyrOS Tools window counts
         else if ( current_part == 25 )                  return ( SvbGetTask ("Password_Breaker") != NULL );
         else if ( current_part == 27 )                  return ( !game->GetWorld ()->GetPlayer ()->IsConnected () );
         else if ( current_part == 33 )                  return ( strcmp ( game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->ip, IP_UPLINKINTERNALSERVICES ) == 0 &&

@@ -81,6 +81,7 @@
 
 #include "reimagined/ui/windowdrag.h"	// ReImagined: movable, resizable remote screen
 
+#include "reimagined/ui/remoteglass.h"				// ReImagined: glass window behind server screens
 #include "mmgr.h"
 
 
@@ -260,6 +261,7 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 		delete screen;
 		screen = NULL;
 	}
+	RiRemoteGlassRemove ();									// ReImagined
 
 	// Fixing problems with overlapping world map
 
@@ -348,6 +350,7 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 		WindowLayoutRemoteBegin ( rikind );						// ReImagined: note what is on screen before the remote screen
 		screen->Create ( cs );
 		WindowLayoutApplyRemote ( rikind );						// ReImagined: remembered position and size
+		RiRemoteGlassCreate ();								// ReImagined: frosted-glass window behind every server screen
 
 		// Bring all running tasks to the front
 		SvbShowAllTasks ();

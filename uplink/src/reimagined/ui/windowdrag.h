@@ -57,6 +57,8 @@ void WindowLayoutApplyRemote ( int screenkind );
 // of remote screen adds (never fewer than 3). Call it wherever the screen used its fixed row count;
 // a screen that does is built again at its new size when a resize ends.
 int WindowLayoutRemoteRows ( int baserows, int rowheight );
+// The remote screen's box now (false when none is on show).
+bool WindowLayoutRemoteBox ( int &x, int &y, int &w, int &h );
 //
 // A strip at the top of the screen kept clear, e.g. for a menu bar (0 = none, at most 200). Windows,
 // panels and remote screens never go above it: they are placed below it when built, dragging and

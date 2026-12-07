@@ -33,6 +33,7 @@
 #include "world/company/mission.h"
 #include "world/company/companyuplink.h"
 #include "world/generator/missiongenerator.h"
+#include "reimagined/ui/remoteglass.h"     // ReImagined: locked row colour
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 #include "reimagined/missions/hubs.h"					// ReImagined (HUBS): legal / black market contract hubs
 
@@ -94,6 +95,7 @@ void BBSScreenInterface::DrawBBSButton ( Button *button, bool highlighted, bool 
 	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
 	glEnable ( GL_SCISSOR_TEST );
 
+	if ( !RiRemoteGlassActive () )		// ReImagined: rows must not paint the backdrop over the glass window
 	clear_draw ( button->x, button->y, button->width, button->height );
 
 	// Get the text from mission number (index + baseoffset)
@@ -146,7 +148,8 @@ void BBSScreenInterface::DrawBBSButton ( Button *button, bool highlighted, bool 
 			UplinkStrncpy ( subject, "Encrypted (Insufficient Uplink Rating)", sizeof ( subject ) );
 			UplinkStrncpy ( date, "Unknown", sizeof ( date ) );
 
-			glColor4f ( 0.2f, 0.2f, 0.2f, 1.0f );		
+			if ( !RiRemoteLockedColour () )		// ReImagined: readable, dimmed grey on glass
+				glColor4f ( 0.2f, 0.2f, 0.2f, 1.0f );		
 
 		}
 
