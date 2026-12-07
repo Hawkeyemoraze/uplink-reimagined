@@ -24,6 +24,7 @@
 #include "interface/localinterface/localinterface.h"
 #include "interface/localinterface/sw_interface.h"
 #include "reimagined/ui/windowdrag.h"
+#include "reimagined/ui/remoteglass.h"
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/uplinktask.h"
 
@@ -458,6 +459,42 @@ bool TestRemote ( std::string &error )
     return true;
 }
 
+// The frosted glass behind a server menu stays whole when the window is dragged into the top-left corner: the
+// window stops where its glass meets the screen edge and the menu bar strip, not where its buttons do (the title
+// used to end up outside the glass, at the screen edge)
+bool TestGlassEdge ( std::string &error )
+{
+    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_INTERNIC );
+    Computer *comp = vl ? vl->GetComputer () : NULL;
+    if ( !comp ) return Fail ( error, "no InterNIC" );
+    int index = -1;
+    for ( int i = 0; i < comp->screens.Size () && index < 0; ++i )
+        if ( comp->screens.ValidIndex ( i ) && comp->screens.GetData ( i )->GetOBJECTID () == OID_MENUSCREEN ) index = i;
+    if ( index < 0 ) return Fail ( error, "InterNIC has no menu screen" );
+    RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+    WindowLayoutReset ();
+    ri->RunScreen ( index, comp );
+    int x = 0, y = 0, w = 0, h = 0;
+    if ( !WindowLayoutRemoteBox ( x, y, w, h ) ) return Fail ( error, "the InterNIC menu is not a window" );
+    int gx = -1, gy = -1;
+    for ( int py = y; py < y + 40 && gx < 0; py += 2 )
+        for ( int px = x + 20; px < x + w - 20 && gx < 0; px += 4 )
+            if ( WindowDragCursorAt ( px, py ) == GCI_CURSOR_MOVE ) { gx = px; gy = py; }
+    if ( gx < 0 ) return Fail ( error, "no point on the InterNIC menu's top strip starts a move" );
+    Drag ( gx, gy, gx - 800, gy - 800 );
+    int l = 0, t = 0, r = 0, b = 0;
+    bool glass = RiRemoteGlassRect ( l, t, r, b );
+    if ( !glass && !WindowLayoutRemoteBox ( l, t, r, b ) ) return Fail ( error, "the InterNIC menu went away in the drag" );
+    if ( !glass ) { r += l; b += t; }
+    char got [128];
+    snprintf ( got, sizeof ( got ), "%s (%d,%d)-(%d,%d), menu bar strip %d", glass ? "glass" : "window", l, t, r, b, WindowLayoutReservedTop () );
+    int bx = 0, by = 0, bw = 0, bh = 0;
+    WindowLayoutRemoteBox ( bx, by, bw, bh );
+    WindowLayoutReset ();
+    if ( l < 0 || by < WindowLayoutReservedTop () ) return Fail ( error, "a drag into the corner pushed the server window's glass off screen: %s", got );
+    return true;
+}
+
 // Layout edit mode: Ops > Edit layout shows the bar, a click selects the status panel, the arrow
 // keys nudge it a pixel at a time, and a preset brings the nudged layout back after a reset.
 bool TestEdit ( std::string &error )
@@ -809,6 +846,7 @@ int Stage ( int stage, std::string &, std::string &error )
         while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
         if ( !TestPanel ( error ) ) return -1;
         if ( !TestRemote ( error ) ) return -1;
+        if ( !TestGlassEdge ( error ) ) return -1;
         if ( !TestEdit ( error ) ) return -1;
         if ( !TestMarket ( error ) ) return -1;
         if ( !TestFollow ( error ) ) return -1;

@@ -15,4 +15,10 @@ bool RiRemoteLockedColour ();
 // True while the glass window is behind the remote screen (rows then skip clearing the backdrop).
 bool RiRemoteGlassActive ();
 
+// The glass reaches this far past the server screen's buttons (its padding plus a gap to the screen edge and the
+// menu bar strip); the window keeps that much clear when it is moved or kept on screen. 0 when no glass is drawn.
+int  RiRemoteGlassMargin ();
+// The glass rectangle around the server screen on show, before it is cut to fit the screen (false: none drawn)
+bool RiRemoteGlassRect ( int &l, int &t, int &r, int &b );
+
 #endif

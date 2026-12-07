@@ -22,6 +22,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 
 #include "reimagined/ui/windowdrag.h"
+#include "reimagined/ui/remoteglass.h"
 #include "gucci.h"
 #include "reimagined/platform/atomicfile.h"
 #include "reimagined/localization/localization.h"
@@ -1898,7 +1899,15 @@ int WindowLayoutRemoteRows ( int baserows, int rowheight )
 	return rows;
 
 }
-void WindowLayoutApplyRemote ( int screenkind )		{ PanelApply ( PANEL_REMOTE, screenkind ); }
+void WindowLayoutApplyRemote ( int screenkind )
+{
+	InitPanels ();
+	PanelState *rp = &panelstate [PANEL_REMOTE];
+	// The glass drawn behind every server screen stays on screen too: sideways only (tall screens need all
+	// the height, and the glass is cut at the menu bar strip). A screen that draws its own frame set it already.
+	if ( rp->framex == 0 && rp->framey == 0 ) rp->framex = RiRemoteGlassMargin ();
+	PanelApply ( PANEL_REMOTE, screenkind );
+}
 
 bool WindowLayoutSnapLock ()
 {
