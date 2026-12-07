@@ -57,7 +57,9 @@ void WindowLayoutApplyPanel ( int screencode );	// just after it
 // pixels of an edge drags that edge. How each button follows comes from data/layout/*.json, else
 // "auto": across, buttons near an edge follow it and the middle stretches; down, tall parts take the
 // extra height and the rest keeps its spacing. The panel's whole box is remembered as "panel_<screen> dx dy dw dh" (older files that
-// only have "dx dy" still load).
+// only have "dx dy" still load). A panel is never narrower than it was built, nor shorter than its lists and
+// text areas allow (a list screen: down to 55%, with fewer rows); a native panel (WindowLayoutPanelBox) has its
+// own minimum. Buttons with no size at the screen's origin are markers: never moved, not part of the box.
 //
 // The remote screen (the connected server's screen) is a second panel with the same behaviour, kept
 // per kind of screen ("remote_<kind>"): RemoteInterface::RunScreen calls these around Create.
