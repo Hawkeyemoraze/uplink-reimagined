@@ -561,7 +561,8 @@ static void MapGeom ( const Geom &g, const Rect &from, const Rect &to, const Flo
 }
 
 // ReImagined: a corner grip sits on top of the buttons under it, so one that covers a screen's own button (a file list's
-// scroll-down arrow in the corner) made it unclickable. Such a grip moves just below the frame instead.
+// scroll-down arrow in the corner) made it unclickable. Such a grip shrinks to a single pixel in its corner instead (the
+// window's edges still resize it, and the grip stays inside the frame, so it moves and clamps with the panel).
 static bool GripCoversMember ( int x, int y )
 {
 	for ( std::set<std::string>::const_iterator n = P->members.begin (); n != P->members.end (); ++n ) {
@@ -576,8 +577,10 @@ static bool GripCoversMember ( int x, int y )
 static void PlaceGrips ()
 {
 	int y = P->rect.b - WINDOWDRAG_GRIP, xl = P->rect.l, xr = P->rect.r - WINDOWDRAG_GRIP;
-	SetButtonRect ( P->grips [0], xl, GripCoversMember ( xl, y ) ? P->rect.b : y, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
-	SetButtonRect ( P->grips [1], xr, GripCoversMember ( xr, y ) ? P->rect.b : y, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
+	if ( GripCoversMember ( xl, y ) ) SetButtonRect ( P->grips [0], xl, P->rect.b - 1, 1, 1 );
+	else SetButtonRect ( P->grips [0], xl, y, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
+	if ( GripCoversMember ( xr, y ) ) SetButtonRect ( P->grips [1], P->rect.r - 1, P->rect.b - 1, 1, 1 );
+	else SetButtonRect ( P->grips [1], xr, y, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
 }
 
 // Notes where every member of the panel is now, so PanelFollow can tell which ones the screen built again
