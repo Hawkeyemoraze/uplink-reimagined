@@ -59,10 +59,11 @@ static int appliedX = 0, appliedY = 0;			// How far the window has been moved fr
 static std::string dragkey;						// Layout key of the window being dragged: tool name or "panel_<screen>"
 static bool dragispanel = false;				// A main panel (not a tool window): never raised over the tools
 static bool snapOn = true;						// "Snap lock": edges snap to the screen and to other windows
+static int presscursor = 0;						// Pointer shape when the button went down (GCI_CURSOR_*)
 struct Rect { int l, t, r, b; };
 static std::vector<Rect> obstacles;				// Other windows' boxes, gathered when a drag begins
 #define WINDOWDRAG_SNAP     10					// Pixels from a screen edge at which the window snaps to it
-#define WINDOWDRAG_KEEPSEEN 60					// At least this much of the window stays on screen
+#define WINDOWDRAG_TITLEBAND 28					// The top of a window that shows the move pointer (its title bar)
 static int reservedtop = 0;						// Rows at the top of the screen kept clear (a menu bar): the top edge for snapping
 
 // Resizing a main panel: a press on a corner grip, or within a few pixels of the panel's
@@ -279,6 +280,7 @@ struct PanelState {
 	bool rows;									// The screen sizes its list from the panel (rebuilt after a resize)
 	int cachedbase, cachedrows;					// Rows handed out since the screen was built: the screen must
 												// remove exactly the rows it made, even after the layout changed
+	int framex, framey;							// A frame the screen draws around its buttons (glass windows)
 };
 enum { PANEL_LOCAL = 0, PANEL_REMOTE = 1, PANEL_COUNT = 2 };
 static PanelState panelstate [PANEL_COUNT];
@@ -301,6 +303,7 @@ static void InitPanels ()
 		panelstate [i].consumed = 0;
 		panelstate [i].rows = false;
 		panelstate [i].cachedrows = -1;
+		panelstate [i].framex = panelstate [i].framey = 0;
 		Rect z = { 0, 0, 0, 0 };
 		panelstate [i].rect = panelstate [i].built = z;
 	}
@@ -322,6 +325,49 @@ static bool IsGrip ( const char *name )
 	for ( int i = 0; i < PANEL_COUNT; ++i )
 		if ( panelstate [i].grips [0] && ( strcmp ( name, panelstate [i].grips [0] ) == 0 || strcmp ( name, panelstate [i].grips [1] ) == 0 ) ) return true;
 	return false;
+}
+
+// What the player sees of a panel: the box of its buttons that are on screen now, plus the frame the
+// screen draws around them. Buttons with no size, or left of or above the screen (hidden, or still
+// sliding in like a menu screen's options), do not count.
+static Rect FrameOf ( const PanelState *ps )
+{
+	Rect f = { 0, 0, 0, 0 };
+	bool any = false;
+	for ( std::set<std::string>::const_iterator n = ps->members.begin (); n != ps->members.end (); ++n ) {
+		Button *m = EclGetButton ( (char *) n->c_str () );
+		if ( !m || m->width <= 0 || m->height <= 0 || m->x < 0 || m->y < 0 ) continue;
+		if ( !any || m->x < f.l ) f.l = m->x;
+		if ( !any || m->y < f.t ) f.t = m->y;
+		if ( !any || m->x + m->width > f.r ) f.r = m->x + m->width;
+		if ( !any || m->y + m->height > f.b ) f.b = m->y + m->height;
+		any = true;
+	}
+	if ( !any ) f = ps->rect;
+	f.l -= ps->framex; f.r += ps->framex;
+	f.t -= ps->framey; f.b += ps->framey;
+	return f;
+}
+
+static bool Inside ( const Rect &r, int x, int y )
+{
+	return x >= r.l && x < r.r && y >= r.t && y < r.b;
+}
+
+// Changes dx, dy so the box, moved by them, is wholly on screen and below the reserved top: Eclipse
+// never draws a button left of or above the screen's edge, so a window half off screen would lose
+// those parts. A box bigger than the screen keeps its left and top edges on screen.
+static void KeepOnScreen ( const Rect &box, int &dx, int &dy )
+{
+	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+	if ( screenw <= 0 || screenh <= 0 || box.r <= box.l || box.b <= box.t ) return;
+	int l = box.l + dx, r = box.r + dx;
+	if ( r > screenw ) { dx -= r - screenw; l -= r - screenw; }
+	if ( l < 0 ) dx -= l;
+	int t = box.t + dy, b = box.b + dy;
+	if ( b > screenh ) { dy -= b - screenh; t -= b - screenh; }
+	if ( t < reservedtop ) dy += reservedtop - t;
 }
 
 static void SetButtonRect ( const char *name, int x, int y, int w, int h )
@@ -599,6 +645,29 @@ static bool FindPanel ( char *buttonname )
 
 }
 
+// A press on empty space (no button) inside a panel's frame: that panel, as if its background had
+// been pressed. The remote panel first: the local one has a background button over all of it.
+static bool FindPanelAt ( int x, int y )
+{
+
+	nummembers = 0;
+	InitPanels ();
+	for ( int i = PANEL_COUNT - 1; i >= 0; --i ) {
+		PanelState *ps = &panelstate [i];
+		if ( !PanelLive ( ps ) || !Inside ( FrameOf ( ps ), x, y ) ) continue;
+		P = ps;
+		std::vector<std::string> names;
+		CollectPanel ( names );
+		for ( size_t k = 0; k < names.size (); ++k ) AddMember ( names [k].c_str () );
+		dragkey = PanelKey ( P->screen );
+		dragispanel = true;
+		return nummembers > 0;
+	}
+	P = &panelstate [PANEL_LOCAL];
+	return false;
+
+}
+
 static bool FindWindow ( char *buttonname )
 {
 
@@ -830,7 +899,8 @@ bool WindowLayoutNudge ( int dx, int dy )
 {
 	Rect box;
 	if ( !editmode || selkey.empty () || !SelectionBox ( box ) || ( dx == 0 && dy == 0 ) ) return false;
-	if ( box.t + dy < reservedtop ) dy = reservedtop - box.t;
+	if ( selpanel >= 0 ) box = FrameOf ( &panelstate [selpanel] );
+	KeepOnScreen ( box, dx, dy );
 	if ( dx == 0 && dy == 0 ) return true;
 	if ( selpanel >= 0 ) {
 		PanelState *keep = P;
@@ -924,13 +994,113 @@ bool WindowLayoutLoadPreset ( int slot )
 	return true;
 }
 
+// Which edges of a panel a press at (x, y) would resize: its corner grips, or the band just inside
+// its frame (0 = none, the press moves it)
+static int PanelEdgesAt ( const PanelState *ps, const char *name, int x, int y )
+{
+	if ( name && strcmp ( name, ps->grips [0] ) == 0 ) return EDGE_L | EDGE_B;
+	if ( name && strcmp ( name, ps->grips [1] ) == 0 ) return EDGE_R | EDGE_B;
+	Rect f = FrameOf ( ps );
+	int e = 0;
+	if ( x < f.l + WINDOWDRAG_EDGE ) e |= EDGE_L;
+	else if ( x >= f.r - WINDOWDRAG_EDGE ) e |= EDGE_R;
+	if ( y < f.t + WINDOWDRAG_EDGE ) e |= EDGE_T;
+	else if ( y >= f.b - WINDOWDRAG_EDGE ) e |= EDGE_B;
+	return e;
+}
+
+static int EdgeCursor ( int e )
+{
+	bool l = ( e & EDGE_L ) != 0, r = ( e & EDGE_R ) != 0, t = ( e & EDGE_T ) != 0, b = ( e & EDGE_B ) != 0;
+	if ( ( l && t ) || ( r && b ) ) return GCI_CURSOR_RESIZE_NWSE;
+	if ( ( r && t ) || ( l && b ) ) return GCI_CURSOR_RESIZE_NESW;
+	if ( l || r ) return GCI_CURSOR_RESIZE_EW;
+	if ( t || b ) return GCI_CURSOR_RESIZE_NS;
+	return GCI_CURSOR_ARROW;
+}
+
+// The pointer shape for (x, y), the same rules the press follows: resize arrows on a window's edges
+// and grips, the move pointer on its title bar, a text beam in text fields, a hand on anything that
+// clicks, else the arrow. While a window is held, the shape of what is being done to it.
+static int HoverCursor ( int x, int y )
+{
+
+	if ( armed ) {
+		if ( resizeedges ) return EdgeCursor ( resizeedges );
+		return dragging ? GCI_CURSOR_MOVE : presscursor;
+	}
+
+	char *name = EclGetButtonAtCoord ( x, y );
+	Button *b = name ? EclGetButton ( name ) : NULL;
+	if ( b && EclIsButtonEditable ( name ) ) return GCI_CURSOR_IBEAM;
+
+	if ( game && game->IsRunning () ) {
+
+		// a tool window: its grip, its right and bottom edges, its title bar
+		if ( b && IsToolButton ( name ) ) {
+			int pid = PidFromName ( name );
+			if ( ToolGripName ( pid ) == name ) return GCI_CURSOR_RESIZE_NWSE;
+			if ( CanDragFrom ( name ) ) {
+				std::vector<std::string> names;
+				ToolButtons ( pid, names );
+				Rect box = { 0, 0, 0, 0 };
+				bool any = false;
+				for ( size_t i = 0; i < names.size (); ++i ) {
+					Button *m = EclGetButton ( (char *) names [i].c_str () );
+					if ( !m || m->width <= 0 || m->height <= 0 ) continue;
+					if ( !any || m->x < box.l ) box.l = m->x;
+					if ( !any || m->y < box.t ) box.t = m->y;
+					if ( !any || m->x + m->width > box.r ) box.r = m->x + m->width;
+					if ( !any || m->y + m->height > box.b ) box.b = m->y + m->height;
+					any = true;
+				}
+				int e = 0;
+				if ( any && x >= box.r - WINDOWDRAG_EDGE ) e |= EDGE_R;
+				if ( any && y >= box.b - WINDOWDRAG_EDGE ) e |= EDGE_B;
+				if ( e ) return EdgeCursor ( e );
+				if ( any && y < box.t + WINDOWDRAG_TITLEBAND ) return GCI_CURSOR_MOVE;
+			}
+			return b->HasMouseUpFunction () ? GCI_CURSOR_HAND : GCI_CURSOR_ARROW;
+		}
+
+		// a panel: empty space in its frame, or one of its own buttons that does not take the press
+		InitPanels ();
+		for ( int i = PANEL_COUNT - 1; i >= 0; --i ) {
+			PanelState *ps = &panelstate [i];
+			if ( !PanelLive ( ps ) || !Inside ( FrameOf ( ps ), x, y ) ) continue;
+			bool mine = !b;
+			if ( b ) { PanelState *keep = P; P = ps; mine = IsPanelButton ( b ); P = keep; }
+			if ( !mine ) continue;							// something else is in front: the dock, a tool
+			if ( b && !CanDragFrom ( name ) ) break;		// a control of the window
+			int e = PanelEdgesAt ( ps, name, x, y );
+			if ( e ) return EdgeCursor ( e );
+			if ( y < ps->rect.t + WINDOWDRAG_TITLEBAND ) return GCI_CURSOR_MOVE;
+			break;
+		}
+
+	}
+
+	if ( b && b->HasMouseUpFunction () ) return GCI_CURSOR_HAND;
+	return GCI_CURSOR_ARROW;
+
+}
+
 void WindowDragMouseDown ( char *buttonname, int x, int y )
 {
 
 	armed = false;
 	dragging = false;
+	presscursor = HoverCursor ( x, y );
 
-	if ( !buttonname || !FindWindow ( buttonname ) ) return;
+	// A window's own button, or empty space inside a window's frame (a glass window's margin, the
+	// gap below a short list): either picks the window up, like a real desktop
+	bool frame = false;
+	if ( !buttonname || !FindWindow ( buttonname ) ) {
+		dragispanel = false;
+		dragkey.clear ();
+		if ( buttonname || !FindPanelAt ( x, y ) ) return;
+		frame = true;
+	}
 	NoteSelection ();
 
 	// Click to front (main panels stay where they are in the stack)
@@ -938,7 +1108,7 @@ void WindowDragMouseDown ( char *buttonname, int x, int y )
 		for ( int i = 0; i < nummembers; ++i )
 			EclButtonBringToFront ( members [i] );
 
-	if ( CanDragFrom ( buttonname ) ) {
+	if ( frame || CanDragFrom ( buttonname ) ) {
 		armed = true;
 		pressX = lastX = x;
 		pressY = lastY = y;
@@ -948,7 +1118,7 @@ void WindowDragMouseDown ( char *buttonname, int x, int y )
 			int pid = PidFromName ( members [0] );
 			Rect box;
 			if ( pid != -1 && ToolSync ( pid, &box ) ) {
-				if ( ToolGripName ( pid ) == buttonname ) resizeedges = EDGE_R | EDGE_B;
+				if ( buttonname && ToolGripName ( pid ) == buttonname ) resizeedges = EDGE_R | EDGE_B;
 				else {
 					if ( x >= box.r - WINDOWDRAG_EDGE ) resizeedges |= EDGE_R;
 					if ( y >= box.b - WINDOWDRAG_EDGE ) resizeedges |= EDGE_B;
@@ -956,21 +1126,22 @@ void WindowDragMouseDown ( char *buttonname, int x, int y )
 				if ( resizeedges ) resizetool = pid;
 			}
 		}
-		if ( dragispanel ) {
-			if ( strcmp ( buttonname, P->grips [0] ) == 0 ) resizeedges = EDGE_L | EDGE_B;
-			else if ( strcmp ( buttonname, P->grips [1] ) == 0 ) resizeedges = EDGE_R | EDGE_B;
-			else {
-				if ( x < P->rect.l + WINDOWDRAG_EDGE ) resizeedges |= EDGE_L;
-				else if ( x >= P->rect.r - WINDOWDRAG_EDGE ) resizeedges |= EDGE_R;
-				if ( y < P->rect.t + WINDOWDRAG_EDGE ) resizeedges |= EDGE_T;
-				else if ( y >= P->rect.b - WINDOWDRAG_EDGE ) resizeedges |= EDGE_B;
-			}
-		}
+		if ( dragispanel ) resizeedges = PanelEdgesAt ( P, buttonname, x, y );
 	}
 
 }
 
+static void DragMove ( int x, int y );
+
 void WindowDragMouseMove ( int x, int y )
+{
+
+	DragMove ( x, y );
+	GciSetCursorShape ( HoverCursor ( x, y ) );
+
+}
+
+static void DragMove ( int x, int y )
 {
 
 	if ( !armed ) return;
@@ -1004,12 +1175,16 @@ void WindowDragMouseMove ( int x, int y )
 		bool any = false;
 		for ( int i = 0; i < nummembers; ++i ) {
 			Button *mb = EclGetButton ( members [i] );
-			if ( !mb ) continue;
+			if ( !mb || mb->width <= 0 || mb->height <= 0 || mb->x < 0 || mb->y < 0 ) continue;	// hidden parts
 			if ( !any || mb->x < startL ) startL = mb->x;
 			if ( !any || mb->y < startT ) startT = mb->y;
 			if ( !any || mb->x + mb->width  > startR ) startR = mb->x + mb->width;
 			if ( !any || mb->y + mb->height > startB ) startB = mb->y + mb->height;
 			any = true;
+		}
+		if ( dragispanel ) {								// and the frame the screen draws round it
+			startL -= P->framex; startR += P->framex;
+			startT -= P->framey; startB += P->framey;
 		}
 		appliedX = appliedY = 0;
 
@@ -1107,8 +1282,9 @@ void WindowDragMouseMove ( int x, int y )
 
 		int minw = ( P->built.r - P->built.l ) * WINDOWDRAG_MINPCT / 100;
 		int minh = ( P->built.b - P->built.t - P->consumed ) * WINDOWDRAG_MINPCT / 100;
-		if ( screenw > 0 ) { if ( n.l < 0 ) n.l = 0; if ( n.r > screenw ) n.r = screenw; }
-		if ( screenh > 0 ) { if ( n.t < reservedtop ) n.t = reservedtop; if ( n.b > screenh ) n.b = screenh; }
+		int fx = P->framex, fy = P->framey;				// the frame stays on screen too
+		if ( screenw > 0 ) { if ( n.l < fx ) n.l = fx; if ( n.r > screenw - fx ) n.r = screenw - fx; }
+		if ( screenh > 0 ) { if ( n.t < reservedtop + fy ) n.t = reservedtop + fy; if ( n.b > screenh - fy ) n.b = screenh - fy; }
 		if ( n.r - n.l < minw ) { if ( resizeedges & EDGE_L ) n.l = n.r - minw; else n.r = n.l + minw; }
 		if ( n.b - n.t < minh ) { if ( resizeedges & EDGE_T ) n.t = n.b - minh; else n.b = n.t + minh; }
 
@@ -1119,8 +1295,8 @@ void WindowDragMouseMove ( int x, int y )
 
 	}
 
-	// Where the window should be: follow the pointer, snap to the screen edges, and keep
-	// part of the window on screen so it can always be grabbed again.
+	// Where the window should be: follow the pointer, snap to the screen edges and other windows,
+	// and stay wholly on screen (the whole window moves as one, nothing is left behind or hidden).
 	int wantX = x - pressX;
 	int wantY = y - pressY;
 
@@ -1147,13 +1323,8 @@ void WindowDragMouseMove ( int x, int y )
 			if ( bestY <= WINDOWDRAG_SNAP ) wantY += shiftY;
 		}
 
-		l = startL + wantX; r = startR + wantX;
-		t = startT + wantY; b = startB + wantY;
-		if ( r < WINDOWDRAG_KEEPSEEN )           wantX += WINDOWDRAG_KEEPSEEN - r;
-		if ( l > screenw - WINDOWDRAG_KEEPSEEN ) wantX -= l - ( screenw - WINDOWDRAG_KEEPSEEN );
-		if ( b < WINDOWDRAG_KEEPSEEN )           wantY += WINDOWDRAG_KEEPSEEN - b;
-		if ( t > screenh - WINDOWDRAG_KEEPSEEN ) wantY -= t - ( screenh - WINDOWDRAG_KEEPSEEN );
-		if ( startT + wantY < reservedtop ) wantY = reservedtop - startT;	// never up under a menu bar
+		Rect start = { startL, startT, startR, startB };
+		KeepOnScreen ( start, wantX, wantY );				// and never up under a menu bar
 
 	}
 
@@ -1212,12 +1383,18 @@ void WindowLayoutApply ( int pid )
 	}
 
 	int dx = it == layout.end () ? 0 : it->second.dx, dy = it == layout.end () ? 0 : it->second.dy;
-	int top = 100000;
+	Rect box = { 0, 0, 0, 0 };
+	bool any = false;
 	for ( size_t i = 0; i < names.size (); ++i ) {
 		Button *b = EclGetButton ( (char *) names [i].c_str () );
-		if ( b && b->y + dy < top ) top = b->y + dy;
+		if ( !b || b->width <= 0 || b->height <= 0 ) continue;
+		if ( !any || b->x < box.l ) box.l = b->x;
+		if ( !any || b->y < box.t ) box.t = b->y;
+		if ( !any || b->x + b->width > box.r ) box.r = b->x + b->width;
+		if ( !any || b->y + b->height > box.b ) box.b = b->y + b->height;
+		any = true;
 	}
-	if ( top < reservedtop ) dy += reservedtop - top;			// keep the window below a menu bar
+	if ( any ) KeepOnScreen ( box, dx, dy );					// wholly on screen, below a menu bar
 	for ( size_t i = 0; i < names.size (); ++i )
 		EclMoveButtonBy ( (char *) names [i].c_str (), dx, dy );
 	ToolShift ( pid, dx, dy );
@@ -1248,7 +1425,10 @@ void WindowLayoutSetReservedTop ( int px )
 	PanelState *keep = P;
 	for ( int i = 0; i < PANEL_COUNT; ++i ) {			// panels on show move down at once
 		P = &panelstate [i];
-		if ( PanelLive ( P ) && P->rect.t < reservedtop ) MovePanelBy ( 0, reservedtop - P->rect.t );
+		if ( !PanelLive ( P ) ) continue;
+		int kx = 0, ky = 0;
+		KeepOnScreen ( FrameOf ( P ), kx, ky );
+		MovePanelBy ( kx, ky );
 	}
 	P = keep;
 }
@@ -1256,6 +1436,13 @@ void WindowLayoutSetReservedTop ( int px )
 int WindowLayoutReservedTop ()
 {
 	return reservedtop;
+}
+
+void WindowLayoutSetRemoteFrame ( int marginx, int marginy )
+{
+	InitPanels ();
+	panelstate [PANEL_REMOTE].framex = marginx < 0 ? 0 : marginx;
+	panelstate [PANEL_REMOTE].framey = marginy < 0 ? 0 : marginy;
 }
 
 static void PanelBegin ( int which, int kind )
@@ -1267,6 +1454,7 @@ static void PanelBegin ( int which, int kind )
 	P->consumed = 0;
 	P->rows = false;
 	P->cachedrows = -1;
+	P->framex = P->framey = 0;					// the screen's Create sets its frame again if it draws one
 
 	for ( int g = 0; g < 2; ++g )
 		if ( EclGetButton ( (char *) P->grips [g] ) ) EclRemoveButton ( (char *) P->grips [g] );
@@ -1339,7 +1527,9 @@ static void PanelApply ( int which, int screencode )
 			LayoutPanelInto ( r, NULL, P->built );
 		}
 	}
-	if ( P->rect.t < reservedtop ) MovePanelBy ( 0, reservedtop - P->rect.t );	// below a menu bar
+	int kx = 0, ky = 0;											// wholly on screen, below a menu bar
+	KeepOnScreen ( FrameOf ( P ), kx, ky );
+	MovePanelBy ( kx, ky );
 
 }
 

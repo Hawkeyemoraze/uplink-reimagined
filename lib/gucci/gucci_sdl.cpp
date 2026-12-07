@@ -226,6 +226,9 @@ static void _GciUpdatePresentation ()
   if ( presentH < 1 ) presentH = 1;
   if ( presentW > drawableW ) presentW = drawableW;
   if ( presentH > drawableH ) presentH = drawableH;
+  // ReImagined: a window a pixel or two off the game's shape would show a dark line at the edge: fill it
+  if ( !integerScaling && drawableW - presentW <= 2 ) presentW = drawableW;
+  if ( !integerScaling && drawableH - presentH <= 2 ) presentH = drawableH;
   presentX = ( drawableW - presentW ) / 2;
   presentY = ( drawableH - presentH ) / 2;
 
@@ -664,6 +667,28 @@ static bool _GciStartNative ( bool windowed )
 bool GciHasGLContext ()
 {
   return glcontext != NULL;
+}
+
+// ReImagined: the OS's own pointer shapes (arrows, move, resize, hand, text beam), made once each.
+static SDL_Cursor *gciCursors [GCI_CURSOR_COUNT] = { NULL };
+static int gciCursorShape = GCI_CURSOR_ARROW;
+
+void GciSetCursorShape ( int shape )
+{
+  if ( shape < 0 || shape >= GCI_CURSOR_COUNT || shape == gciCursorShape ) return;
+  gciCursorShape = shape;
+  if ( !gciCursors [shape] ) {
+    static const SDL_SystemCursor ids [GCI_CURSOR_COUNT] = {
+      SDL_SYSTEM_CURSOR_ARROW, SDL_SYSTEM_CURSOR_SIZEALL, SDL_SYSTEM_CURSOR_SIZEWE, SDL_SYSTEM_CURSOR_SIZENS,
+      SDL_SYSTEM_CURSOR_SIZENWSE, SDL_SYSTEM_CURSOR_SIZENESW, SDL_SYSTEM_CURSOR_HAND, SDL_SYSTEM_CURSOR_IBEAM };
+    gciCursors [shape] = SDL_CreateSystemCursor ( ids [shape] );
+  }
+  if ( gciCursors [shape] ) SDL_SetCursor ( gciCursors [shape] );
+}
+
+int GciGetCursorShape ()
+{
+  return gciCursorShape;
 }
 
 bool GciIsScalingActive ()

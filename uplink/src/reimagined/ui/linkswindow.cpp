@@ -16,6 +16,7 @@
 #include "reimagined/ui/themepalette.h"
 #include "reimagined/ui/themestyle.h"
 #include "reimagined/zephyr/zdraw.h"
+#include "reimagined/ui/windowdrag.h"
 
 #include "mmgr.h"
 
@@ -73,7 +74,9 @@ bool RiLinksGlass ()
 
 void RiLinksPanelCreate ()
 {
-    if ( !RiThemeGlassButtons () || EclGetButton ( (char *) "linksscreen_panel" ) ) return;
+    if ( !RiThemeGlassButtons () ) return;
+    WindowLayoutSetRemoteFrame ( 16, 14 );                    // the glass around the buttons (PanelDraw)
+    if ( EclGetButton ( (char *) "linksscreen_panel" ) ) return;
     EclRegisterButton ( 10, 50, 10, 10, (char *) "", (char *) "", (char *) "linksscreen_panel" );
     EclRegisterButtonCallbacks ( (char *) "linksscreen_panel", PanelDraw, NULL, NULL, NULL );
     EclButtonSendToBack ( (char *) "linksscreen_panel" );

@@ -112,6 +112,13 @@ bool  GciBlurRegion ( int x, int y, int w, int h );
 float GciGetLastSwapMs ();                              // ReImagined (render overhaul): time the last GciSwapBuffers took (submit + present)
 const char *GciRendererName ();                         // ReImagined: "OpenGL", "Direct3D 11", ...
 bool  GciHasGLContext ();                               // ReImagined (render overhaul): false with the native Direct3D 11 renderer
+
+// ReImagined: the system mouse pointer's shape (the OS's own cursors). Set it on every mouse move;
+// nothing happens while it already has that shape.
+enum { GCI_CURSOR_ARROW = 0, GCI_CURSOR_MOVE, GCI_CURSOR_RESIZE_EW, GCI_CURSOR_RESIZE_NS,
+       GCI_CURSOR_RESIZE_NWSE, GCI_CURSOR_RESIZE_NESW, GCI_CURSOR_HAND, GCI_CURSOR_IBEAM, GCI_CURSOR_COUNT };
+void  GciSetCursorShape ( int shape );
+int   GciGetCursorShape ();
 float GciGetDisplayScale ();                            // OS display scale of the game's display (1.0 = 96 dpi)
 bool  GciGetUsableDesktopSize ( int *width, int *height ); // desktop minus taskbar/docks
 

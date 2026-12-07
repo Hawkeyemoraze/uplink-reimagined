@@ -18,7 +18,7 @@
 
 #include <string>
 
-// Left button went down on this button. Brings its window to the front and
+// Left button went down on this button (NULL: on no button). Brings its window to the front and
 // gets ready for a drag.
 void WindowDragMouseDown ( char *buttonname, int x, int y );
 
@@ -63,6 +63,17 @@ int WindowLayoutRemoteRows ( int baserows, int rowheight );
 // resizing stop at it and snap to it. Panels on show move down at once. Not saved.
 void WindowLayoutSetReservedTop ( int px );
 int  WindowLayoutReservedTop ();
+//
+// A remote screen that draws a frame around its buttons (a glass window) says how wide, from its
+// Create: the frame grabs the window like its title bar does, its outer edge resizes it, and it stays
+// on screen with the window. Every RemoteBegin forgets it.
+void WindowLayoutSetRemoteFrame ( int marginx, int marginy );
+//
+// Every drag, nudge and remembered position keeps a window wholly on screen: Eclipse draws no button
+// left of or above the screen's edge, so a window half off screen would lose those parts. A press on
+// empty space inside a window's frame picks the window up, and every mouse move sets the system
+// pointer's shape (GciSetCursorShape): resize arrows on edges and grips, the move pointer on title
+// bars, a text beam in text fields, a hand on anything that clicks.
 //
 // Layout edit mode (Ops > Edit layout): the last window pressed is selected, and the arrow keys
 // nudge it one pixel (ten with Shift); every nudge is remembered like a drag. Presets keep whole
