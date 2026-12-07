@@ -276,6 +276,21 @@ jobs:
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-gl -Renderer gl -Modes menu,saveload,features,ui
 
+      # The seeds the laptop playtests use: seed 3 is the time trial compare seed, 728014 is the world where the Windows build
+      # crashed right after a mission completed. Advisory (continue-on-error) so a world-specific failure shows without blocking.
+      - name: Smoke tests (Windows, laptop seeds)
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $env:UPLINK_SEED = "3"
+          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-3 -Renderer d3d11 -Modes timetrial
+          $rc3 = $LASTEXITCODE
+          $env:UPLINK_SEED = "728014"
+          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-728014 -Renderer d3d11 -Modes timetrial,botplay,missions
+          $rc7 = $LASTEXITCODE
+          exit ([int]($rc3 -ne 0 -or $rc7 -ne 0))
+
       # Frame time per renderer (perf mode, one simulated day). Advisory: the runner renders in software.
       - name: Frame time (OpenGL vs Direct3D 11)
         continue-on-error: true
@@ -352,6 +367,9 @@ jobs:
             build/smoke/**/*.bmp
             build/smoke/**/*.log
             build/smoke-gl/**/*.log
+            build/smoke-seed-*/**/*.log
+            build/smoke-seed-*/**/ERRORLOG.TXT
+            build/smoke-seed-*/**/*.dmp
             build/frametime/**/*.log
           retention-days: 7
           if-no-files-found: ignore
