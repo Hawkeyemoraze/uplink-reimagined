@@ -22,10 +22,22 @@
 #include "reimagined/ui/themestyle.h"
 #include "mmgr.h"
 
+void RiSmokePassiveMouse ( int x, int y );
+
 namespace {
 
 int Stage ( int stage, std::string &shot, std::string &error )
 {
+    if ( stage == 0 ) {
+        // the city bonus box on the gateway map: pointing at a city must show its bonus and perk on screen
+        Button *city = EclGetButton ( (char *) "nearestgateway_location 0" );
+        if ( !city ) { error = "the gateway map is not showing"; return -1; }
+        if ( !EclGetButton ( (char *) "nearestgateway_perks" ) ) { error = "no city bonus box on the gateway map"; return -1; }
+        RiSmokePassiveMouse ( city->x + 3, city->y + 3 );
+        shot = "gateway-perks.bmp";
+        return 300;
+    }
+    stage -= 1;
     if ( stage == 0 ) {
         game->GetInterface ()->GetRemoteInterface ()->Remove ();       // an empty desktop, like the real start
         if ( !RiThemeGlassButtons () ) { RiSmokeLog ( "startscreen: no glass theme, nothing to check" ); return 0; }

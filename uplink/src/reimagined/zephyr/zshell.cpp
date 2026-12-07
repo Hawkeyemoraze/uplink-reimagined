@@ -30,6 +30,7 @@
 
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
+#include "interface/remoteinterface/remoteinterface.h"
 
 #include "reimagined/core/hooks.h"
 #include "reimagined/core/hudbuttons.h"
@@ -565,7 +566,7 @@ void OpenTitle ( int i )
     PopupToggle ( TitleOwner ( i ), rows, rects [i], false, 0 );
 }
 
-enum StatusKind { ZOS_STATUS_TEXT, ZOS_STATUS_PILL, ZOS_STATUS_SPEED };
+enum StatusKind { ZOS_STATUS_TEXT, ZOS_STATUS_PILL, ZOS_STATUS_SPEED, ZOS_STATUS_BUTTON };
 
 struct StatusItem
 {
@@ -604,6 +605,12 @@ std::vector<StatusItem> StatusItems ()
         StatusItem it = TextItem ( player->GetRemoteHost ()->ip, GCI_FONT_MONO, RiPal ( RI_PAL_TEXT ) );
         it.dot = true; it.dotColour = ZHex ( 0x2EE6A8 ); it.width += kDotW;
         items.push_back ( it );
+
+        // ReImagined: one-click Disconnect while connected (Ctrl+D does the same)
+        StatusItem btn = TextItem ( UT ( "reimagined.zephyr.menubar.disconnect", "Disconnect" ), HELVETICA_10, ZHex ( 0xFFFFFF ) );
+        btn.kind = ZOS_STATUS_BUTTON; btn.pillColour = ZHex ( 0xE5484D );
+        btn.width += 2 * kPillPad;
+        items.push_back ( btn );
     }
     else {
         StatusItem it = TextItem ( UT ( "reimagined.zephyr.menubar.offline", "Offline" ), HELVETICA_10, RiPal ( RI_PAL_DIM ) );
@@ -728,7 +735,12 @@ void MenuBarDraw ( Button *button, bool highlighted, bool clicked )
             ZDrawSpeedControl ( r, game->GameSpeed (), ZSpeedSegmentAt ( r, mx, my ) );
             continue;
         }
-        if ( it.kind == ZOS_STATUS_PILL ) {
+        if ( it.kind == ZOS_STATUS_BUTTON ) {
+            ZRect br = ZRectMake ( x, 3, it.width, ZOS_MENUBAR_H - 6 );
+            ZDrawPill ( br, it.pillColour, ZRectContains ( br, mx, my ) ? 1.0f : 0.78f );
+            x += kPillPad;
+        }
+        else if ( it.kind == ZOS_STATUS_PILL ) {
             ZDrawPill ( ZRectMake ( x, 3, it.width, ZOS_MENUBAR_H - 6 ), it.pillColour, 0.95f );
             x += kPillPad;
         }
@@ -762,6 +774,7 @@ void MenuBarClick ( Button *button )
     std::vector<StatusItem> items = StatusItems ();
     std::vector<int> xs = StatusLayout ( items, button->width );
     for ( size_t i = 0; i < items.size (); ++i ) {
+        if ( items [i].kind == ZOS_STATUS_BUTTON && xs [i] >= 0 && ZRectContains ( ZRectMake ( xs [i], 3, items [i].width, ZOS_MENUBAR_H - 6 ), mx, my ) ) { ZosDisconnect (); return; }
         if ( items [i].kind != ZOS_STATUS_SPEED || xs [i] < 0 ) continue;
         int seg = ZSpeedSegmentAt ( SpeedRect ( xs [i] ), mx, my );
         if ( seg >= 0 ) SetSpeed ( seg );
@@ -930,6 +943,29 @@ ZRect ZosSpeedControlRect ()
     for ( size_t i = 0; i < items.size (); ++i )
         if ( items [i].kind == ZOS_STATUS_SPEED && xs [i] >= 0 ) return SpeedRect ( xs [i] );
     return ZRectMake ( 0, 0, 0, 0 );
+}
+
+ZRect ZosDisconnectRect ()
+{
+    if ( !InGame () ) return ZRectMake ( 0, 0, 0, 0 );
+    std::vector<StatusItem> items = StatusItems ();
+    std::vector<int> xs = StatusLayout ( items, MenuBarWidth () );
+    for ( size_t i = 0; i < items.size (); ++i )
+        if ( items [i].kind == ZOS_STATUS_BUTTON && xs [i] >= 0 ) return ZRectMake ( xs [i], 3, items [i].width, ZOS_MENUBAR_H - 6 );
+    return ZRectMake ( 0, 0, 0, 0 );
+}
+
+bool ZosDisconnect ()
+{
+    if ( !game || !game->IsRunning () ) return false;
+    Player *player = game->GetWorld ()->GetPlayer ();
+    if ( !player->IsConnected () ) return false;
+    // the same four calls as WorldMapInterface::ConnectClick (Disconnect branch)
+    player->GetConnection ()->Disconnect ();
+    player->GetConnection ()->Reset ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 1 );
+    return true;
 }
 
 ZRect ZosMenuTitleRect ( int index )

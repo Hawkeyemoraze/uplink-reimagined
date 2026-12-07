@@ -8,7 +8,7 @@
 # playable contract), the bot's bounce route, connected, at the login screen. The trace starts the moment a cracking tool starts,
 # as it does for the bot. A pinned note on screen shows the file, its size and the target. Timestamps (trace start, crack start/end,
 # login, copy start/end, trace caught or disconnect) are recorded and a result file is written; this script copies it to
-# <PlayDir>\timetrial-results\ and prints it. A throwaway profile (UPLINK_USER_DIR) is used, so your saves are untouched.
+# <PlayDir>\timetrial-results\ and prints it. All times are from the start of cracking: the moment Password_Breaker is aimed at the login box, which also starts the trace. A throwaway profile (UPLINK_USER_DIR) is used, so your saves are untouched.
 param(
     [ValidateSet("human", "bot", "compare")] [string] $Who = "human",
     [string] $PlayDir = "C:\Documents\Uplink Project\play",
@@ -28,15 +28,15 @@ function Read-Result($file) {
     $h
 }
 function Show-Compare {
-    $hf = Get-ChildItem $results -Filter "human-seed$Seed-*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
-    $bf = Get-ChildItem $results -Filter "bot-seed$Seed-*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+    $hf = Get-ChildItem $results -Filter "human-seed$Seed-*.txt" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch "playlog" } | Sort-Object LastWriteTime | Select-Object -Last 1
+    $bf = Get-ChildItem $results -Filter "bot-seed$Seed-*.txt" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch "playlog" } | Sort-Object LastWriteTime | Select-Object -Last 1
     if (-not $hf -or -not $bf) { Write-Host "Need both a human and a bot result for seed $Seed in $results" -ForegroundColor Yellow; return }
     $h = Read-Result $hf.FullName; $b = Read-Result $bf.FullName
     $lines = @("seed $Seed, relays $($h.relays), job: copy $($h.file) ($($h.size_gq) GQ) from $($h.target) ($($h.company))")
     if ($h.target -ne $b.target -or $h.file -ne $b.file) { $lines += "WARNING: the two runs did not get the same job (bot: $($b.file) on $($b.target))" }
     $lines += ("{0,-18} {1,-22} {2,-22}" -f "", "human", "bot")
     $lines += ("{0,-18} {1,-22} {2,-22}" -f "outcome", $h.outcome, $b.outcome)
-    foreach ($k in "trace_start_s", "crack_start_s", "crack_end_s", "puzzle_start_s", "puzzle_end_s", "login_s", "copy_start_s", "copy_end_s", "end_s") {
+    foreach ($k in "find_tools_s", "aim_delay_s", "trace_start_s", "crack_start_s", "crack_end_s", "puzzle_start_s", "puzzle_end_s", "login_s", "copy_start_s", "copy_end_s", "end_s") {
         $f = { param($r) if ($r[$k]) { ($r[$k] -split " ")[0] + $(if ($r[$k] -match "trace_left=(-?\d+)") { "  (trace left " + $Matches[1] + ")" } else { "" }) } else { "-" } }
         $lines += ("{0,-18} {1,-22} {2,-22}" -f $k, (& $f $h), (& $f $b))
     }
@@ -75,7 +75,7 @@ try {
             if ($st -match "state=armed") { try { & $bot -Dir $botDir -Raw -TimeoutSec 30 "play step" | Out-Null } catch { } }
             Start-Sleep -Milliseconds 700
         }
-        try { & $bot -Dir $botDir -Raw "play log" | Set-Content (Join-Path $results "bot-seed$Seed-$stamp.playlog.txt") } catch { }
+        try { & $bot -Dir $botDir -Raw "play log" | Set-Content (Join-Path $results "playlog-bot-seed$Seed-$stamp.txt") } catch { }
         Start-Sleep 2
     } else {
         # the human run ends when the result is written (file copied, trace landed or disconnected); give a moment to read the screen, then close the game

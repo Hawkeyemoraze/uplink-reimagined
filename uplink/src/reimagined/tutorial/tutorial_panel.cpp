@@ -34,6 +34,8 @@
 #include "reimagined/tutorial/tutorial_ids.h"
 #include "reimagined/tutorial/tutorial_interface.h"
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
+#include "reimagined/ui/themepalette.h"
+#include "reimagined/ui/themestyle.h"
 
 #include "mmgr.h"
 
@@ -46,6 +48,8 @@ int ScreenW () { return app->GetOptions ()->GetOptionValue ( "graphics_screenwid
 
 void PanelDraw ( Button *button, bool, bool )
 {
+    // ReImagined: the dialog is solid underneath, so screens behind it never show through its text
+    if ( RiThemeGlassButtons () ) RiDrawVGradient ( button->x, button->y, button->width, button->height, RiPal ( RI_PAL_GLASSBOTTOM ), 0.97f, RiPal ( RI_PAL_BASE ), 0.97f );
     bool glassPanel = RiGlassPanelBox ( button->x, button->y, button->width, button->height );   // ReImagined (GW-7)
     if ( !glassPanel ) {
 
@@ -165,6 +169,17 @@ void RiTutAskCreate ()
     Push ( x + 8, y + h - 30, 110, 20, UT ( "reimagined.c6.tut_ask_yes", "Yes" ), UT ( "reimagined.c6.tut_ask_yes_tip", "Start the interactive tutorial" ), "ri_c6_ask_yes", YesClick );
     Push ( x + 145, y + h - 30, 110, 20, UT ( "reimagined.c6.tut_ask_later", "Later" ), UT ( "reimagined.c6.tut_ask_later_tip", "Not now. The Tutorial button stays on your toolbar" ), "ri_c6_ask_later", LaterClick );
     Push ( x + 282, y + h - 30, 110, 20, UT ( "reimagined.c6.tut_ask_classic", "Classic tutorial" ), UT ( "reimagined.c6.tut_ask_classic_tip", "The original Uplink tutorial program" ), "ri_c6_ask_classic", ClassicClick );
+}
+
+// ReImagined: screens built after the dialog (the Gateway link list) register their buttons above it, hiding it
+// and taking its clicks. Called every frame: while the dialog or the tutorial panel exists, its buttons go in front.
+void RiTutKeepInFront ()
+{
+    static const char *ask [] = { "ri_c6_ask_bg", "ri_c6_ask_title", "ri_c6_ask_text", "ri_c6_ask_text2", "ri_c6_ask_yes", "ri_c6_ask_later", "ri_c6_ask_classic", NULL };
+    if ( !EclGetButton ( (char *) "ri_c6_ask_bg" ) ) return;
+    Button *top = EclGetNumButtons () > 0 ? EclGetButtonAtIndex ( 0 ) : NULL;
+    if ( top && !strcmp ( top->name, "ri_c6_ask_classic" ) ) return;      // the last one built is in front: nothing above
+    for ( int i = 0; ask [i]; ++i ) EclButtonBringToFront ( (char *) ask [i] );
 }
 
 void RiTutAskRemove ()

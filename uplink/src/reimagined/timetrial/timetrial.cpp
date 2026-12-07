@@ -60,7 +60,8 @@ struct Run {
     long gArmed;
     int lastLeft;
     std::string lastTrace;
-    Run () : state ( OFF ), hops ( 5 ), seed ( 0 ), size ( 0 ), pay ( 0 ), tArmed ( 0 ), setupSteps ( 0 ), tick ( 0 ), armedTick ( 0 ), menuTick ( 0 ), gArmed ( 0 ), lastLeft ( -1 ) { Clear (); }
+    std::vector<std::string> hopLog; int lastProgress;
+    Run () : state ( OFF ), hops ( 5 ), seed ( 0 ), size ( 0 ), pay ( 0 ), tArmed ( 0 ), setupSteps ( 0 ), tick ( 0 ), armedTick ( 0 ), menuTick ( 0 ), gArmed ( 0 ), lastLeft ( -1 ), lastProgress ( 0 ) { Clear (); }
     void Clear () { for ( int i = 0; i < 12; ++i ) { t [i] = -1; g [i] = -1; left [i] = -1; } }
 };
 Run R;
@@ -102,6 +103,13 @@ std::string Caption ( const char *name ) { Button *b = EclGetButton ( (char *) n
 
 Player *ThePlayer () { return game && game->IsRunning () && game->GetWorld () ? game->GetWorld ()->GetPlayer () : NULL; }
 
+// Clock zero: the moment cracking begins. Password_Breaker starts the trace when it is aimed at the login box, which can be
+// well after its window opens (a person has to find the box); the bot aims at once. Without a trace (no monitor) it is the window.
+double Base ()
+{
+    return R.t [E_TRACE] >= 0 ? R.t [E_TRACE] : R.t [E_CRACK_START] >= 0 ? R.t [E_CRACK_START] : -1;
+}
+
 // ---- on-screen briefing -------------------------------------------------------------------------------------------
 const int LINES = 4;
 void NoteName ( int i, char *out ) { snprintf ( out, 24, "ri_tt_line %d", i ); }
@@ -111,6 +119,14 @@ void NoteSet ( int i, const std::string &text )
     char n [24]; NoteName ( i, n );
     Button *b = EclGetButton ( n );
     if ( b && text != ( b->caption ? b->caption : "" ) ) { b->SetCaption ( (char *) text.c_str () ); EclDirtyButton ( n ); }
+}
+
+static void RunTool ( Button *b )
+{
+    const char *tool = strstr ( b->name, "ri_tt_run 0" ) ? "Password_Breaker" : "File_Copier";
+    std::string r = X ( std::string ( "run " ) + tool );
+    if ( r.compare ( 0, 5, "error" ) == 0 ) printf ( "[timetrial] cannot start %s: %s", tool, r.c_str () );
+    fflush ( stdout );
 }
 
 void NoteShow ()
@@ -125,6 +141,16 @@ void NoteShow ()
         }
         EclButtonBringToFront ( n );
     }
+    // quick-launch for the two tools (a human should not have to hunt for them; the clock starts when Password_Breaker does)
+    const char *tools [2] = { "Password_Breaker", "File_Copier" };
+    for ( int i = 0; i < 2; ++i ) {
+        char n [24]; snprintf ( n, sizeof n, "ri_tt_run %d", i );
+        if ( !EclGetButton ( n ) ) {
+            EclRegisterButton ( sw - 180, y + 4 + i * 24, 170, 20, (char *) tools [i], UT ( "reimagined.tt.run_tip", "Start this tool, then click its target: the Code box for Password_Breaker, the file's row for File_Copier" ), n );
+            EclRegisterButtonCallbacks ( n, button_draw, RunTool, button_click, button_highlight );
+        }
+        EclButtonBringToFront ( n );
+    }
 }
 
 std::string SizeText () { char b [32]; snprintf ( b, sizeof b, "%d GQ", R.size ); return b; }
@@ -135,15 +161,17 @@ void NoteUpdate ( double nowMs )
     char b [200];
     snprintf ( b, sizeof b, UT ( "reimagined.tt.l0", "TIME TRIAL  -  copy %s (%s) from %s" ), R.file.c_str (), SizeText ().c_str (), R.ip.c_str () );
     NoteSet ( 0, b );
-    snprintf ( b, sizeof b, UT ( "reimagined.tt.l1", "%s. Utilities > Password_Breaker, click the Code box, Proceed, File Server, File_Copier on the file." ), R.company.c_str () );
+    snprintf ( b, sizeof b, UT ( "reimagined.tt.l1", "%s.  1) Password_Breaker (button, right), click the Code box, Proceed." ), R.company.c_str () );
     NoteSet ( 1, b );
-    double sec = ( ( R.state == DONE && R.t [E_END] >= 0 ? R.t [E_END] : nowMs - R.tArmed ) ) / 1000.0;
+    double base = Base ();      // the clock starts when cracking does
+    double sec = base < 0 ? 0.0 : ( ( R.state == DONE && R.t [E_END] >= 0 ? R.t [E_END] : nowMs - R.tArmed ) - base ) / 1000.0;
     std::string stage = R.t [E_COPY_END] >= 0 ? "copied" : R.t [E_COPY_START] >= 0 ? "copying" : R.t [E_LOGIN] >= 0 ? "logged in" : R.t [E_CRACK_START] >= 0 ? "cracking" : "at the login";
     if ( R.state == DONE ) stage = "RESULT: " + R.outcome;
     int left = R.state == ARMED ? R.lastLeft : R.left [E_END];
-    if ( left >= 0 ) snprintf ( b, sizeof b, UT ( "reimagined.tt.l2", "Clock %.1f s   |   trace lands in %d s   |   %s" ), sec, left, stage.c_str () );
-    else snprintf ( b, sizeof b, UT ( "reimagined.tt.l2n", "Clock %.1f s   |   trace not started (it starts when you run a cracking tool)   |   %s" ), sec, stage.c_str () );
+    if ( left >= 0 ) snprintf ( b, sizeof b, UT ( "reimagined.tt.l2", "Clock %.1f s (from the start of cracking)   |   trace lands in %d s   |   %s" ), sec, left, stage.c_str () );
+    else snprintf ( b, sizeof b, UT ( "reimagined.tt.l2n", "Clock 0.0 s   |   starts when you aim Password_Breaker at the Code box   |   %s" ), stage.c_str () );
     NoteSet ( 2, b );
+    if ( R.state == ARMED ) NoteSet ( 3, UT ( "reimagined.tt.steps", "2) File Server, File_Copier (button), click the file, then click a free memory block." ) );
     if ( R.state == DONE ) {
         snprintf ( b, sizeof b, UT ( "reimagined.tt.l3", "Result saved: timetrial-%s.txt (your Uplink user folder)" ), R.who.c_str () );
         NoteSet ( 3, b );
@@ -157,13 +185,21 @@ std::string ResultText ()
     char b [256];
     snprintf ( b, sizeof b, "who=%s\nseed=%d\nrelays=%d\ntarget=%s\ncompany=%s\nfile=%s\nsize_gq=%d\npay=%d\noutcome=%s\n", R.who.c_str (), R.seed, R.hops, R.ip.c_str (), R.company.c_str (), R.file.c_str (), R.size, R.pay, R.outcome.c_str () );
     o += b;
+    // every time is measured from the moment Password_Breaker started (the trace starts then too); how long the player took to
+    // find and start the tool is find_tools_s
+    double base = Base () >= 0 ? Base () : 0;
+    long gbase = R.t [E_TRACE] >= 0 ? R.g [E_TRACE] : R.g [E_CRACK_START] >= 0 ? R.g [E_CRACK_START] : R.gArmed;
+    snprintf ( b, sizeof b, "clock_zero=trace_start (cracking begins)\nfind_tools_s=%.1f\naim_delay_s=%.1f\n", R.t [E_CRACK_START] >= 0 ? R.t [E_CRACK_START] / 1000.0 : -1.0,
+               R.t [E_CRACK_START] >= 0 && R.t [E_TRACE] >= 0 ? ( R.t [E_TRACE] - R.t [E_CRACK_START] ) / 1000.0 : -1.0 );
+    o += b;
     for ( int i = 0; i < E_COUNT; ++i ) {
         if ( R.t [i] < 0 ) { snprintf ( b, sizeof b, "%s_s=-\n", EventName [i] ); o += b; continue; }
-        snprintf ( b, sizeof b, "%s_s=%.1f game_s=%ld trace_left=%d\n", EventName [i], R.t [i] / 1000.0, R.g [i] - R.gArmed, R.left [i] );
+        snprintf ( b, sizeof b, "%s_s=%.1f game_s=%ld trace_left=%d\n", EventName [i], ( R.t [i] - base ) / 1000.0, R.g [i] - gbase, R.left [i] );
         o += b;
     }
+    for ( size_t h = 0; h < R.hopLog.size (); ++h ) o += R.hopLog [h];
     auto span = [&] ( int a, int z ) -> double { return R.t [a] >= 0 && R.t [z] >= 0 ? ( R.t [z] - R.t [a] ) / 1000.0 : -1; };
-    snprintf ( b, sizeof b, "crack_s=%.1f\ncopy_s=%.1f\ntotal_to_copy_s=%.1f\n", span ( E_CRACK_START, E_CRACK_END ), span ( E_COPY_START, E_COPY_END ), R.t [E_COPY_END] >= 0 ? R.t [E_COPY_END] / 1000.0 : -1.0 );
+    snprintf ( b, sizeof b, "crack_s=%.1f\ncopy_s=%.1f\ntotal_to_copy_s=%.1f\n", span ( E_CRACK_START, E_CRACK_END ), span ( E_COPY_START, E_COPY_END ), R.t [E_COPY_END] >= 0 && Base () >= 0 ? ( R.t [E_COPY_END] - base ) / 1000.0 : -1.0 );
     o += b;
     return o;
 }
@@ -214,6 +250,12 @@ void Observe ()
         if ( R.tick % 5 == 0 ) R.lastTrace = X ( "trace" );
     }
     if ( connected && c->TraceInProgress () ) Mark ( E_TRACE, now );
+    if ( connected && c->TraceInProgress () && c->traceprogress != R.lastProgress ) {      // every hop the trace reaches, with the target's answer so far
+        R.lastProgress = c->traceprogress;
+        std::string tr = X ( "trace" );
+        char b [200]; snprintf ( b, sizeof b, "trace_hop=%d of %d at %.1f s game_s=%ld left=%d response=%s\n", R.lastProgress, c->GetSize () - 1, ( now - R.tArmed - ( Base () >= 0 ? Base () : 0 ) ) / 1000.0, GameSec () - R.gArmed, p->TimeRemaining (), tr.find ( "response=none" ) != std::string::npos ? "none" : "answered" );
+        R.hopLog.push_back ( b );
+    }
     if ( connected ) {
         if ( HasPrefix ( "passwordbreaker " ) ) Mark ( E_CRACK_START, now );
         // the tool's window closes when it is done (the code then appears letter by letter in the box)
@@ -292,7 +334,7 @@ void Tick ( int )
     }
     else if ( R.state == SETUP && R.tick % 7 == 0 ) {                  // the bot calls "play auto" about every 0.7 s
         if ( ++R.setupSteps > 400 ) { R.state = DONE; R.outcome = "error: setup did not finish"; Schedule (); return; }
-        if ( R.setupSteps == 1 ) X ( "play set hops " + std::to_string ( R.hops ) );
+        if ( R.setupSteps == 1 ) { X ( "play set hops " + std::to_string ( R.hops ) ); X ( "play set bail 0" ); }     // like a person, the bot does not bail out early
         std::string r = X ( "play auto" );
         if ( r.compare ( 0, 7, "started" ) == 0 ) {
             printf ( "[timetrial] %s\n", r.c_str () ); fflush ( stdout );

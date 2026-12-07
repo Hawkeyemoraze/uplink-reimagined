@@ -13,7 +13,7 @@ BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/smoke}")
 shift 2 2>/dev/null || shift $#
 MODES=("$@")
-[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures demo endgame endgame_nameless coverup botplay timetrial swbalance playtest zephyr startscreen uitour uiinteract)
+[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures demo endgame endgame_nameless coverup botplay timetrial swbalance playtest zephyr startscreen disconnect uitour uiinteract)
 
 # Batch 6: golden save fixtures live in the repo (the savefixtures mode reads them)
 export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tests/reimagined/fixtures/saveblocks}
@@ -41,6 +41,12 @@ if [ -n "${SMOKE_SCREEN:-}" ]; then
         XVFB_SCREEN="$(( ${SMOKE_SCREEN%x*} + 80 ))x$(( ${SMOKE_SCREEN#*x} + 120 ))"
     fi
 fi
+mkdir -p "$OUT_DIR"
+export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
+
+summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$*" >> "$GITHUB_STEP_SUMMARY"; return 0; }
+summary "### Smoke tests (Linux)"
+
 mkdir -p "$OUT_DIR"
 export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
 

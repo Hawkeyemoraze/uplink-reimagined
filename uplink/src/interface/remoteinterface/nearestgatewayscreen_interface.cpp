@@ -11,6 +11,7 @@
 #include "app/globals.h"
 #include "app/app.h"
 #include "app/opengl_interface.h"
+#include "app/miscutils.h"
 
 #include "options/options.h"
 
@@ -27,6 +28,7 @@
 #include "interface/remoteinterface/nearestgatewayscreen_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/themedraw.h"					// ReImagined: glass panel for the city bonus box
 #include "reimagined/location/locbonus.h"				// ReImagined: starting location
 #include "mmgr.h"
 
@@ -45,6 +47,51 @@ void NearestGatewayScreenInterface::DrawBlack ( Button *button, bool highlighted
 	UplinkAssert (button);
 	clear_draw ( button->x, button->y, button->width, button->height );
 
+}
+
+// ReImagined: the hovered city's bonus and perk, on screen. The tooltip line at the bottom is hidden behind the
+// dock and too short for them, which is why the perks could not be seen.
+static void PerksDraw ( Button *button, bool highlighted, bool clicked )
+{
+	if ( !RiGlassPanelBox ( button->x, button->y, button->width, button->height ) ) {
+		SetColour ( "PanelBackgroundA" );
+		glBegin ( GL_QUADS );
+			glVertex2i ( button->x, button->y ); glVertex2i ( button->x + button->width, button->y );
+			glVertex2i ( button->x + button->width, button->y + button->height ); glVertex2i ( button->x, button->y + button->height );
+		glEnd ();
+		SetColour ( "PanelBorder" );
+		border_draw ( button );
+	}
+
+	static int last = -1;
+	const char *hot = EclGetHighlightedButton ();
+	int index = -1;
+	if ( hot && sscanf ( hot, "nearestgateway_location %d", &index ) == 1 ) last = index;
+	else if ( !hot || strncmp ( hot, "nearestgateway_location", 23 ) != 0 ) index = -1;
+
+	const PhysicalGatewayLocation *pgl = NULL;
+	if ( last >= 0 ) {
+		if ( game->GetWorldMapType () == Game::defconworldmap ) { if ( last < NUM_PHYSICALGATEWAYLOCATIONS_DEFCON ) pgl = &(PHYSICALGATEWAYLOCATIONS_DEFCON[last]); }
+		else if ( last < NUM_PHYSICALGATEWAYLOCATIONS ) pgl = &(PHYSICALGATEWAYLOCATIONS[last]);
+	}
+	std::string title, pay, perk;
+	int x = button->x + 10, y = button->y + 16;
+	SetColour ( "MenuText" );
+	if ( pgl && RiLocBonusParts ( pgl->city, title, pay, perk ) ) {
+		GciDrawText ( x, y, (char *) ( std::string ( pgl->city ) + " - " + title ).c_str (), HELVETICA_12 );
+		SetColour ( "DefaultText" );
+		LList <char *> *lines = wordwraptext ( (char *) ( pay + ". " + perk + "." ).c_str (), button->width - 20 );
+		if ( lines ) {
+			for ( int i = 0; i < lines->Size () && i < 3; ++i ) GciDrawText ( x, y + 16 + i * 14, lines->GetData ( i ) );
+			if ( lines->ValidIndex ( 0 ) && lines->GetData ( 0 ) ) delete [] lines->GetData ( 0 );
+			delete lines;
+		}
+	}
+	else {
+		GciDrawText ( x, y, (char *) UT ( "reimagined.loc.hint_title", "City bonus" ), HELVETICA_12 );
+		SetColour ( "DefaultText" );
+		GciDrawText ( x, y + 16, (char *) UT ( "reimagined.loc.hint", "Point at a city to see its pay bonus and perk." ) );
+	}
 }
 
 void NearestGatewayScreenInterface::DrawLocation ( Button *button, bool highlighted, bool clicked )
@@ -204,6 +251,13 @@ void NearestGatewayScreenInterface::Create ( ComputerScreen *newcs )
 
 		EclRegisterButton ( 50, y1 + fullsizeY + 20, 400, 70, " ", " ", "nearestgateway_helptext" );
 		EclRegisterButtonCallbacks ( "nearestgateway_helptext", textbutton_draw, NULL, NULL, NULL );
+		{
+			int px = 470, pw = screenw - px - 30;
+			if ( pw > 120 ) {
+				EclRegisterButton ( px, y1 + fullsizeY + 20, pw, 70, " ", " ", "nearestgateway_perks" );		// ReImagined
+				EclRegisterButtonCallbacks ( "nearestgateway_perks", PerksDraw, NULL, NULL, NULL );
+			}
+		}
 		EclRegisterCaptionChange ( "nearestgateway_helptext", "Uplink Corporation has offices all around the world.\n"
 															  "Please select a nearby location for your Gateway.\n"
 															  "You will dial into this location when you use Uplink.", 2000 );
@@ -236,6 +290,7 @@ void NearestGatewayScreenInterface::Remove ()
 		}
 
 		EclRemoveButton ( "nearestgateway_helptext" );
+		EclRemoveButton ( "nearestgateway_perks" );		// ReImagined
 
 	}
 
