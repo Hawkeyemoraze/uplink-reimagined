@@ -1383,7 +1383,7 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
 
     RiRoutesWorldMapCreate ( x1, y1 );		// ReImagined: A4 named routes + redial
     RiBounceWorldMapCreate ( x1, y1, fullsizeX, fullsizeY );	// ReImagined: bounce info line + Plan
-    EclRegisterButton ( x1 + 138, y1 + 6, 70, 15, UT("localint.worldmap.overlay", "Overlay"), UT("localint.worldmap.show_or_hide_your_saved_tip", "Show or hide your saved routes on the map"), "ri_a12_overlay" );		// ReImagined: A12
+    EclRegisterButton ( x1 + 142, y1 + 10, 70, 15, UT("localint.worldmap.overlay", "Overlay"), UT("localint.worldmap.show_or_hide_your_saved_tip", "Show or hide your saved routes on the map"), "ri_a12_overlay" );		// ReImagined: A12
     EclRegisterButtonCallbacks ( "ri_a12_overlay", textbutton_draw, OverlayClick, button_click, button_highlight );
     
     // Create all known links

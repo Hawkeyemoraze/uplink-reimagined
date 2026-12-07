@@ -20,6 +20,7 @@
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/ui/startdraw.h"
 #include "reimagined/ui/themestyle.h"
+#include "reimagined/zephyr/zshell.h"
 #include "mmgr.h"
 
 void RiSmokePassiveMouse ( int x, int y );
@@ -66,6 +67,15 @@ int Stage ( int stage, std::string &shot, std::string &error )
         if ( !EclGetButton ( "linksscreen_link 0" ) ) { error = "the Gateway link list did not open"; return -1; }
         if ( !EclGetButton ( "linksscreen_panel" ) ) { error = "the link list has no glass panel"; return -1; }
         shot = "gateway-links.bmp";
+        return 300;
+    }
+    if ( stage == 4 ) {
+        // the Network app (large map) opens over the Gateway links
+        if ( !ZosOpenApp ( "network" ) ) { error = "the Network app did not open"; return -1; }
+        return 400;
+    }
+    if ( stage == 5 ) {
+        shot = "network-over-links.bmp";
         return 300;
     }
     return 0;

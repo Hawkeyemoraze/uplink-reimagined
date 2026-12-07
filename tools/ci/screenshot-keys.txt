@@ -11,6 +11,8 @@ hardware/hardware-panel
 rivalsui/rivals-trails
 startscreen/start-connecting
 startscreen/gateway-links
+startscreen/network-over-links
 zephyr/zephyr-menu-hover
 disconnect/disconnect-bar
 startscreen/gateway-perks
+tutorial/tutorial-question
