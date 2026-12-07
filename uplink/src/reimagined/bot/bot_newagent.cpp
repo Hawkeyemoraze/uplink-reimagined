@@ -61,6 +61,7 @@ static std::string BotNewAgent ( const std::string &args )
     if ( !game ) return "error: no game object";
     if ( game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () && strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) != 0 ) return "error: a game is already running (log out to the menu first)";
 
+    { const char *seed = getenv ( "UPLINK_SEED" ); if ( seed && *seed ) srand ( (unsigned) strtoul ( seed, NULL, 10 ) ); }   // a seeded world, so a bot session can be replayed
     ScriptLibrary::RunScript ( 90 );                  // new game, as the login screen does it
     if ( !game->IsRunning () ) return "error: new game did not start";
     game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();

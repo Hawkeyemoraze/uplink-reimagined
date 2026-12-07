@@ -21,7 +21,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `software`, `run <title>` | programs you own; start one, then `click` its target |
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
-| `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu: new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
+| `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu: new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in. With `UPLINK_SEED=<n>` set, the world is seeded (`srand`) first, so a bot session can be replayed (the job it picks still depends on how much game time passes before it takes one; `timetrial` takes it at once) |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
 | `timetrial setup [hops=<n>] [seed=<n>] [who=human\|bot]\|status\|result\|reset` | the time trial: the bot's day-one job as a launch mode for a human, with timestamps and a result file (`TIMETRIAL.md`) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
