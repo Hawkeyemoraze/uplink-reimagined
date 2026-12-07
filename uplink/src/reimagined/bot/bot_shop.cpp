@@ -133,7 +133,23 @@ std::string BotBuy ( const std::string &args )
     if ( !game || !game->IsRunning () ) return "error: no game running\n";
     return Buy ( args );
 }
-struct ShopRegistrar { ShopRegistrar () { RiBotRegisterCommand ( "shop", BotShop ); RiBotRegisterCommand ( "buy", BotBuy ); RiBotRegisterCommand ( "route", BotRoute ); RiBotRegisterCommand ( "peek", BotPeek ); } };
+// drop <title>: delete a file from the gateway (frees memory so a scenario can buy the next program)
+std::string BotDrop ( const std::string &args )
+{
+    if ( !game || !game->IsRunning () ) return "error: no game running\n";
+    Player *p = game->GetWorld ()->GetPlayer ();
+    std::string title = args.substr ( 0, args.find ( ' ' ) );
+    if ( title.empty () ) return "error: drop <title>\n";
+    int idx = -1;
+    for ( int i = 0; i < p->gateway.databank.GetDataSize (); ++i ) {
+        Data *d = p->gateway.databank.GetDataFile ( i );
+        if ( d && title == d->title ) { idx = i; break; }
+    }
+    if ( idx < 0 ) return "error: no such file on the gateway\n";
+    p->gateway.databank.RemoveDataFile ( idx );
+    return "dropped=1\n";
+}
+struct ShopRegistrar { ShopRegistrar () { RiBotRegisterCommand ( "drop", BotDrop ); RiBotRegisterCommand ( "shop", BotShop ); RiBotRegisterCommand ( "buy", BotBuy ); RiBotRegisterCommand ( "route", BotRoute ); RiBotRegisterCommand ( "peek", BotPeek ); } };
 static ShopRegistrar g_shop;
 
 } // namespace

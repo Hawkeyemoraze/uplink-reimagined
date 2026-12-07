@@ -24,6 +24,9 @@ foreach ($w in $want) {
 foreach ($w in $want) {
     $r = Bot "buy $($w[0]) $($w[1])"
     Check ($r -notmatch "(?i)error|cannot|not enough|unknown") "bought $($w[0]) V$($w[1]) ($($r.Trim()))"
+    # the gateway has limited memory: free the file again so the next purchase has room
+    $d = Bot "drop $($w[0])"
+    Check ($d -match "dropped=1") "dropped $($w[0]) to free memory ($($d.Trim()))"
 }
 if ($failed) { exit 1 }
 Write-Host "swbalance scenario passed"
