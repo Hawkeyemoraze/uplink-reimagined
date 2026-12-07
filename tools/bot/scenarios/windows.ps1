@@ -22,7 +22,7 @@ function Box() {
 # The centre of a button from "list"
 function Centre([string]$name) {
     $line = ((Bot "list $name") -split "`n") | Where-Object { $_.StartsWith("$name|") } | Select-Object -First 1
-    if ($line -match "\|(-?\d+),(-?\d+),(\d+),(\d+)\|") { return @(([int]$Matches[1] + [int]$Matches[3] / 2), ([int]$Matches[2] + [int]$Matches[4] / 2)) }
+    if ($line -match "\|(-?\d+),(-?\d+),(\d+),(\d+)\|") { return @([int][math]::Floor([int]$Matches[1] + [int]$Matches[3] / 2), [int][math]::Floor([int]$Matches[2] + [int]$Matches[4] / 2))   # whole pixels: the bot command takes integers }
     return $null
 }
 $failed = $false

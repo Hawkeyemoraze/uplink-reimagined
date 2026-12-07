@@ -24,8 +24,9 @@ if ($r -match "connected=0") { exit 1 }
 if (-not ($r -match "hops=(\d+)" -and [int]$Matches[1] -ge 3)) { Write-Host "skip  no bounce route to test (connect through a bounce hop first)"; if ($self) { $null = Bot "disconnect" }; exit 0 }
 $hop = if ($r -match "(?m)^hop1=([^|]+)\|") { $Matches[1] } else { "" }
 
-$null = Bot "trace begin"
-Check ((Bot "trace") -match "trace=1") "the trace is running"
+$tb = Bot "trace begin"
+$tr = Bot "trace"
+Check ($tr -match "trace=1") "the trace is running (begin: $(($tb -replace "`n", ' ').Trim()); now: $(($tr -replace "`n", ' ').Trim()))"
 $null = Bot "trace compromise $hop"
 Check ((Bot "trace") -match "hop1=[^|]+\|compromised\|") "hop 1 is marked compromised"
 $f = if ((Bot "trace") -match "factor=([\d.]+)") { [double]$Matches[1] } else { 0 }
