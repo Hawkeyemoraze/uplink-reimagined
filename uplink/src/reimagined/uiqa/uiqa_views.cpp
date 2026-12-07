@@ -28,6 +28,7 @@
 
 #include "reimagined/core/screenregistry.h"
 #include "reimagined/tutorial/tutorial_game.h"
+#include "reimagined/zephyr/zshell.h"
 #include "reimagined/uiqa/uiqa_views.h"
 #include "reimagined/zephyr/zapps.h"
 
@@ -128,6 +129,7 @@ void RiUiQaCloseAll ()
     if ( conn->Connected () ) { conn->Disconnect (); conn->Reset (); game->GetInterface ()->GetRemoteInterface ()->RunNewLocation (); }
     game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0 );
     RiTutAskRemove ();
+    if ( ZosConnectionIsOpen () ) ZosConnectionToggle ();      // the dock Connection window is not a screen
     if ( EclGetButton ( (char *) "msgbox_title" ) ) remove_msgbox ();
 }
 

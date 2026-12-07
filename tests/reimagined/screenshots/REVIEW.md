@@ -8,3 +8,4 @@ count as unreviewed: re-baseline them with a review when a screen changes.
 - 2026-12-07 | zephyr/zephyr-connection | 98b25136d371 | Viewed: Connection window solid glass with status, route, trace bar, red Disconnect; network map clear of link list; tutorial question opaque, no link text through
 - 2026-12-07 | startscreen/network-over-links | d39646ef1082 | Viewed: Connection window solid glass with status, route, trace bar, red Disconnect; network map clear of link list; tutorial question opaque, no link text through
 - 2026-12-07 | tutorial/tutorial-question | 11708fbc5188 | Viewed: Connection window solid glass with status, route, trace bar, red Disconnect; network map clear of link list; tutorial question opaque, no link text through
+- 2026-12-07 | zephyr/zephyr-connection | 79e8af502b49 | Viewed: Connection window top right, solid glass, status, route, trace bar, red Disconnect; clear of the map centre

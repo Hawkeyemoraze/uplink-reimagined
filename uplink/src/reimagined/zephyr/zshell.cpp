@@ -1139,7 +1139,7 @@ void ZosConnectionToggle ()
     if ( ZosConnectionIsOpen () ) { Remove ( ZOS_BUTTON_CONNECTION ); return; }
     char bname [64];
     UplinkStrncpy ( bname, ZOS_BUTTON_CONNECTION, sizeof ( bname ) );
-    int x = ( ScreenW () - kConnW ) / 2, y = ( ScreenH () - kConnH ) / 2 - 20;
+    int x = ScreenW () - kConnW - 24, y = ZOS_MENUBAR_H + 24;      // top right: clear of the Gateway window on the left
     EclRegisterButton ( x, y, kConnW, kConnH, "", "", bname );
     EclRegisterButtonCallbacks ( bname, ConnectionDraw, ConnectionClick, button_click, button_highlight );
     EclButtonBringToFront ( bname );
