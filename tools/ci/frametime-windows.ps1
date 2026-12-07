@@ -1,6 +1,6 @@
 # ReImagined (render overhaul): frame time of each renderer on Windows (CI and local use).
 #
-#   pwsh tools/ci/frametime-windows.ps1 [-BinDir build\windows-x64\bin\RelWithDebInfo] [-OutDir build\frametime] [-Renderers gl,d3d11,present]
+#   pwsh tools/ci/frametime-windows.ps1 [-BinDir build\windows-x64\bin\RelWithDebInfo] [-OutDir build\frametime] [-Renderers gl,d3d11,present] [-NoVsync]
 #
 # Runs the perf measuring mode (docs/reimagined/PERFORMANCE.md) once per renderer (UPLINK_RENDERER) with one
 # simulated day, and prints its frame lines: display() time (the game drawing every button) and the
@@ -8,14 +8,19 @@
 # software (GDI OpenGL 1.1, WARP); on a real PC this is the GPU comparison. The presenter (GL drawing copied into
 # D3D11, the path before the native renderer) needs a GL driver with framebuffer objects, so it falls back to plain
 # OpenGL on the runners.
+# -NoVsync (UPLINK_NOVSYNC=1) turns vertical sync off and, for Direct3D 11, waits for the GPU to finish each frame, so the
+# numbers are what drawing costs instead of the display's refresh interval (a vsynced run reads about 16.7 ms at 60 Hz).
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\frametime",
     [string[]] $Renderers = @("gl", "present", "d3d11"),
-    [int]      $TimeoutSec = 300
+    [int]      $TimeoutSec = 300,
+    [switch]   $NoVsync
 )
 $ErrorActionPreference = "Stop"
 $env:UPLINK_NO_DIALOGS = "1"
+if ($NoVsync) { $env:UPLINK_NOVSYNC = "1" }
 if (-not $env:UPLINK_SEED) { $env:UPLINK_SEED = "101" }
 if (-not $env:RI_PERF_DAYS) { $env:RI_PERF_DAYS = "1" }
 $BinDir = (Resolve-Path $BinDir).Path
@@ -44,6 +49,7 @@ foreach ($r in $Renderers) {
     if ($dbg) { Copy-Item $dbg (Join-Path $out "debug.log"); Select-String -Path $dbg -Pattern 'Graphics:' | ForEach-Object { Write-Host "  $($_.Line)" } }
 }
 Remove-Item Env:UPLINK_RENDERER -ErrorAction SilentlyContinue
+Remove-Item Env:UPLINK_NOVSYNC -ErrorAction SilentlyContinue
 if ($env:GITHUB_STEP_SUMMARY) {
     Add-Content $env:GITHUB_STEP_SUMMARY "### Frame time (Windows runner, software rendering)"
     Add-Content $env:GITHUB_STEP_SUMMARY "| renderer | result |"

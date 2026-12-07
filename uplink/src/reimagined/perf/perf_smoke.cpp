@@ -232,8 +232,9 @@ void Frames ( const char *label )
         RiRenderStats ( &calls, &verts );
         snprintf ( batches, sizeof ( batches ), "; %d draw calls, %d vertices", calls, verts );
     }
-    Out ( "frames (%s, %d, %s): update mean %.3f ms p95 %.3f ms; display mean %.2f ms p95 %.2f ms max %.2f ms; present mean %.2f ms%s",
-          label, n, GciRendererName (), su / n, upd [n * 95 / 100], sd / n, draw [n * 95 / 100], draw [n - 1], ss / n, batches );
+    const char *sync = getenv ( "UPLINK_NOVSYNC" ) && *getenv ( "UPLINK_NOVSYNC" ) && *getenv ( "UPLINK_NOVSYNC" ) != '0' ? ", no vsync" : "";
+    Out ( "frames (%s, %d, %s%s): update mean %.3f ms p95 %.3f ms; display mean %.2f ms p95 %.2f ms max %.2f ms; present mean %.2f ms%s",
+          label, n, GciRendererName (), sync, su / n, upd [n * 95 / 100], sd / n, draw [n * 95 / 100], draw [n - 1], ss / n, batches );
 }
 
 void ClickButton ( const char *name )

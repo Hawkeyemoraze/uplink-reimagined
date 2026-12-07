@@ -16,6 +16,7 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include "ri_vsync.h"          // ReImagined: UPLINK_NOVSYNC
 #include "gucci.h"
 #include "gucci_internal.h"
 #ifdef _WIN32
@@ -918,7 +919,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   screenW = screenWidth;
   screenH = screenHeight;
   if ( !nativeD3D ) {                       // ReImagined: the native renderer set itself up above
-    SDL_GL_SetSwapInterval ( 1 );
+    SDL_GL_SetSwapInterval ( RiNoVsync () ? 0 : 1 );   // ReImagined: UPLINK_NOVSYNC
     _GciInitScaling ( !runFullScreen );       // ReImagined (A1)
   }
 #ifdef _WIN32
@@ -943,7 +944,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
     }
     screenW = screenWidth;
     screenH = screenHeight;
-    SDL_GL_SetSwapInterval ( 1 );
+    SDL_GL_SetSwapInterval ( RiNoVsync () ? 0 : 1 );   // ReImagined: UPLINK_NOVSYNC
     _GciInitScaling ( !runFullScreen );
   }
   if ( d3dPresent ) printf ( "Graphics: Direct3D 11 presenter on\n" ); fflush ( stdout );
