@@ -1680,8 +1680,9 @@ static void MovePanelBy ( int dx, int dy )
 
 static void KeepPanelsOnScreen ( bool grew );
 
-// A strip that grows pushes the windows on show out of it; one that shrinks moves nothing (the shell
-// turning off clears the top strip first, and the bottom one still set must not push a window up then)
+// A strip that grows pushes the windows on show out of it; when one shrinks they go back toward where their
+// screen (or the player) put them, as far as the strips still set allow (the shell turning off clears the top
+// strip first: each step starts from that place, so the bottom strip still set for a moment leaves no trace)
 void WindowLayoutSetReservedTop ( int px )
 {
 	if ( px < 0 ) px = 0;
@@ -1706,8 +1707,17 @@ int WindowLayoutReservedBottom ()
 	return reservedbottom;
 }
 
-// Panels on show move inside the strips kept clear at once (only when a strip grew; native panels
-// always take the new box, which can be larger again)
+// Where a panel belongs: where its screen built it, plus the place the player gave it (windowlayout.txt)
+static void PanelHome ( int &x, int &y )
+{
+	x = P->built.l; y = P->built.t;
+	LayoutLoad ();
+	std::map<std::string, LayoutEntry>::iterator it = layout.find ( PanelKey ( P->screen ) );
+	if ( it != layout.end () ) { x += it->second.dx; y += it->second.dy; }
+}
+
+// Panels on show move inside the strips kept clear at once (see WindowLayoutSetReservedTop); native panels
+// take the new box, which can be larger again
 static void KeepPanelsOnScreen ( bool grew )
 {
 	InitPanels ();
@@ -1716,8 +1726,12 @@ static void KeepPanelsOnScreen ( bool grew )
 		P = &panelstate [i];
 		if ( !PanelLive ( P ) ) continue;
 		if ( P->native ) { RebuildPanel ( P ); continue; }		// it takes a box below the new top
-		if ( !grew ) continue;
 		int kx = 0, ky = 0;
+		if ( !grew ) {										// a strip went away: back home, as far as the others allow
+			int hx, hy;
+			PanelHome ( hx, hy );
+			kx = hx - P->rect.l; ky = hy - P->rect.t;
+		}
 		KeepOnScreen ( FrameOf ( P ), kx, ky );
 		MovePanelBy ( kx, ky );
 	}
