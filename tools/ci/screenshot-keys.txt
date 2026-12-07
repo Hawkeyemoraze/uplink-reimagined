@@ -12,3 +12,4 @@ startscreen/start-connecting
 startscreen/gateway-links
 zephyr/zephyr-menu-hover
 disconnect/disconnect-bar
+startscreen/gateway-perks

@@ -145,6 +145,17 @@ int RiLocScaleI ( const char *key, int value )
     return m == 1.0f ? value : (int) ( value * m + 0.5f );
 }
 
+bool RiLocBonusParts ( const char *city, std::string &title, std::string &pay, std::string &perk )
+{
+    const LocDef *d = city ? Find ( city ) : NULL;
+    if ( !d ) return false;
+    std::string k = "reimagined.loc." + d->city + ".";
+    title = UT ( ( k + "title" ).c_str (), d->title.c_str () );
+    pay = UT ( ( k + "pay" ).c_str (), d->payText.c_str () );
+    perk = UT ( ( k + "perk" ).c_str (), d->perkText.c_str () );
+    return true;
+}
+
 std::string RiLocBonusText ( const char *city )
 {
     const LocDef *d = city ? Find ( city ) : NULL;
