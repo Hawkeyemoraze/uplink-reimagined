@@ -16,8 +16,7 @@ bool RiMapHdName ( const char *name, char *out, int outsize )
     int stem = (int) ( dot - name );
     if ( stem + 3 + (int) strlen ( dot ) + 1 > outsize ) return false;
     memcpy ( out, name, stem );
-    strcpy ( out + stem, "_hd" );
-    strcat ( out, dot );
+    snprintf ( out + stem, (size_t) ( outsize - stem ), "_hd%s", dot );
     return true;
 }
 

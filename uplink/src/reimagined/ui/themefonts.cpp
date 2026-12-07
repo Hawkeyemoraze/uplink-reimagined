@@ -52,7 +52,7 @@ bool RiThemeFontsParseLine ( const char *line )
     if ( strstr ( file, ".." ) || file [0] == '/' || file [0] == '\\' || strchr ( file, ':' ) ) return true;
     if ( strlen ( file ) >= sizeof ( g_fonts [slot].file ) ) return true;
 
-    strcpy ( g_fonts [slot].file, file );
+    snprintf ( g_fonts [slot].file, sizeof ( g_fonts [slot].file ), "%s", file );
     g_fonts [slot].size = ( fields >= 4 && size >= 6 && size <= 96 ) ? size : 0;
     return true;
 }

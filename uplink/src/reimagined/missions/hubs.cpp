@@ -51,7 +51,7 @@ bool RiHubsEnabled () { return g_enabled != 0; }
 static std::string Fingerprint ( const Mission *m )
 {
     char type [16];
-    sprintf ( type, "%d|", m->TYPE );
+    snprintf ( type, sizeof ( type ), "%d|", m->TYPE );
     return std::string ( type ) + m->employer + "|" + m->description;
 }
 

@@ -152,7 +152,7 @@ static void AddMember ( const char *name )
 		if ( strcmp ( members [i], name ) == 0 )
 			return;
 
-	strcpy ( members [nummembers], name );
+	snprintf ( members [nummembers], sizeof ( members [0] ), "%s", name );
 	++nummembers;
 
 }

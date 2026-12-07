@@ -44,13 +44,13 @@ bool RiThemeStyleParseLine ( const char *line )
 
     for ( int i = 0; i < g_count; ++i ) {
         if ( CaseEqual ( g_entries [i].key, key ) ) {
-            strcpy ( g_entries [i].value, value );
+            snprintf ( g_entries [i].value, sizeof ( g_entries [i].value ), "%s", value );
             return true;
         }
     }
     if ( g_count < kMaxEntries ) {
-        strcpy ( g_entries [g_count].key, key );
-        strcpy ( g_entries [g_count].value, value );
+        snprintf ( g_entries [g_count].key, sizeof ( g_entries [g_count].key ), "%s", key );
+        snprintf ( g_entries [g_count].value, sizeof ( g_entries [g_count].value ), "%s", value );
         ++g_count;
     }
     return true;
