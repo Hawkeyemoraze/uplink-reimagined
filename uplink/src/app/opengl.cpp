@@ -49,6 +49,7 @@
 #include "reimagined/core/hooks.h"			// ReImagined: Return-key hooks
 #include "reimagined/platform/screenshot.h"	// ReImagined: F12 screenshot
 #include "reimagined/core/hudbuttons.h"		// ReImagined: Ops menu closes on an outside click
+#include "reimagined/zephyr/zshell.h"			// ReImagined: Ctrl+D disconnect
 #include "reimagined/tutorial/tutorial_game.h"	// ReImagined (C6): tutorial highlight
 
 #include "reimagined/cheats/cheats.h"		// ReImagined: cheat menu
@@ -620,6 +621,11 @@ void keyboard(unsigned char key, int x, int y)
 	else if ( key == 9 ) {								// ========= Tab key
 		
         EclHighlightNextEditableButton ();
+
+	}
+	else if ( key == 4 && game->IsRunning () ) {		// ReImagined: Ctrl+D disconnects, like the menu bar's Disconnect button
+
+		ZosDisconnect ();
 
 	}
 	else if ( key == 96 ) { // backtick (`)
