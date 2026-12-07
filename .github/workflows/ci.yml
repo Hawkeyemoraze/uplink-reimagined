@@ -108,7 +108,7 @@ jobs:
       # B1: the base game's data-defined servers exist in a new world and their screens draw.
       - name: Smoke test (B1 servers)
         env:
-          UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5|Central Medical Database:0,2,3|DNS Root Server B:0,3|Meridian Telecom Call Records:0,1,5|Night Owl Exchange:0,1,2,3|HALCYON-7 Simulation Cluster:0,1,2,3,6|Perihelion Cold Store:0,2,3"
+          UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5|Central Medical Database:0,2,3|DNS Root Server B:0,3|Meridian Telecom Call Records:0,1,5|Night Owl Exchange:0,1,2,3|HALCYON-7 Simulation Cluster:0,1,2,3,6|Perihelion Cold Store:0,2,3|Uplink Internal Services System:1,4,5"
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke servers
 
       # Random-world crashes (story companies as employers, companies without a contact

@@ -12,3 +12,8 @@ startscreen/start-connecting
 startscreen/gateway-links
 zephyr/zephyr-menu-hover
 zephyr/zephyr-tools
+servers/server1-screen0
+servers/server5-screen1
+servers/server8-screen1
+servers/server8-screen4
+servers/server8-screen5

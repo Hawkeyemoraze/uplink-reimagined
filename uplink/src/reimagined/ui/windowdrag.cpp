@@ -1347,6 +1347,16 @@ void WindowLayoutPanelBegin ()						{ PanelBegin ( PANEL_LOCAL, -1 ); }
 void WindowLayoutApplyPanel ( int screencode )		{ PanelApply ( PANEL_LOCAL, screencode ); }
 void WindowLayoutRemoteBegin ( int screenkind )		{ PanelBegin ( PANEL_REMOTE, screenkind ); }
 
+// ReImagined: the remote screen's current box (follows drags and resizes), for the glass card behind it
+bool WindowLayoutRemoteBox ( int &x, int &y, int &w, int &h )
+{
+	InitPanels ();
+	const PanelState *ps = &panelstate [PANEL_REMOTE];
+	if ( !PanelLive ( ps ) ) return false;
+	x = ps->rect.l; y = ps->rect.t; w = ps->rect.r - ps->rect.l; h = ps->rect.b - ps->rect.t;
+	return w > 0 && h > 0;
+}
+
 int WindowLayoutRemoteRows ( int baserows, int rowheight )
 {
 
