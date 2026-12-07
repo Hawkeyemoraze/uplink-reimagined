@@ -2,7 +2,11 @@
 # ReImagined: screenshot diff for key screens (Linux smoke output vs committed baselines).
 #
 #   tools/ci/screenshot-diff.sh [SMOKE_DIR] [DIFF_DIR]          compare (exit 1 on a difference over tolerance)
-#   tools/ci/screenshot-diff.sh --update [SMOKE_DIR]            copy current shots over the baselines
+#   tools/ci/screenshot-diff.sh --update --reviewed "<what you saw>" [SMOKE_DIR]
+#                                                               copy current shots over the baselines. A person (or Claude)
+#                                                               must have LOOKED at every new shot first: the note says what they
+#                                                               saw, and is logged with each image's hash in
+#                                                               tests/reimagined/screenshots/REVIEW.md (CI checks that log).
 #
 # Shots come from `tools/ci/smoke-linux.sh build/linux/bin build/smoke menu zephyr hardware` (PNG, 1024x768 Xvfb).
 # The key screens are listed in tools/ci/screenshot-keys.txt as <mode>/<name>. Baselines live in
@@ -12,7 +16,15 @@
 # A missing baseline is reported but does not fail; an intended UI change is accepted with --update and committed.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-UPDATE=0; [ "${1:-}" = "--update" ] && { UPDATE=1; shift; }
+UPDATE=0; REVIEWED=""
+if [ "${1:-}" = "--update" ]; then
+    UPDATE=1; shift
+    if [ "${1:-}" = "--reviewed" ] && [ -n "${2:-}" ]; then REVIEWED=$2; shift 2; fi
+    if [ -z "$REVIEWED" ]; then
+        echo "--update needs --reviewed \"<what you saw>\": open every new shot, judge it, and say what you saw (docs/reimagined/UIQA.md)." >&2
+        exit 4
+    fi
+fi
 SMOKE=${1:-build/smoke}; DIFF=${2:-build/screenshot-diff}
 BASE=tests/reimagined/screenshots
 TOL=${SHOT_TOLERANCE:-1.5}; FUZZ=${SHOT_FUZZ:-8}
@@ -26,7 +38,11 @@ while read -r key; do
     mode=${key%%/*}; name=${key#*/}
     cur="$SMOKE/$mode/$name.png"; ref="$BASE/$mode/$name.png"
     if [ ! -f "$cur" ]; then echo "MISSING shot $key ($cur): did the $mode smoke mode run?"; summary "- ⚠️ \`$key\`: no shot"; bad=1; continue; fi
-    if [ $UPDATE = 1 ]; then mkdir -p "$BASE/$mode"; cp "$cur" "$ref"; echo "updated $ref"; continue; fi
+    if [ $UPDATE = 1 ]; then
+        mkdir -p "$BASE/$mode"; cp "$cur" "$ref"; echo "updated $ref"
+        printf -- '- %s | %s | %s | %s\n' "$(date -u +%Y-%m-%d)" "$key" "$(sha256sum "$ref" | cut -c1-12)" "$REVIEWED" >> "$BASE/REVIEW.md"
+        continue
+    fi
     if [ ! -f "$ref" ]; then echo "NOBASE $key (run --update and commit)"; summary "- ⚠️ \`$key\`: no baseline"; continue; fi
     n=$((n+1))
     # AE with fuzz = number of differing pixels

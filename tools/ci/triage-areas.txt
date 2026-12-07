@@ -20,3 +20,5 @@ botplay|uplink/src/reimagined/bot tools/bot|player-bot: real play, shortcut jobs
 timetrial|uplink/src/reimagined/timetrial uplink/src/reimagined/bot tools/timetrial.ps1|time trial: human vs bot on a day-one job
 pursuit|uplink/src/reimagined/pursuit uplink/src/world/player.cpp uplink/src/world/connection.cpp|trace pursuit
 swbalance|uplink/src/reimagined/taskmanager uplink/content/data/software|software versions and prices
+uitour|uplink/src/reimagined/uiqa uplink/src/reimagined/ui uplink/src/reimagined/zephyr|UI QA screen tour
+uiinteract|uplink/src/reimagined/uiqa uplink/src/reimagined/ui uplink/src/reimagined/zephyr|UI QA interaction harness

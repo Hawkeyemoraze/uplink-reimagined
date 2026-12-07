@@ -20,7 +20,9 @@ on:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Pull requests: a new push cancels the older run. Main: never cancel, or merges that land minutes apart cancel each other's
+  # Windows build and the playable-build artifact (uplink-windows-x64) is never published.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

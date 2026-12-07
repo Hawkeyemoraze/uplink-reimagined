@@ -13,7 +13,7 @@ BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/smoke}")
 shift 2 2>/dev/null || shift $#
 MODES=("$@")
-[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures demo endgame endgame_nameless coverup botplay timetrial swbalance playtest zephyr startscreen disconnect)
+[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures demo endgame endgame_nameless coverup botplay timetrial swbalance playtest zephyr startscreen disconnect uitour uiinteract)
 
 # Batch 6: golden save fixtures live in the repo (the savefixtures mode reads them)
 export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tests/reimagined/fixtures/saveblocks}
@@ -22,8 +22,31 @@ export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")
 # explicit UPLINK_SEED overrides. UPLINK_NO_DIALOGS: a failed assert exits non-zero instead of waiting for a click.
 [ "${RI_SMOKE_RANDOM:-0}" != "1" ] && export UPLINK_SEED=${UPLINK_SEED:-1}
 export UPLINK_NO_DIALOGS=1
+# UI QA (uitour, uiinteract): findings listed here are known and tracked; new severity 1-2 findings fail the mode
+export RI_UIQA_KNOWN=${RI_UIQA_KNOWN:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tests/reimagined/uiqa/known.txt}
 
 TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
+# SMOKE_SCREEN=WxH picks the screen size. Default: the game's logical screen is exactly that size (UI scale 100%) inside a
+# slightly larger Xvfb (a window must fit the desktop). SMOKE_PLAYER=1 plays like a player: an Xvfb of exactly WxH, borderless
+# fullscreen and the automatic UI scale, so the logical size is whatever a real 1080p or 768p display would give.
+FS_ARG="-graphics_fullscreen"
+SIZE_ARGS=""
+XVFB_SCREEN=1024x768
+if [ -n "${SMOKE_SCREEN:-}" ]; then
+    if [ "${SMOKE_PLAYER:-0}" = "1" ]; then
+        FS_ARG=""; SIZE_ARGS="+graphics_fullscreen +graphics_borderless !graphics_screenwidth ${SMOKE_SCREEN%x*} !graphics_screenheight ${SMOKE_SCREEN#*x} !graphics_uiscale 0"
+        XVFB_SCREEN=$SMOKE_SCREEN
+    else
+        SIZE_ARGS="!graphics_screenwidth ${SMOKE_SCREEN%x*} !graphics_screenheight ${SMOKE_SCREEN#*x} !graphics_uiscale 100"
+        XVFB_SCREEN="$(( ${SMOKE_SCREEN%x*} + 80 ))x$(( ${SMOKE_SCREEN#*x} + 120 ))"
+    fi
+fi
+mkdir -p "$OUT_DIR"
+export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
+
+summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$*" >> "$GITHUB_STEP_SUMMARY"; return 0; }
+summary "### Smoke tests (Linux)"
+
 mkdir -p "$OUT_DIR"
 export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
 
@@ -40,8 +63,8 @@ for mode in "${MODES[@]}"; do
     start=$(date +%s)
     # Outer timeout is a backstop; the game has its own watchdog (exit code 2).
     ( cd "$BIN_DIR" && HOME="$home" timeout $((TIMEOUT_SEC + 30)) \
-        xvfb-run -a -s "-screen 0 1024x768x24" \
-        ./uplink -graphics_fullscreen \
+        xvfb-run -a -s "-screen 0 ${XVFB_SCREEN}x24" \
+        ./uplink $FS_ARG $SIZE_ARGS \
         "--smoketest=$mode" "--smoketest-out=$out" "--smoketest-timeout=$TIMEOUT_SEC" \
         > "$out/console.log" 2>&1 )
     rc=$?
