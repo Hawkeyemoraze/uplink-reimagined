@@ -37,6 +37,9 @@ int  RiUiQaCheck ( const char *view );
 // Adds a finding by hand (for rules that need more than the button list).
 void RiUiQaNote ( const char *view, const char *rule, const char *button, const char *detail, int severity );
 const std::vector<RiUiQaFinding> &RiUiQaFindings ();
+// The buttons of a window the harness just dragged somewhere: what it now covers is not "buried" (any desktop
+// lets a window be put over another). Empty to clear.
+void RiUiQaSetMovedWindow ( const std::vector<std::string> &names );
 void RiUiQaClear ();
 
 // Same as EclGetButtonAtCoord but returns "" for nothing.

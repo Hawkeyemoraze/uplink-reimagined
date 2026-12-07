@@ -39,12 +39,14 @@ int WindowDragCursorAt ( int x, int y );
 // player sees (its buttons on screen plus the frame drawn around them), and whether it lays itself
 // out (WindowLayoutPanelBox). False when that panel is not on show.
 bool WindowLayoutPanelInfo ( int which, std::string &key, int &x, int &y, int &w, int &h, bool &native );
+// How far the panel is from where its screen built it (moved, or kept clear of the menu bar and dock)
+bool WindowLayoutPanelOffset ( int which, int &dx, int &dy );
 // The buttons of that panel on show now (not its grips)
 bool WindowLayoutPanelMembers ( int which, std::vector<std::string> &names );
 
 // Remembered window positions: a tool window dragged by the player comes back at the same
 // offset next time it opens (kept per kind of tool in windowlayout.txt). Apply is called once
-// the tool has found its target and placed itself; Reset forgets every offset.
+// the tool has found its target and placed itself; Reset forgets every offset and puts the panels on show back.
 void WindowLayoutApply ( int pid );
 void WindowLayoutReset ();
 

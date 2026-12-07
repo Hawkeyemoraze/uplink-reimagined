@@ -69,7 +69,8 @@ bool RiHudButtonInOps ( const RiHudButton &button );
 bool RiHudOpsIsOpen   ();
 void RiHudOpsClose    ();
 void RiHudOpsOpen     ();                      // opens the menu on the next frame (the toolbar button does the same)
-// Called for every left mouse press (name of the button under the cursor, or NULL): closes the menu.
+// Called for every left mouse press (name of the button under the cursor, or NULL): closes the menu,
+// and the Tools (software) menu on a press on any other button.
 void RiHudOpsMouseDown ( const char *buttonName );
 // Runs a registered button's action as if it was clicked (works for buttons inside the Ops menu).
 bool RiHudActivate ( const char *name );

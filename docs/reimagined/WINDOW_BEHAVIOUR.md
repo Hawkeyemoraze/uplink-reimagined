@@ -13,6 +13,11 @@ Tutorial …) are groups of Eclipse buttons. They now behave like windows:
   still closes, and so on.
 - Tools that could never be moved (Password Breaker, Dictionary Hacker, IP Lookup,
   IP Probe, Defrag) can now be dragged too.
+- **Put down on screen:** once a tool window is no longer held by the mouse (put down or dropped after a
+  drag), it is moved inside the area between the menu bar and the dock, like the panels below. A tool
+  started where another one already sits is cascaded below it (`ToolSettle`).
+- The ZephyrOS Tools menu closes on a press on anything outside it, so it never stays over a window you
+  clicked (`SoftwareMenuMouseDown`).
 
 ## Panels and server screens (always movable, like a real OS)
 
@@ -22,8 +27,12 @@ windows too, with no edit mode needed:
 - **Move:** drag the title bar, any part that does not take the press, or empty space inside the window's
   frame (a glass window's margin). The whole window moves as one.
 - **Always on screen:** every drag, stretch, nudge and remembered place keeps the whole window on screen,
-  below the ZephyrOS menu bar and above the resting dock (`WindowLayoutSetReservedTop` / `...Bottom`, set by
-  the shell each frame; windows on show move in at once when the shell turns on). Eclipse draws no button left of or above the screen, so a window half off screen
+  below the ZephyrOS menu bar and above the dock (`WindowLayoutSetReservedTop` / `...Bottom`, set by
+  the shell each frame; windows on show move in at once when the shell turns on). The bottom strip is the
+  dock's whole click zone (`ZOS_DOCK_RESERVED`: the shelf plus the room its tiles rise into), since the dock
+  takes every click there. A strip that goes away (the shell turned off) moves nothing. A server screen keeps
+  room for the glass drawn around it at the left and right screen edges (`RiRemoteGlassMargin`), so its title
+  never ends up outside the glass. Eclipse draws no button left of or above the screen, so a window half off screen
   used to lose parts (the Gateway window vanished in a corner).
 - **Resize:** the corner grips and the band just inside the window's edge. A screen that does not lay
   itself out never gets smaller than it was drawn for (its text would overlap); a list screen builds fewer
@@ -36,6 +45,11 @@ windows too, with no edit mode needed:
   as many rows as the window holds and scrolls pages that are longer (the ^ and v buttons).
 - **Buttons made later:** a moved or resized panel whose screen makes buttons after it was built (a list
   refilled, a page changed) gets them where the panel is now (`PanelFollow`, run every frame).
+- **Rows that slide in** (server menus): the window is measured where its rows end up
+  (`EclAnimationTarget`), so it can be dragged while they still move and they arrive in the moved window.
+- **Reset windows** (Utilities) puts the windows on show back at once, not only the next ones.
+- Remembered places are stored as the window's offset from where its screen built it, so a window pushed
+  back on screen keeps exactly the place it shows.
 - Window backgrounds are solid (the frost only tints them), so nothing behind a window shows through.
 
 Bot: `window list|cursor <x> <y>|drag <x0> <y0> <x1> <y1>|open <screen>|inside|reset` (`BOT.md`).

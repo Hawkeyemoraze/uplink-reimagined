@@ -22,6 +22,7 @@ namespace {
 
 std::vector<RiUiQaFinding> g_findings;
 std::set<std::string>      g_seen;
+std::set<std::string>      g_moved;         // the window the harness just put somewhere (RiUiQaSetMovedWindow)
 
 std::string Normalise ( const std::string &s )      // digits -> '#', so "link 3" and "link 7" are one finding
 {
@@ -73,6 +74,7 @@ void RiUiQaNote ( const char *view, const char *rule, const char *button, const 
 }
 
 const std::vector<RiUiQaFinding> &RiUiQaFindings () { return g_findings; }
+void RiUiQaSetMovedWindow ( const std::vector<std::string> &names ) { g_moved.clear (); g_moved.insert ( names.begin (), names.end () ); }
 void RiUiQaClear () { g_findings.clear (); g_seen.clear (); }
 
 int RiUiQaCheck ( const char *view )
@@ -115,7 +117,9 @@ int RiUiQaCheck ( const char *view )
         const int tol = 2;
         if ( x.l < -tol || x.t < -tol || x.r > W + tol || x.b > H + tol ) {
             bool backdrop = b->width >= W - 4 && b->height >= H - 4;       // a full-screen backdrop may overshoot
-            if ( !backdrop ) {
+            int ex = b->x, ey = b->y, ew = b->width, eh = b->height;       // a button still sliding in is judged where it stops
+            bool arriving = EclAnimationTarget ( b->name, &ex, &ey, &ew, &eh ) && ex >= -tol && ey >= -tol && ex + ew <= W + tol && ey + eh <= H + tol;
+            if ( !backdrop && !arriving ) {
                 Box vis = Cut ( x, Box { 0, 0, W, H } );
                 double shown = (double) Area ( vis ) / (double) Area ( x );
                 snprintf ( detail, sizeof ( detail ), "box (%d,%d)-(%d,%d) on a %dx%d screen, %.0f%% visible", x.l, x.t, x.r, x.b, W, H, shown * 100 );
@@ -149,6 +153,7 @@ int RiUiQaCheck ( const char *view )
                 Button *t = EclGetButton ( top );
                 if ( !t || Inside ( BoxOf ( t ), x ) ) continue;
                 if ( strncmp ( top, "msgbox_", 7 ) == 0 || strncmp ( top, "ri_c6_ask", 9 ) == 0 ) continue;      // a modal dialog covers what is behind it
+                if ( g_moved.count ( top ) && !g_moved.count ( b->name ) ) continue;    // the window just dragged there covers it, as it would on any desktop
                 ++covered;
                 if ( coverer.empty () ) coverer = top;
             }

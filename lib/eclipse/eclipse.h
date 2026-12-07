@@ -63,6 +63,7 @@ char *EclGetRecorded ( int index );
 int  EclGetNumButtons ();							// Buttons in drawing order, 0 is in front
 Button *EclGetButtonAtIndex ( int index );
 void EclMoveButtonBy ( char *name, int dx, int dy );	// Shift a button and any animation it is part of
+bool EclAnimationTarget ( char *name, int *x, int *y, int *w, int *h );	// ReImagined: where a moving or resizing button ends up (false: none)
 
 void EclRegisterDefaultButtonCallbacks ( void (*draw) (Button *, bool, bool),
 										 void (*mouseup) (Button *),

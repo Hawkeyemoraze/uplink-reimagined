@@ -94,11 +94,19 @@ bool FindWindow ( Win &w )
                 if ( a > best ) { best = a; w.frameName = bt->name; w.frame.l = bt->x; w.frame.t = bt->y; w.frame.r = bt->x + bt->width; w.frame.b = bt->y + bt->height; }
             }
         }
-        if ( !best ) { w.frameName.clear (); w.frame.l = l; w.frame.r = r; w.frame.b = b; w.frame.t = b - 200; }
+        if ( !best ) {
+            w.frameName.clear (); w.frame.l = l; w.frame.r = r; w.frame.b = b; w.frame.t = b - 200;
+            std::string key; int fx, fy, fw, fh; bool native;              // no quiet frame button: the box the window layout knows
+            if ( WindowLayoutPanelInfo ( s, key, fx, fy, fw, fh, native ) && fh > 0 && fy < b ) w.frame.t = fy;   // its real top (moves are measured on the grips)
+        }
+        std::vector<std::string> mine;                       // the window's own buttons: another window it overlaps is not a part
+        std::set<std::string> own;
+        if ( WindowLayoutPanelMembers ( w.remote ? 1 : 0, mine ) ) own.insert ( mine.begin (), mine.end () );
         for ( int i = 0; i < EclGetNumButtons (); ++i ) {
             Button *bt = EclGetButtonAtIndex ( i );
             if ( !bt || !bt->name || Skip ( bt->name ) || w.frameName == bt->name ) continue;
             if ( bt->width <= 0 || bt->height <= 0 ) continue;
+            if ( !own.empty () && !own.count ( bt->name ) ) continue;
             if ( bt->x >= w.frame.l - 2 && bt->y >= w.frame.t - 2 && bt->x + bt->width <= w.frame.r + 2 && bt->y + bt->height <= w.frame.b + 2 ) {
                 Rect p = { bt->x, bt->y, bt->x + bt->width, bt->y + bt->height };
                 w.parts [bt->name] = p;
@@ -119,18 +127,38 @@ void Drag ( int x0, int y0, int x1, int y1 )
     RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, x1, y1 );
 }
 
-// A point on the window's top strip that a drag can start from (not a clickable control)
+// A point on the window's top strip that a drag can start from, where a person would grab it: the
+// move pointer shows there (a title bar), else a quiet part that is not a control or a resize edge
 bool GrabPoint ( const Win &w, int &x, int &y )
 {
+    bool fallback = false;
     for ( int dy = 4; dy <= 24; dy += 4 )
         for ( int k = 1; k <= 9; ++k ) {
             int px = w.frame.l + ( w.frame.r - w.frame.l ) * k / 10, py = w.frame.t + dy;
+            if ( px < 0 || py < 0 || px >= RiUiQaScreenW () || py >= RiUiQaScreenH () ) continue;
             std::string top = RiUiQaTopmostAt ( px, py );
-            if ( top.empty () || Skip ( top.c_str () ) || RiUiQaClickable ( top.c_str () ) || EclIsButtonEditable ( (char *) top.c_str () ) ) continue;
+            if ( !top.empty () && Skip ( top.c_str () ) ) continue;
+            int shape = WindowDragCursorAt ( px, py );
+            if ( shape == GCI_CURSOR_MOVE ) { x = px; y = py; return true; }
+            if ( fallback || top.empty () || shape != GCI_CURSOR_ARROW || RiUiQaClickable ( top.c_str () ) || EclIsButtonEditable ( (char *) top.c_str () ) ) continue;
             x = px; y = py;
-            return true;
+            fallback = true;
         }
-    return false;
+    return fallback;
+}
+
+// Run the static checks after the harness put a window somewhere: what that window now covers (because the
+// player dragged or stretched it over another one) is not buried
+void CheckPlaced ( const std::string &view, const Win &before )
+{
+    std::vector<std::string> moved;
+    for ( std::map<std::string, Rect>::const_iterator it = before.parts.begin (); it != before.parts.end (); ++it ) moved.push_back ( it->first );
+    if ( !before.frameName.empty () ) moved.push_back ( before.frameName );
+    std::vector<std::string> now;                            // and what it holds now (a stretched window can add rows)
+    if ( WindowLayoutPanelMembers ( before.remote ? 1 : 0, now ) ) moved.insert ( moved.end (), now.begin (), now.end () );
+    RiUiQaSetMovedWindow ( moved );
+    RiUiQaCheck ( view.c_str () );
+    RiUiQaSetMovedWindow ( std::vector<std::string> () );
 }
 
 void CheckMove ( const std::string &view, const Win &before, int wantDx, int wantDy )
@@ -173,7 +201,7 @@ void CheckMove ( const std::string &view, const Win &before, int wantDx, int wan
         snprintf ( detail, sizeof ( detail ), "top edge at %d, above the reserved menu bar strip (%d)", fr.t, WindowLayoutReservedTop () );
         RiUiQaNote ( view.c_str (), "drag-lost", before.frameName.c_str (), detail, 2 );
     }
-    RiUiQaCheck ( view.c_str () );
+    CheckPlaced ( view, before );
 }
 
 void CheckResize ( const std::string &view, const Win &before, bool small )
@@ -204,8 +232,12 @@ void CheckResize ( const std::string &view, const Win &before, bool small )
             }
         }
     }
-    RiUiQaCheck ( view.c_str () );
+    CheckPlaced ( view, before );
 }
+
+// Wait after each drag or resize: the harness redraws before the screenshot anyway, so this only has to cover a
+// few game ticks (windows settle on the tick after the mouse goes up). Kept short: every window gets six of them.
+const int kSettleMs = 200;
 
 const char *kCorner [4] = { "top-left", "top-right", "bottom-left", "bottom-right" };
 
@@ -318,7 +350,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             shot = "uiint-" + tag + "-" + kCorner [c] + ".bmp";
             // the check needs the "before" state, which g_w still holds only until FindWindow runs again: do it now
             CheckMove ( view, g_w, dx, dy );
-            return 350;
+            return kSettleMs;
         }
         if ( g_action == 5 || g_action == 6 ) {
             bool small = g_action == 5;
@@ -336,7 +368,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             g_index += view + " -> " + shot + "\n";
             ++g_action;
             if ( g_action == 7 ) { ++g_win; g_action = 0; }
-            return 350;
+            return kSettleMs;
         }
         ++g_win; g_action = 0;
     }

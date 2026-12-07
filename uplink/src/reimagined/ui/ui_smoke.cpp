@@ -22,7 +22,9 @@
 #include "game/game.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/sw_interface.h"
 #include "reimagined/ui/windowdrag.h"
+#include "reimagined/ui/remoteglass.h"
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/uplinktask.h"
 
@@ -421,6 +423,75 @@ bool TestRemote ( std::string &error )
     if ( !below ) return Fail ( error, "the remote screen did not move below the reserved top" );
     if ( !rebuilt ) return Fail ( error, "the remote screen was built under the reserved top" );
     if ( !stopped ) return Fail ( error, "a drag took the remote screen under the reserved top" );
+
+    // Strips that go away (the ZephyrOS shell turned off, which clears the top strip first) never push a
+    // window: with the bottom strip still set for a moment, the screen used to be pushed up under the
+    // classic HUD's top bar. The window is too tall for both strips here, so the top one holds it.
+    int savedTop = WindowLayoutReservedTop (), savedBottom = WindowLayoutReservedBottom ();
+    WindowLayoutSetReservedTop ( 0 );
+    WindowLayoutSetReservedBottom ( 0 );
+    ri->RunScreen ( index, comp );
+    std::string pkey;
+    int px = 0, py = 0, pw = 0, ph = 0;
+    bool pnative = false;
+    if ( !WindowLayoutPanelInfo ( 1, pkey, px, py, pw, ph, pnative ) ) return Fail ( error, "the remote screen is not a panel on show" );
+    int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+    int strip = screenh - 22 - ph + 10;
+    if ( strip > 0 && strip <= 200 ) {
+        WindowLayoutSetReservedTop ( 22 );
+        WindowLayoutSetReservedBottom ( strip );
+        title = EclGetButton ( (char *) "linksscreen_maintitle" );
+        int yOn = title ? title->y : -1;
+        WindowLayoutSetReservedTop ( 0 );
+        WindowLayoutSetReservedBottom ( 0 );
+        title = EclGetButton ( (char *) "linksscreen_maintitle" );
+        int yOff = title ? title->y : -1;
+        WindowLayoutSetReservedTop ( savedTop );
+        WindowLayoutSetReservedBottom ( savedBottom );
+        WindowLayoutReset ();
+        char moved [96];
+        snprintf ( moved, sizeof ( moved ), "title y %d with the strips, %d after", yOn, yOff );
+        if ( yOn < 0 || yOff != yOn ) return Fail ( error, "turning the strips off moved the remote screen (%s)", moved );
+    } else {
+        WindowLayoutSetReservedTop ( savedTop );
+        WindowLayoutSetReservedBottom ( savedBottom );
+    }
+    return true;
+}
+
+// The frosted glass behind a server menu stays whole when the window is dragged into the top-left corner: the
+// window stops where its glass meets the screen edge and the menu bar strip, not where its buttons do (the title
+// used to end up outside the glass, at the screen edge)
+bool TestGlassEdge ( std::string &error )
+{
+    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_INTERNIC );
+    Computer *comp = vl ? vl->GetComputer () : NULL;
+    if ( !comp ) return Fail ( error, "no InterNIC" );
+    int index = -1;
+    for ( int i = 0; i < comp->screens.Size () && index < 0; ++i )
+        if ( comp->screens.ValidIndex ( i ) && comp->screens.GetData ( i )->GetOBJECTID () == OID_MENUSCREEN ) index = i;
+    if ( index < 0 ) return Fail ( error, "InterNIC has no menu screen" );
+    RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+    WindowLayoutReset ();
+    ri->RunScreen ( index, comp );
+    int x = 0, y = 0, w = 0, h = 0;
+    if ( !WindowLayoutRemoteBox ( x, y, w, h ) ) return Fail ( error, "the InterNIC menu is not a window" );
+    int gx = -1, gy = -1;
+    for ( int py = y; py < y + 40 && gx < 0; py += 2 )
+        for ( int px = x + 20; px < x + w - 20 && gx < 0; px += 4 )
+            if ( WindowDragCursorAt ( px, py ) == GCI_CURSOR_MOVE ) { gx = px; gy = py; }
+    if ( gx < 0 ) return Fail ( error, "no point on the InterNIC menu's top strip starts a move" );
+    Drag ( gx, gy, gx - 800, gy - 800 );
+    int l = 0, t = 0, r = 0, b = 0;
+    bool glass = RiRemoteGlassRect ( l, t, r, b );
+    if ( !glass && !WindowLayoutRemoteBox ( l, t, r, b ) ) return Fail ( error, "the InterNIC menu went away in the drag" );
+    if ( !glass ) { r += l; b += t; }
+    char got [128];
+    snprintf ( got, sizeof ( got ), "%s (%d,%d)-(%d,%d), menu bar strip %d", glass ? "glass" : "window", l, t, r, b, WindowLayoutReservedTop () );
+    int bx = 0, by = 0, bw = 0, bh = 0;
+    WindowLayoutRemoteBox ( bx, by, bw, bh );
+    WindowLayoutReset ();
+    if ( l < 0 || by < WindowLayoutReservedTop () ) return Fail ( error, "a drag into the corner pushed the server window's glass off screen: %s", got );
     return true;
 }
 
@@ -453,7 +524,11 @@ bool TestEdit ( std::string &error )
     if ( !bg || bg->x != x0 ) return Fail ( error, "Reset windows did not put the panel back" );
     if ( !WindowLayoutLoadPreset ( 1 ) ) return Fail ( error, "loading preset 1 failed" );
     bg = EclGetButton ( (char *) "localint_background" );
-    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) return Fail ( error, "preset 1 did not bring the nudged panel back" );
+    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) {
+        char got [96];
+        snprintf ( got, sizeof ( got ), "%d,%d, wanted %d,%d", bg ? bg->x : -1, bg ? bg->y : -1, x0 + 3, y0 - 1 );
+        return Fail ( error, "preset 1 did not bring the nudged panel back (%s)", got );
+    }
     RiHudActivate ( "ri_ui_editlayout" );
     if ( WindowLayoutEditMode () || EclGetButton ( (char *) "ri_layoutedit_bar" ) ) return Fail ( error, "Edit layout did not turn the mode off" );
     WindowLayoutReset ();
@@ -503,7 +578,7 @@ bool TestPanel ( std::string &error )
     // vertical move may differ from the drag; every button of the panel must still move together.
     Button *first = EclGetButton ( (char *) inside [0].name.c_str () );
     int movedY = first ? first->y - inside [0].y : 30;
-    if ( movedY <= 0 ) movedY = 30;
+    if ( movedY < 0 || movedY > 30 ) movedY = 30;				// 0 when it already sits on the dock
     if ( !Moved ( inside, -40, movedY, why ) ) return Fail ( error, "dragging the status panel moved it partly: %s", why.c_str () );
 
     std::string text;
@@ -665,7 +740,9 @@ bool TestFollow ( std::string &error )
     li->RunScreen ( SCREEN_STATUS, -1 );
     Button *bg = EclGetButton ( (char *) "localint_background" );
     if ( !bg ) return Fail ( error, "no status panel for the follow test" );
-    int bx = bg->x + 20, by = bg->y + 30;                   // where the screen would put a button
+    int ox = 0, oy = 0;                                     // kept clear of the dock, it may not be where it was built
+    WindowLayoutPanelOffset ( 0, ox, oy );
+    int bx = bg->x + 20 - ox, by = bg->y + 30 - oy;         // where the screen would put a button
     int px = -1, py = -1;
     for ( int y = bg->y + 12; y < bg->y + bg->height - 12 && px < 0; y += 6 )
         for ( int x = bg->x + 12; x < bg->x + bg->width - 12; x += 6 ) {
@@ -678,6 +755,7 @@ bool TestFollow ( std::string &error )
     bg = EclGetButton ( (char *) "localint_background" );
     int dx = bg ? bg->x - x0 : 0, dy = bg ? bg->y - y0 : 0;
     if ( dx == 0 && dy == 0 ) return Fail ( error, "the status panel did not move for the follow test" );
+    dx += ox; dy += oy;                                     // from where it was built
 
     EclRegisterButton ( bx, by, 40, 12, (char *) "", (char *) "", (char *) "status_ri_follow" );
     WindowLayoutToolsTick ();
@@ -733,6 +811,31 @@ bool TestCursors ( std::string &error )
     return true;
 }
 
+// The Tools menu closes on a press on another button (it stayed open over server screens and hid
+// their buttons), and stays open for a press on one of its own rows.
+bool TestToolsMenu ( std::string &error )
+{
+    if ( SWInterface::IsVisibleSoftwareMenu () ) SWInterface::ToggleSoftwareMenu ();
+    SWInterface::ToggleSoftwareMenu ();
+    if ( !SWInterface::IsVisibleSoftwareMenu () ) return Fail ( error, "the Tools menu did not open" );
+    Button *row = EclGetButton ( (char *) "hud_swmenu 1" );
+    if ( !row ) return Fail ( error, "the Tools menu has no File Utilities row" );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_DOWN, row->x + 4, row->y + 4 );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, row->x + 4, row->y + 4 );
+    if ( !SWInterface::IsVisibleSoftwareMenu () ) return Fail ( error, "a press on the Tools menu's own row closed it" );
+    int cx = ScreenW () / 2, cy = ScreenH () / 2;			// any other button, e.g. one on a server screen
+    EclRegisterButton ( cx - 20, cy - 10, 40, 20, (char *) "", (char *) "", (char *) "ri_smoke_probe" );
+    EclButtonBringToFront ( (char *) "ri_smoke_probe" );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_DOWN, cx, cy );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, cx, cy );
+    EclRemoveButton ( (char *) "ri_smoke_probe" );
+    if ( SWInterface::IsVisibleSoftwareMenu () ) {
+        SWInterface::ToggleSoftwareMenu ();
+        return Fail ( error, "the Tools menu stayed open after a press on another button" );
+    }
+    return true;
+}
+
 const char *kTools [] = { "Password_Breaker", "Log_Deleter", "File_Copier", "Dictionary_Hacker", "Defrag", "Decrypter", "Trace_Tracker", NULL };
 
 // Even stages start a tool (its buttons appear on the next tick), odd stages test it.
@@ -743,10 +846,12 @@ int Stage ( int stage, std::string &, std::string &error )
         while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
         if ( !TestPanel ( error ) ) return -1;
         if ( !TestRemote ( error ) ) return -1;
+        if ( !TestGlassEdge ( error ) ) return -1;
         if ( !TestEdit ( error ) ) return -1;
         if ( !TestMarket ( error ) ) return -1;
         if ( !TestFollow ( error ) ) return -1;
         if ( !TestCursors ( error ) ) return -1;
+        if ( !TestToolsMenu ( error ) ) return -1;
         return 0;
     }
     if ( stage % 2 == 0 ) return LaunchTool ( kTools [t], error ) ? 500 : -1;

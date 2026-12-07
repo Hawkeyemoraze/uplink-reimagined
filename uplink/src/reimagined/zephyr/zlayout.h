@@ -24,7 +24,7 @@
 #define ZOS_DOCK_PAD        8       // shelf padding around the resting tiles
 #define ZOS_DOCK_RANGE      120     // distance from a tile centre where magnification fades out
 #define ZOS_DOCK_MARGIN     6       // gap between the shelf and the bottom of the screen
-#define ZOS_DOCK_RESERVED   ( ZOS_DOCK_MARGIN + ZOS_DOCK_TILE + 2 * ZOS_DOCK_PAD )   // strip windows keep clear of (resting shelf)
+#define ZOS_DOCK_RESERVED   ( ZOS_DOCK_MARGIN + ZOS_DOCK_TILE_MAX + 2 * ZOS_DOCK_PAD )   // strip windows keep clear of: the shelf and the room its tiles rise into (the dock takes clicks there)
 
 #define ZOS_MENUBAR_H       22      // menu bar height
 #define ZOS_MENUBAR_GAP     16      // space between status items

@@ -1,60 +1,16 @@
 # Known UI QA findings (severity 1-2) that are tracked in docs/reimagined/UIQA_REPORT.md. view|rule|button, digits as #.
 # A new finding that is not listed fails the uitour / uiinteract smoke modes. Delete a line when its defect is fixed.
-drag:gateway-links|drag-none|
-drag:local-###->bottom-left|buried|linksscreen_deletelink #
-drag:local-###->bottom-left|buried|linksscreen_deletelink ##
-drag:local-###->bottom-right|drag-orphan|linksscreen_deletelink #
-drag:local-###->bottom-right|drag-orphan|linksscreen_deletelink ##
-drag:local-###->top-left|buried|linksscreen_deletelink #
-drag:local-###->top-left|buried|linksscreen_deletelink ##
-drag:local-###->top-right|drag-orphan|linksscreen_deletelink #
-drag:local-###->top-right|drag-orphan|linksscreen_deletelink ##
 drag:local-###|drag-none|
-drag:local-##->bottom-left|buried|linksscreen_deletelink #
-drag:local-##->bottom-left|buried|linksscreen_deletelink ##
-drag:local-##->bottom-left|under-shell|sendmail_send
-drag:local-##->bottom-right|drag-orphan|linksscreen_deletelink #
-drag:local-##->bottom-right|drag-orphan|linksscreen_deletelink ##
-drag:local-##->bottom-right|under-shell|sendmail_close
-drag:local-##->top-left|buried|linksscreen_deletelink #
-drag:local-##->top-left|buried|linksscreen_deletelink ##
-drag:local-##->top-right|drag-orphan|linksscreen_deletelink #
-drag:local-##->top-right|drag-orphan|linksscreen_deletelink ##
-drag:local-##|drag-none|
-drag:local-#->bottom-left|buried|linksscreen_deletelink #
-drag:local-#->bottom-left|buried|linksscreen_deletelink ##
 drag:local-#->bottom-left|spill|hw_showgateway
-drag:local-#->bottom-left|under-shell|scrolldown memory_scroll
-drag:local-#->bottom-right|drag-orphan|linksscreen_deletelink #
-drag:local-#->bottom-right|drag-orphan|linksscreen_deletelink ##
 drag:local-#->bottom-right|spill|hw_showgateway
-drag:local-#->top-left|buried|linksscreen_deletelink #
-drag:local-#->top-left|buried|linksscreen_deletelink ##
 drag:local-#->top-left|spill|hw_showgateway
-drag:local-#->top-right|drag-orphan|linksscreen_deletelink #
-drag:local-#->top-right|drag-orphan|linksscreen_deletelink ##
 drag:local-#->top-right|spill|hw_showgateway
-drag:local-#|drag-none|
-drag:server-t#-o##-s##->top-left|drag-none|
-drag:server-t#-o##-s##->top-left|drag-orphan|companyscreen_maintitle
-drag:server-t#-o##-s##->top-left|drag-orphan|companyscreen_subtitle
-drag:server-t#-o##-s#->bottom-right|drag-none|
-drag:server-t#-o##-s#->top-left|drag-orphan|menuscreen_maintitle
-drag:server-t#-o##-s#->top-left|drag-orphan|menuscreen_subtitle
-drag:server-t#-o##-s#->top-left|drag-orphan|menuscreenimage # # ###.###.###.###
-drag:server-t#-o##-s#|drag-none|
 interact:local-###|buried|linksscreen_link #
 interact:local-###|buried|linksscreen_link ##
 interact:local-###|buried|linksscreen_showlink #
 interact:local-###|buried|linksscreen_showlink ##
-interact:local-##|under-shell|sendmail_close
 interact:local-#|spill|hw_showgateway
-interact:local-#|under-shell|memory_block ##
-resize:local-##->largest|under-shell|sendmail_close
 resize:local-#->largest|spill|hw_showgateway
-tour:dock-gateway|under-shell|memory_block ##
-tour:dock-mail|under-shell|email_close
-tour:dock-missions|under-shell|mission_close
 tour:dock-monitor|spill|hw_showgateway
 tour:dock-network|buried|linksscreen_link #
 tour:dock-network|buried|linksscreen_link ##
@@ -64,9 +20,6 @@ tour:local-###|buried|linksscreen_link #
 tour:local-###|buried|linksscreen_link ##
 tour:local-###|buried|linksscreen_showlink #
 tour:local-###|buried|linksscreen_showlink ##
-tour:local-##|under-shell|sendmail_close
 tour:local-#|spill|hw_showgateway
-tour:local-#|under-shell|memory_block ##
 tour:menu-graphics|offscreen|graphic # ## #
 tour:menu-graphics|offscreen|graphic # ### #
-tour:server-t#-o##-s#|offscreen|menuscreenimage # # ###.###.###.###

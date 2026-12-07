@@ -327,7 +327,8 @@ void NuclearWarScreenInterface::Create ( ComputerScreen *newcs )
 
         // Exit button
 
-        EclRegisterButton ( 540, 465, 100, 15, UT("remote.nuclearwarscreen.close", "Close"), UT("remote.nuclearwarscreen.how_about_a_nice_game_tip", "How about a nice game of chess?"), "nuclearwar_close" );
+        // ReImagined: top right, beside the title (was 540,465: under the dock, or off screen, on wide screens)
+        EclRegisterButton ( x1 + fullsizeX - 100, 15, 100, 15, UT("remote.nuclearwarscreen.close", "Close"), UT("remote.nuclearwarscreen.how_about_a_nice_game_tip", "How about a nice game of chess?"), "nuclearwar_close" );
         EclRegisterButtonCallback ( "nuclearwar_close", CloseClick );
 
         // Bring some buttons forward

@@ -64,6 +64,11 @@ if (-not $Seed) { $Seed = [string](Get-Random -Minimum 1 -Maximum 1000000) }   #
 $env:UPLINK_SEED = $Seed
 Write-Host "World seed: $Seed (replay with -Seed $Seed)"
 $env:UPLINK_NO_DIALOGS = "1"   # a failed assert exits instead of waiting for a click
+# UI QA modes (uitour, uiinteract): tests\reimagined\uiqa\known.txt lists the Linux findings; on Windows they only report until a first
+# reviewed Windows run is listed (same as tools\ci\smoke-windows.ps1). Without these a laptop run failed with "CHECK FAILED: wait >= 0".
+$uiqaKnown = Join-Path $PSScriptRoot "..\..\tests\reimagined\uiqa\known.txt"
+if (-not $env:RI_UIQA_KNOWN -and (Test-Path $uiqaKnown)) { $env:RI_UIQA_KNOWN = (Resolve-Path $uiqaKnown).Path }
+if (-not $env:RI_UIQA_ADVISORY) { $env:RI_UIQA_ADVISORY = "1" }
 
 # --- 2. play ---------------------------------------------------------------------------------------------
 if (-not $OutRoot) { $OutRoot = Join-Path $PlayDir "playtest-results" }
