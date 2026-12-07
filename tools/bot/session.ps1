@@ -29,13 +29,18 @@ try {
     if (-not $st) { Step "start game" "FAIL" "no bot reply in 90 s"; return }
     Step "start game" "PASS" "bot answers"
     function Field($t, $n) { if ($t -match "(?m)(?:^|\|)$n=(-?[\d.]+)") { [double]$Matches[1] } else { $null } }
-    $loggedIn = ($st -match "handle=\S")
+    $loggedIn = ($st -match "handle=(?!NEWAGENT)\S")      # NEWAGENT is the first-run intro game, not an agent
     if (-not $loggedIn) {
         # no saved agent needed: the bot creates one (new world + registration, ~30 s)
         $na = ""
-        try { $na = (& $bot -Dir $botDir -Raw -TimeoutSec 180 "newagent BotAgent $env:RI_BOT_AGENT_ARGS") -join "`n" } catch { }
+        # the game is still starting for a few seconds (login menu or first-run intro not up yet): newagent says so, so ask again
+        for ($try = 0; $try -lt 45; $try++) {
+            try { $na = (& $bot -Dir $botDir -Raw -TimeoutSec 180 "newagent BotAgent $env:RI_BOT_AGENT_ARGS") -join "`n" } catch { }
+            if ($na -notmatch "still starting") { break }
+            Start-Sleep -Seconds 2
+        }
         if ($na -match "^ok") { Step "new agent" "PASS" $na } else { Step "new agent" "FAIL" $na }
-        $st = (& $bot -Dir $botDir -Raw "state") -join "`n"; $loggedIn = ($st -match "handle=\S")
+        $st = (& $bot -Dir $botDir -Raw "state") -join "`n"; $loggedIn = ($st -match "handle=(?!NEWAGENT)\S")
     }
     if (-not $loggedIn) {
         foreach ($s in "economy", "missions", "rivals") { Step "scenario $s" "SKIP" "no logged-in agent" }

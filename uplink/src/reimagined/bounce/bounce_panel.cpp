@@ -168,7 +168,7 @@ void RiBounceWorldMapCreate ( int x1, int y1, int w, int h )
     g_mapUp = true;
     g_lastScan = g_lastInfo = 0;
     g_hoverIp = "?";
-    EclRegisterButton ( x1 + 214, y1 + 6, 60, 15, UT ( "reimagined.bounce.plan", "Plan" ), UT ( "reimagined.bounce.plan_tip", "Build a bounce route to your target automatically" ), "ri_a4_bnc_plan" );
+    EclRegisterButton ( x1 + 218, y1 + 10, 60, 15, UT ( "reimagined.bounce.plan", "Plan" ), UT ( "reimagined.bounce.plan_tip", "Build a bounce route to your target automatically" ), "ri_a4_bnc_plan" );
     EclRegisterButtonCallbacks ( "ri_a4_bnc_plan", textbutton_draw, PlanClick, button_click, button_highlight );
     EclRegisterButton ( x1 + 4, y1 + h - 19, w - 8, 15, "", "", "ri_a4_bnc_info" );
     EclRegisterButtonCallbacks ( "ri_a4_bnc_info", InfoDraw, NULL, NULL, NULL );

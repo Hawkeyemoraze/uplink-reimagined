@@ -430,9 +430,9 @@ static void MapRedialClick ( Button * ) { RiRouteReconnectLast (); }
 
 void RiRoutesWorldMapCreate ( int x1, int y1 )
 {
-    EclRegisterButton ( x1 + 6, y1 + 6, 60, 15, UT ( "reimagined.a4.map_routes", "Routes" ), UT ( "reimagined.a4.map_routes_tip", "Named, saved bounce routes" ), "ri_a4_map_routes" );
+    EclRegisterButton ( x1 + 10, y1 + 10, 60, 15, UT ( "reimagined.a4.map_routes", "Routes" ), UT ( "reimagined.a4.map_routes_tip", "Named, saved bounce routes" ), "ri_a4_map_routes" );
     EclRegisterButtonCallbacks ( "ri_a4_map_routes", textbutton_draw, MapRoutesClick, button_click, button_highlight );
-    EclRegisterButton ( x1 + 72, y1 + 6, 60, 15, UT ( "reimagined.a4.map_redial", "Redial" ), UT ( "reimagined.a4.last_tip", "Rebuild the route of your most recent connection and dial it" ), "ri_a4_map_redial" );
+    EclRegisterButton ( x1 + 76, y1 + 10, 60, 15, UT ( "reimagined.a4.map_redial", "Redial" ), UT ( "reimagined.a4.last_tip", "Rebuild the route of your most recent connection and dial it" ), "ri_a4_map_redial" );
     EclRegisterButtonCallbacks ( "ri_a4_map_redial", textbutton_draw, MapRedialClick, button_click, button_highlight );
 }
 

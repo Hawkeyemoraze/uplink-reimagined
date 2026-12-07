@@ -68,6 +68,7 @@ std::string g_lastStep;
 int g_waits = 0;
 bool g_shot = false;
 
+
 int Stage ( int stage, std::string &shot, std::string &error )
 {
     if ( stage == 0 ) return 5500;                              // the question is asked a few seconds after the HUD appears
@@ -88,6 +89,10 @@ int Stage ( int stage, std::string &shot, std::string &error )
                 if ( !hit || strcmp ( hit, btns [i] ) != 0 ) { error = std::string ( btns [i] ) + " is covered by " + ( hit ? hit : "nothing" ); return -1; }
             }
         }
+        shot = "tutorial-question.bmp";
+        return 400;
+    }
+    if ( stage == 2 ) {
         if ( !Click ( "ri_c6_ask_yes" ) ) { error = "Yes does not click"; return -1; }
         if ( EclGetButton ( (char *) "ri_c6_ask_yes" ) ) { error = "the question stayed after Yes"; return -1; }
         if ( !RiTutRunning () || RiTutGetProgress ().chapter != "gateway" ) { error = "Yes did not start the first chapter"; return -1; }

@@ -27,6 +27,7 @@
 #define ZOS_BUTTON_MENUBAR  "ri_zos_menubar"
 #define ZOS_BUTTON_DOCK     "ri_zos_dock"
 #define ZOS_BUTTON_ABOUT    "ri_zos_about"
+#define ZOS_BUTTON_CONNECTION "ri_zos_connection"
 #define ZOS_BUTTON_MENU     "ri_zos_menu"       // the open pop-up menu (menu bar title or dock tile)
 
 bool ZosEnabled    ();
@@ -70,5 +71,7 @@ bool ZosClassicHudHidden ();
 
 bool ZosAboutIsOpen ();
 void ZosAboutToggle ();
+bool ZosConnectionIsOpen ();
+void ZosConnectionToggle ();
 
 #endif
