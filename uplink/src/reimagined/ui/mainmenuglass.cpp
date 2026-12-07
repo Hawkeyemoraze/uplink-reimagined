@@ -41,7 +41,7 @@ void CardDraw ( Button *, bool, bool )
         Button *b = EclGetButtonAtIndex ( i );
         if ( !b || strcmp ( b->name, MM_GLASS ) == 0 || strcmp ( b->name, "mainmenu_background" ) == 0 ) continue;
         if ( b->width <= 0 || b->height <= 0 || b->x < 0 || b->y < 0 ) continue;
-        if ( b->y < 140 || b->y + b->height > H - 28 ) continue;       // logo above, version line below
+        if ( b->y < 140 || b->y + b->height > H - 16 ) continue;       // logo above, version line below
         if ( b->width > W - 40 ) continue;                             // full-screen helper buttons
         if ( !any ) { x0 = b->x; y0 = b->y; x1 = b->x + b->width; y1 = b->y + b->height; any = true; continue; }
         if ( b->x < x0 ) x0 = b->x;
@@ -55,7 +55,7 @@ void CardDraw ( Button *, bool, bool )
     if ( left < 8 ) left = 8;
     if ( right > W - 8 ) right = W - 8;
     if ( top < 130 ) top = 130;
-    if ( bottom > H - 30 ) bottom = H - 30;
+    if ( bottom > H - 14 ) bottom = H - 14;
     if ( right <= left || bottom <= top ) return;
     ZRect r = ZRectMake ( left, top, right - left, bottom - top );
     RiDrawGlow ( r.x, r.y, r.w, r.h, kK, 0.35f, 14 );

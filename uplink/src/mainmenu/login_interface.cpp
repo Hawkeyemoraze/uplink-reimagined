@@ -455,7 +455,7 @@ void LoginInterface::Create ()
 
 		EclRegisterButton ( buttonsX - 95, buttonsY + 165, 130, 20, UT("reimagined.a3.saves", "Saves"), UT("reimagined.a3.saves_tip", "Save slots and automatic backups of the agent named above"), "ri_a3_saves" );
 		EclRegisterButtonCallbacks ( "ri_a3_saves", LargeTextBoxDraw, SavesClick, button_click, button_highlight );
-		RiChangelogMenuCreate ( buttonsX - 95, buttonsY + 190, LargeTextBoxDraw );		// ReImagined: P7, What's new (only while there is news)
+		RiChangelogMenuCreate ( buttonsX - 370, buttonsY + 165, LargeTextBoxDraw );		// ReImagined: P7 (same row as Hall of Agents and Saves), What's new (only while there is news)
 		RiEndgameMenuCreate ( buttonsX - 235, buttonsY + 165, LargeTextBoxDraw );	// ReImagined (E5): Hall of Agents, legacy choice, New Game+ variant (left of Saves)
 
 		// TODO : Look at this alpha stuff - it don't work no more

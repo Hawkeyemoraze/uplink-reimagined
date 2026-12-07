@@ -282,10 +282,10 @@ public:
     {
         if ( !IsVisible () ) return;
         RemoveRows ();
+        LocalInterfaceScreen::Remove ();            // ReImagined: before the title goes, or IsVisible () is false and the panel is left behind as a ghost box
         EclRemoveButton ( "ri_econ_title" );
         EclRemoveButton ( "ri_econ_page" );
         EclRemoveButton ( "ri_econ_status" );
-        LocalInterfaceScreen::Remove ();
     }
     void Update ()
     {

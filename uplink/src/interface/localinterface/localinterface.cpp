@@ -112,6 +112,7 @@ void LocalInterface::RunScreen ( int SCREENCODE, int index )
 		delete screen;
 		screen = NULL;
 	}
+	if ( EclGetButton ( "localint_background" ) ) EclRemoveButton ( "localint_background" );	// ReImagined: a screen that did not remove its panel left an empty ghost box
 
 	// Fixing problems with overlapping world map
 

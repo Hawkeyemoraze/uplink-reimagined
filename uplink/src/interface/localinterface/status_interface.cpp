@@ -108,18 +108,18 @@ void StatusInterface::Create ()
 		// Legal
 		//
 
-		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 190, 80, 20, UT("localint.status.criminal", "Criminal"), "", "status_legaltitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 165, 80, 20, UT("localint.status.criminal", "Criminal"), "", "status_legaltitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "status_legaltitle", MiniTitleDraw, NULL, NULL, NULL );
 			
 		Record *rec = RecordGenerator::GetCriminal ( "PLAYER" );
 		char *crimrec = NULL;
 		if ( rec ) crimrec = rec->GetField ( "Convictions" );					
 
-		EclRegisterButton ( screenw - panelwidth + 5, paneltop + 220, panelwidth - 15, 60, "", "", "status_legal" );
+		EclRegisterButton ( screenw - panelwidth + 5, paneltop + 190, panelwidth - 15, 34, "", "", "status_legal" );	// ReImagined: compact, so the footer fits short panels
 		EclRegisterButtonCallbacks ( "status_legal", text_draw, NULL, NULL, NULL );
 		EclRegisterCaptionChange ( "status_legal", crimrec ? crimrec : (char *) "None" );
 
-		EclRegisterButton ( screenw - panelwidth + 5, paneltop + 285, panelwidth - 15, 20, "", "", "status_background" );	// ReImagined (C6)
+		EclRegisterButton ( screenw - panelwidth + 5, paneltop + ( SY(300) - 66 < 285 ? SY(300) - 66 : 285 ), panelwidth - 15, 20, "", "", "status_background" );	// ReImagined (C6)
 		EclRegisterButtonCallbacks ( "status_background", text_draw, NULL, NULL, NULL );
 		char background [256];
 		UtFormat ( background, sizeof ( background ), UT ( "reimagined.c6.status_background", "Background: {1}" ), RiOpeningBackgroundTitle ().c_str () );

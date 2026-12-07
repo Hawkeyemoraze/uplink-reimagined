@@ -24,6 +24,7 @@
 #include "interface/localinterface/localinterface.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "options/options.h"
 #include "reimagined/core/hudbuttons.h"
 #include "reimagined/core/screenregistry.h"
 #include "reimagined/defense/defense_game.h"
@@ -238,9 +239,11 @@ Layout Compute ( const ZRect &frame, int rivals, int frames )
     l.rivalsLabelY = y; y += RV_LABEL_H;
     l.cardsY = y;
     l.cards = rivals < RV_MAX_CARDS ? rivals : RV_MAX_CARDS;
-    y += l.cards * ( RV_CARD_H + RV_CARD_GAP ) + 6;
     l.statusY = b.y + b.h - 14;
     int bottom = l.statusY - 16;
+    // ReImagined: a short window shows fewer rival cards (at least 2) so the trails and frames keep a row each
+    while ( l.cards > 2 && ( bottom - ( y + l.cards * ( RV_CARD_H + RV_CARD_GAP ) + 6 ) - ( 2 * RV_LABEL_H + 18 + 8 ) ) / RV_ROW_H < 2 ) --l.cards;
+    y += l.cards * ( RV_CARD_H + RV_CARD_GAP ) + 6;
     int rows = ( bottom - y - ( 2 * RV_LABEL_H + 18 + 8 ) ) / RV_ROW_H;
     l.frameRows = frames < 1 ? 1 : frames > RV_MAX_FRAMES ? RV_MAX_FRAMES : frames;
     l.trailRows = rows - l.frameRows;
@@ -439,6 +442,7 @@ void WindowDraw ( Button *button, bool highlighted, bool )
         std::string more = T ( UT ( "rivals.ui.more_frames", "+{1} older" ), N ( (long long) g_frames.size () - l.frameRows ).c_str () );
         Text ( l.x0 + l.w - ZTextWidth ( more.c_str (), HELVETICA_10 ), l.framesLabelY + 13, more, TONE_DIM );
     }
+    if ( l.hintY < l.statusY - 16 )     // ReImagined: only when there is room
     Text ( l.x0, l.hintY, UT ( "rivals.ui.frame_hint", "Delete a forged log with a Log Deleter and the heat it added is taken back." ), TONE_DIM, 0.8f );
 
     Hairline ( l.x0, l.statusY - 14, l.w, 0.08f );
@@ -623,7 +627,13 @@ void RivalsInterface::Create ()
     if ( IsVisible () ) return;
     RiRivalsEnsureData ();
     RiGoals ().Resize ( RiRivals ().defs.size () );
-    EclRegisterButton ( RV_X, RV_Y, RV_W, RV_H, "", "", (char *) RV_BG );     // the panel layout keeps it below the menu bar
+    {   // ReImagined: open on the right like the other local screens and above the dock, not over the Gateway window
+        int sw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ), sh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+        int w = RV_W < sw - 16 ? RV_W : sw - 16;
+        int h = RV_H < sh - RV_Y - 64 ? RV_H : sh - RV_Y - 64;
+        if ( h < 300 ) h = 300;
+        EclRegisterButton ( sw - w - 8, RV_Y, w, h, "", "", (char *) RV_BG );
+    }     // the panel layout keeps it below the menu bar
     EclRegisterButtonCallbacks ( (char *) RV_BG, WindowDraw, WindowClick, button_click, button_highlight );
     g_sig.clear ();
     Rebuild ();

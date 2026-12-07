@@ -293,7 +293,9 @@ bool RiToolsLaunch ( const char *name, float version )
 void ToolsInterface::Create ()
 {
     if ( IsVisible () ) return;
-    EclRegisterButton ( TL_X, TL_Y, TL_W, TL_H, "", "", (char *) TL_BG );
+    int sw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ), sh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+    int h = TL_H < sh - TL_Y - 80 ? TL_H : sh - TL_Y - 80;
+    EclRegisterButton ( sw - TL_W - 8, TL_Y, TL_W, h, "", "", (char *) TL_BG );
     EclRegisterButtonCallbacks ( (char *) TL_BG, WindowDraw, WindowClick, button_click, button_highlight );
     g_sig.clear ();
     g_status.clear ();
