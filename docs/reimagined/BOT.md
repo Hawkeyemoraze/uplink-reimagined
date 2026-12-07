@@ -36,6 +36,12 @@ Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 
 Disconnect: `disconnect` (drop the connection), `disconnect click` (the menu bar button), `disconnect key` (Ctrl+D), `disconnect status`. Scenario: `tools\bot\scenarios\disconnect.ps1`.
 
+Windows (`WINDOW_BEHAVIOUR.md`): `window list` (the sidebar and server screen windows: layout key, box, `native=1` when the
+screen lays itself out), `window cursor <x> <y>` (the pointer shape there), `window drag <x0> <y0> <x1> <y1>` (a drag through
+the real mouse handlers), `window open <status|memory|hardware|finance|sendmail|market|notepad|...|code>`, `window inside`
+(parts of the sidebar screen outside its background), `window reset` (forget every window's place and size).
+Scenario: `tools\bot\scenarios\windows.ps1`.
+
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 
 ## Playing

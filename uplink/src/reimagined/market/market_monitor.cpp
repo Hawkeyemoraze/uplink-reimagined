@@ -33,6 +33,7 @@
 #include "world/world.h"
 #include "world/player.h"
 #include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
+#include "reimagined/ui/windowdrag.h"     // the monitor lays itself out in the box the player gives it
 
 #define ROW_H       17
 #define MAX_ROWS    48
@@ -57,6 +58,9 @@ static long long    g_shownHour = -1;
 static int          g_rowAct [MAX_ROWS];        // ACT_* for row i
 static int          g_rowArg [MAX_ROWS];
 static std::string  g_message;                  // result of the last order, shown in the status line
+static int          g_skip = 0;                 // rows of the page scrolled away above the window (not the list page)
+static std::string  g_skipFor;                  // the page g_skip belongs to
+static int          g_bottom = 0;               // the page's height so far, in pixels below the first row
 
 // The option ticket on the trade page.
 static int          g_tKind = RI_TRADE_PUT;
@@ -247,6 +251,16 @@ static void RowClick ( Button *button )
     OpenCompany ( name );
 }
 
+// Where something 'offset' pixels below the first row and 'height' tall goes on screen; false when it
+// is scrolled out of the window (above it, or below the status line). Notes how tall the page is.
+static bool Place ( int offset, int height, int &y )
+{
+    if ( offset + height > g_bottom ) g_bottom = offset + height;
+    int top = offset - g_skip * ROW_H;
+    y = g_y0 + 44 + top;
+    return top >= 0 && top + height <= g_rows * ROW_H;
+}
+
 // y is relative to the first row; returns the next free row index
 static int Row ( int i, int yoffset, const char *label, const char *tip, const char *value, const char *company = NULL )
 {
@@ -254,7 +268,11 @@ static int Row ( int i, int yoffset, const char *label, const char *tip, const c
     char l [32], v [32];
     RowName ( l, sizeof ( l ), "label", i );
     RowName ( v, sizeof ( v ), "value", i );
-    int y = g_y0 + 44 + yoffset + i * ROW_H;
+    int y;
+    if ( !Place ( yoffset + i * ROW_H, 15, y ) ) {          // scrolled away: no buttons, the click table stays clear
+        g_rowCompany [i].clear ();
+        return i + 1;
+    }
     int valuew = value && *value ? 78 : 0;
     EclRegisterButton ( g_x0, y, g_w - valuew - ( valuew ? 4 : 0 ), 15, (char *) label, (char *) tip, l );
     if ( valuew ) EclRegisterButton ( g_x0 + g_w - valuew, y, valuew, 15, (char *) value, (char *) tip, v );
@@ -275,6 +293,7 @@ static int ActRow ( int i, int yoffset, const char *label, const char *tip, cons
 {
     if ( i >= MAX_ROWS ) return i;
     int next = Row ( i, yoffset, label, tip, value, company && *company ? company : " " );
+    if ( g_rowCompany [i].empty () ) return next;           // scrolled away
     g_rowAct [i] = act;
     g_rowArg [i] = arg;
     if ( !company || !*company ) g_rowCompany [i].clear ();
@@ -338,8 +357,11 @@ static void GraphDraw ( Button *button, bool highlighted, bool clicked )
     }
 }
 
-static void AddGraph ( int y, const char *tip )
+// The graph below row 'rows' (the rows above it)
+static void AddGraph ( int rows, const char *tip )
 {
+    int y;
+    if ( !Place ( rows * ROW_H + 2, GRAPH_H, y ) ) return;
     EclRegisterButton ( g_x0, y, g_w, GRAPH_H, "", (char *) tip, "ri_b5_graph" );
     EclRegisterButtonCallbacks ( "ri_b5_graph", GraphDraw, NULL, NULL, NULL );
 }
@@ -511,7 +533,7 @@ static void BuildOverview ( char *status, size_t statusSize )
     i = ActRow ( i, 0, UT ( "trade.mon.portfolio", "Your portfolio" ), UT ( "trade.mon.portfolio_tip", "Your shares and options, and what the regulator has on you. Click to open." ), v, ACT_OPEN_PORTFOLIO );
     i = ActRow ( i, 0, UT ( "trade.mon.trade_index", "Trade UPLX index options" ), UT ( "trade.mon.trade_index_tip", "Calls and puts on the composite index. No single-company hack taint." ), UT ( "trade.mon.trade", "Trade" ), ACT_OPEN_TRADE, 0, RI_TRADE_INDEX );
 
-    AddGraph ( g_y0 + 44 + i * ROW_H + 2, UT ( "market.mon.graph_index", "The index over the last 60 days" ) );
+    AddGraph ( i, UT ( "market.mon.graph_index", "The index over the last 60 days" ) );
     int yoff = GRAPH_H + 6;
 
     std::vector<const RiMktCompany *> list;
@@ -577,7 +599,7 @@ static void BuildDetail ( char *status, size_t statusSize )
     i = ActRow ( i, 0, RiTradingGet ().IsWatched ( c->name.c_str () ) ? UT ( "trade.mon.unwatch", "Remove from watchlist" ) : UT ( "trade.mon.watch", "Add to watchlist" ),
                  UT ( "trade.mon.watch_tip", "Alerts for daily moves and in-the-money or expiring options on watched companies" ), RiTradingGet ().IsWatched ( c->name.c_str () ) ? UT ( "trade.mon.watched", "Watching" ) : "", ACT_TOGGLE_WATCH );
 
-    AddGraph ( g_y0 + 44 + i * ROW_H + 2, UT ( "market.mon.graph_company", "Daily closing prices, up to 60 days" ) );
+    AddGraph ( i, UT ( "market.mon.graph_company", "Daily closing prices, up to 60 days" ) );
     int yoff = GRAPH_H + 6;
 
     i = Row ( i, yoff, UT ( "market.mon.month", "Last 30 days" ), none, Pct ( c->ChangePctOverDays ( 30 ) ).c_str () );
@@ -888,6 +910,12 @@ static void Rebuild ()
 {
     RemoveRows ();
     g_shownHour = RiMarketHourNow ();
+    g_bottom = 0;
+
+    char shown [16];
+    UplinkSnprintf ( shown, sizeof ( shown ), "%d:", g_page );
+    if ( g_skipFor != shown + g_company ) { g_skipFor = shown + g_company; g_skip = 0; }     // a new page starts at its top
+    if ( g_page == PAGE_LIST ) g_skip = 0;                                                   // the list scrolls by company
 
     char status [128];
     status [0] = '\0';
@@ -907,8 +935,25 @@ static void Rebuild ()
     else                                BuildPosition ( status, sizeof ( status ) );
 
     if ( page == g_page ) {                                             // a page may have fallen back
+        // scrolled past the end (the page got shorter, or the window taller): show its last part
+        int most = ( g_bottom - g_rows * ROW_H + ROW_H - 1 ) / ROW_H;
+        if ( most < 0 ) most = 0;
+        if ( g_page != PAGE_LIST && g_skip > most ) { g_skip = most; Rebuild (); return; }
         SetCaption ( "ri_b5_status", g_message.empty () ? status : g_message.c_str () );
         g_message.clear ();
+        Button *up = EclGetButton ( (char *) "ri_b5_up" ), *down = EclGetButton ( (char *) "ri_b5_down" );
+        if ( up && down && g_page != PAGE_LIST ) {                      // the arrows show which way there is more
+            up->SetCaption ( (char *) ( g_skip > 0 ? "^" : "" ) );
+            down->SetCaption ( (char *) ( g_skip < most ? "v" : "" ) );
+            up->SetTooltip ( (char *) UT ( "market.mon.scroll_up", "Scroll up" ) );
+            down->SetTooltip ( (char *) UT ( "market.mon.scroll_down", "Scroll down" ) );
+        }
+        else if ( up && down ) {
+            up->SetCaption ( (char *) "^" );
+            down->SetCaption ( (char *) "v" );
+            up->SetTooltip ( (char *) UT ( "market.mon.up", "Earlier companies" ) );
+            down->SetTooltip ( (char *) UT ( "market.mon.down", "Later companies" ) );
+        }
     }
 }
 
@@ -929,9 +974,16 @@ static void PageClick ( Button * )
 
 static void ScrollClick ( Button *button )
 {
-    if ( g_page != PAGE_LIST ) return;
-    g_top += strcmp ( button->name, "ri_b5_up" ) == 0 ? -g_rows : g_rows;
-    if ( g_top < 0 ) g_top = 0;
+    bool up = strcmp ( button->name, "ri_b5_up" ) == 0;
+    if ( g_page == PAGE_LIST ) {
+        g_top += up ? -g_rows : g_rows;
+        if ( g_top < 0 ) g_top = 0;
+    }
+    else {                                                              // any other page scrolls when it is taller than the window
+        int step = g_rows > 2 ? g_rows - 1 : 1;
+        g_skip += up ? -step : step;
+        if ( g_skip < 0 ) g_skip = 0;
+    }
     Rebuild ();
 }
 
@@ -947,15 +999,22 @@ void RiMarketMonitor::Create ()
     int paneltop = (int) ( 100.0 * ( ( screenw * PANELSIZE ) / 188.0 ) + 30 );
     int panelwidth = (int) ( screenw * PANELSIZE );
 
-    g_h = screenh - paneltop - 70;
-    g_x0 = screenw - panelwidth;
-    g_y0 = paneltop + 3;
-    g_w = panelwidth - 7;
+    // The window's box: the sidebar panel by default, or wherever and however big the player made it.
+    // Everything below is laid out inside it, so it reflows instead of stretching.
+    int bx = screenw - panelwidth - 3, by = paneltop, bw = panelwidth, bh = screenh - paneltop - 70;
+    WindowLayoutPanelBox ( bx, by, bw, bh, 230, 44 + 3 * ROW_H + 30 );
+
+    g_h = bh;
+    g_x0 = bx + 3;
+    g_y0 = by + 3;
+    g_w = bw - 7;
     g_rows = ( g_h - 44 - 26 ) / ROW_H;
     if ( g_rows < 3 ) g_rows = 3;
     if ( g_rows > MAX_ROWS ) g_rows = MAX_ROWS;
 
     LocalInterfaceScreen::CreateHeight ( g_h );
+    Button *bg = EclGetButton ( (char *) "localint_background" );
+    if ( bg ) { bg->x = bx; bg->y = by; bg->width = bw; bg->height = bh; }
 
     EclRegisterButton ( g_x0, g_y0, g_w, 15, UT ( "market.mon.title", "MARKET MONITOR" ), UT ( "market.mon.title_tip", "Close the market monitor" ), "ri_b5_title" );
     EclRegisterButtonCallback ( "ri_b5_title", TitleClick );

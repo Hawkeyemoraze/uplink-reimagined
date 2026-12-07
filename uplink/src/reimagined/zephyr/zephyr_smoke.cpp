@@ -120,6 +120,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             Button *dock = Get ( ZOS_BUTTON_DOCK );
             if ( dock->y + dock->height + ZOS_DOCK_MARGIN != ScreenH () ) { error = "the dock is not at the bottom of the screen"; return -1; }
             if ( WindowLayoutReservedTop () != ZOS_MENUBAR_H ) { error = "windows do not keep clear of the menu bar (reserved top strip not set)"; return -1; }
+            if ( WindowLayoutReservedBottom () != ZOS_DOCK_RESERVED ) { error = "windows do not keep clear of the dock (reserved bottom strip not set)"; return -1; }
             g_monitor = IndexOf ( "monitor" );
             if ( g_monitor < 0 ) { error = "no Monitor app on the dock"; return -1; }
             ZRect t = RestTile ( g_monitor );
@@ -270,6 +271,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
                 return -1;
             }
             if ( WindowLayoutReservedTop () != 0 ) { error = "the reserved top strip stayed after turning the shell off"; return -1; }
+            if ( WindowLayoutReservedBottom () != 0 ) { error = "the reserved bottom strip stayed after turning the shell off"; return -1; }
             shot = "zephyr-classic.bmp";
             return 300;
 

@@ -28,6 +28,7 @@
 
 #include "ri_render.h"
 #include "ri_backend_gl.h"
+#include "ri_vsync.h"          // ReImagined: UPLINK_NOVSYNC
 
 namespace {
 
@@ -241,14 +242,30 @@ public:
 
         // Never block for long: some sessions (no active display, remote desktop, display asleep)
         // never reach a vertical blank, and a blocking Present would freeze the whole game.
-        if ( frameWait ) WaitForSingleObjectEx ( frameWait, 50, TRUE );
-        HRESULT hr = chain->Present ( 1, DXGI_PRESENT_DO_NOT_WAIT );
+        const bool noVsync = RiNoVsync ();     // frame-time measuring: no pacing, and wait for the GPU below
+        if ( frameWait && !noVsync ) WaitForSingleObjectEx ( frameWait, 50, TRUE );
+        HRESULT hr = chain->Present ( noVsync ? 0 : 1, DXGI_PRESENT_DO_NOT_WAIT );
+        if ( noVsync ) WaitForGpu ();
         ResetCache ();                         // flip model unbinds the back buffer
         if ( hr == DXGI_ERROR_WAS_STILL_DRAWING ) { Sleep ( 1 ); return; }   // queue full: drop this frame
         if ( hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET ) lost = true;
     }
 
 private:
+    // Without vsync the CPU would race ahead of the GPU and the timings would only show recording cost. Wait until the
+    // GPU has finished the frame (at most 200 ms) so "present" includes the real drawing time.
+    void WaitForGpu ()
+    {
+        if ( !doneQuery ) {
+            D3D11_QUERY_DESC q; q.Query = D3D11_QUERY_EVENT; q.MiscFlags = 0;
+            if ( FAILED ( dev->CreateQuery ( &q, &doneQuery ) ) ) { doneQuery = NULL; return; }
+        }
+        ctx->End ( doneQuery );
+        ctx->Flush ();
+        DWORD start = GetTickCount ();
+        while ( ctx->GetData ( doneQuery, NULL, 0, 0 ) == S_FALSE && GetTickCount () - start < 200 ) Sleep ( 0 );
+    }
+
     struct Tex {
         ID3D11Texture2D *tex;
         ID3D11ShaderResourceView *srv;
@@ -565,6 +582,7 @@ private:
         SafeRelease ( layout );
         SafeRelease ( psOpaque ); SafeRelease ( psTest ); SafeRelease ( ps ); SafeRelease ( vs );
         SafeRelease ( backRtv );
+        SafeRelease ( doneQuery );
         if ( frameWait ) { CloseHandle ( frameWait ); frameWait = NULL; }
         SafeRelease ( chain );
         SafeRelease ( ctx );
@@ -579,6 +597,7 @@ private:
     ID3D11DeviceContext *ctx;
     IDXGISwapChain1 *chain;
     HANDLE frameWait;
+    ID3D11Query *doneQuery = NULL;      // ReImagined: GPU completion (UPLINK_NOVSYNC)
     ID3D11RenderTargetView *backRtv;
     int chainW, chainH;
     bool warp;
