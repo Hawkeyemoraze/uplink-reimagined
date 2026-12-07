@@ -298,7 +298,7 @@ std::string Step ()
                 if ( ( S.cur.type == MISSION_DESTROYFILE && gone ) || ( S.cur.type == MISSION_STEALFILE && onGate && tool.empty () ) ) { S.cur.fileSec = GameSec (); S.phase = TOADMIN; S.toolStage = 0; return std::string ( head ) + "file done\n"; }
                 if ( S.toolStage == 1 ) {                            // the tool follows the mouse: click the file's row to start it
                     char nm [64]; snprintf ( nm, sizeof ( nm ), "fileserverscreen_file %d", row - offset );
-                    X ( std::string ( "click " ) + nm ); S.toolStage = 2; return std::string ( head ) + "aimed the file tool\n";
+                    std::string cr = X ( std::string ( "click " ) + nm ); if ( cr.compare ( 0, 5, "error" ) == 0 ) return std::string ( head ) + "could not aim the file tool: " + cr; S.toolStage = 2; return std::string ( head ) + "aimed the file tool\n";      // ReImagined: a click that fails (a window over the row) is tried again, not counted as aimed
                 }
                 // the download is done: File_Copier now waits for a memory slot to put the file in (a person clicks a free block on the
                 // Memory screen; without this the copy never finishes). Auto placement, as clicking a free block does.
