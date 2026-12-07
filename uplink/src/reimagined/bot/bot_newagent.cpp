@@ -59,6 +59,14 @@ static std::string BotNewAgent ( const std::string &args )
         else handle = t.substr ( 0, 20 );
     }
     if ( !game ) return "error: no game object";
+    // A first run (and the start-up of every run) is still setting itself up for a few seconds: the login menu is not up yet, or
+    // the first-run intro game has not started. A world made now is replaced by the intro game a moment later, leaving a "NEWAGENT"
+    // with no money, so every bot step after it fails. Wait for the menu or the intro game (the caller retries).
+    {
+        bool menuUp = app && app->GetMainMenu () && app->GetMainMenu ()->InScreen () == MAINMENU_LOGIN && ( EclGetButton ( (char *) "newgame" ) || EclGetButton ( (char *) "newgame_text" ) );
+        bool introGame = game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () && strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) == 0;
+        if ( !menuUp && !introGame && !( game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () ) ) return "error: the game is still starting (retry in a moment)";
+    }
     if ( game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () && strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) != 0 ) return "error: a game is already running (log out to the menu first)";
 
     { const char *seed = getenv ( "UPLINK_SEED" ); if ( seed && *seed ) srand ( (unsigned) strtoul ( seed, NULL, 10 ) ); }   // a seeded world, so a bot session can be replayed
