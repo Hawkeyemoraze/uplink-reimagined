@@ -4,6 +4,7 @@
 #include <string.h>
 #include <string>
 
+#include "app/globals.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/ui/optionrows.h"
 
