@@ -1189,6 +1189,19 @@ bool WindowLayoutHasPreset ( int slot )
 	return in.good ();
 }
 
+// The sidebar screen and the remote screen on show are built again, at the places the layout gives them
+static void RebuildPanelsOnShow ()
+{
+	if ( !game || !game->IsRunning () ) return;
+	InitPanels ();
+	LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+	if ( li->InScreen () != SCREEN_NONE ) li->RunScreen ( li->InScreen (), li->screenindex );
+	if ( PanelLive ( &panelstate [PANEL_REMOTE] ) ) {
+		RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+		ri->RunScreen ( ri->currentscreenindex );
+	}
+}
+
 bool WindowLayoutLoadPreset ( int slot )
 {
 	if ( slot < 1 || slot > 9 ) return false;
@@ -1207,16 +1220,7 @@ bool WindowLayoutLoadPreset ( int slot )
 		layout [name] = e;
 	}
 	LayoutSave ();
-
-	// Build the screens on show again so they take their new places
-	if ( game && game->IsRunning () ) {
-		LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
-		if ( li->InScreen () != SCREEN_NONE ) li->RunScreen ( li->InScreen (), li->screenindex );
-		if ( PanelLive ( &panelstate [PANEL_REMOTE] ) ) {
-			RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
-			ri->RunScreen ( ri->currentscreenindex );
-		}
-	}
+	RebuildPanelsOnShow ();							// so they take their new places
 	selnames.clear ();
 	selkey.clear ();
 	return true;
@@ -1909,6 +1913,7 @@ void WindowLayoutReset ()
 	layout.clear ();
 	layoutloaded = true;
 	LayoutSave ();
+	RebuildPanelsOnShow ();							// the windows on show go back too, not only the next ones
 
 }
 

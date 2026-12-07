@@ -94,7 +94,11 @@ bool FindWindow ( Win &w )
                 if ( a > best ) { best = a; w.frameName = bt->name; w.frame.l = bt->x; w.frame.t = bt->y; w.frame.r = bt->x + bt->width; w.frame.b = bt->y + bt->height; }
             }
         }
-        if ( !best ) { w.frameName.clear (); w.frame.l = l; w.frame.r = r; w.frame.b = b; w.frame.t = b - 200; }
+        if ( !best ) {
+            w.frameName.clear (); w.frame.l = l; w.frame.r = r; w.frame.b = b; w.frame.t = b - 200;
+            std::string key; int fx, fy, fw, fh; bool native;              // no quiet frame button: the box the window layout knows
+            if ( WindowLayoutPanelInfo ( s, key, fx, fy, fw, fh, native ) && fh > 0 && fy < b ) w.frame.t = fy;   // its real top (moves are measured on the grips)
+        }
         std::vector<std::string> mine;                       // the window's own buttons: another window it overlaps is not a part
         std::set<std::string> own;
         if ( WindowLayoutPanelMembers ( w.remote ? 1 : 0, mine ) ) own.insert ( mine.begin (), mine.end () );
@@ -143,6 +147,20 @@ bool GrabPoint ( const Win &w, int &x, int &y )
     return fallback;
 }
 
+// Run the static checks after the harness put a window somewhere: what that window now covers (because the
+// player dragged or stretched it over another one) is not buried
+void CheckPlaced ( const std::string &view, const Win &before )
+{
+    std::vector<std::string> moved;
+    for ( std::map<std::string, Rect>::const_iterator it = before.parts.begin (); it != before.parts.end (); ++it ) moved.push_back ( it->first );
+    if ( !before.frameName.empty () ) moved.push_back ( before.frameName );
+    std::vector<std::string> now;                            // and what it holds now (a stretched window can add rows)
+    if ( WindowLayoutPanelMembers ( before.remote ? 1 : 0, now ) ) moved.insert ( moved.end (), now.begin (), now.end () );
+    RiUiQaSetMovedWindow ( moved );
+    RiUiQaCheck ( view.c_str () );
+    RiUiQaSetMovedWindow ( std::vector<std::string> () );
+}
+
 void CheckMove ( const std::string &view, const Win &before, int wantDx, int wantDy )
 {
     const int W = RiUiQaScreenW (), H = RiUiQaScreenH ();
@@ -183,12 +201,7 @@ void CheckMove ( const std::string &view, const Win &before, int wantDx, int wan
         snprintf ( detail, sizeof ( detail ), "top edge at %d, above the reserved menu bar strip (%d)", fr.t, WindowLayoutReservedTop () );
         RiUiQaNote ( view.c_str (), "drag-lost", before.frameName.c_str (), detail, 2 );
     }
-    std::vector<std::string> moved;                          // what the dragged window now covers is not buried
-    for ( std::map<std::string, Rect>::const_iterator it = before.parts.begin (); it != before.parts.end (); ++it ) moved.push_back ( it->first );
-    if ( !before.frameName.empty () ) moved.push_back ( before.frameName );
-    RiUiQaSetMovedWindow ( moved );
-    RiUiQaCheck ( view.c_str () );
-    RiUiQaSetMovedWindow ( std::vector<std::string> () );
+    CheckPlaced ( view, before );
 }
 
 void CheckResize ( const std::string &view, const Win &before, bool small )
@@ -219,7 +232,7 @@ void CheckResize ( const std::string &view, const Win &before, bool small )
             }
         }
     }
-    RiUiQaCheck ( view.c_str () );
+    CheckPlaced ( view, before );
 }
 
 const char *kCorner [4] = { "top-left", "top-right", "bottom-left", "bottom-right" };
