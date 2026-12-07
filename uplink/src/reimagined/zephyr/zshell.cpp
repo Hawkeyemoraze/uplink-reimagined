@@ -269,6 +269,7 @@ void KeepChromeInFront ()
     }
     if ( barMoved || meterBehind ) moved = true;
     if ( moved ) {
+        BringToFront ( ZOS_BUTTON_CONNECTION );
         BringToFront ( ZOS_BUTTON_ABOUT );
         BringToFront ( ZOS_BUTTON_MENU );
     }
@@ -858,11 +859,94 @@ void AboutClick ( Button *button )
     if ( hit == ZOS_HIT_CLOSE ) Remove ( ZOS_BUTTON_ABOUT );
 }
 
+// ---- Connection window (dock tile without the analyser upgrade) ----------------------------
+// ReImagined: status, the bounce route, trace progress and a Disconnect button.
+
+const int kConnW = 250, kConnH = 300;
+
+ZRect ConnDisconnectRect ( const ZRect &body )
+{
+    return ZRectMake ( body.x + 20, body.y + body.h - 44, 130, 28 );
+}
+
+void ConnectionDraw ( Button *button, bool highlighted, bool clicked )
+{
+    int mx, my;
+    MouseIn ( button, highlighted, mx, my );
+    ZChrome c;
+    ZChromeCompute ( c, ZRectMake ( button->x, button->y, button->width, button->height ) );
+    ZDrawWindowChrome ( c, UT ( "reimagined.zephyr.conn.title", "Connection" ), 0x14B8A6, true, ZChromeHit ( c, mx, my ) );
+
+    int x = c.body.x + 20, y = c.body.y + 16;
+    Player *player = game->GetWorld ()->GetPlayer ();
+    bool on = player->IsConnected () && player->GetRemoteHost ();
+    ZDisc ( (float) x + 5, (float) y + 6, 4.5f, ZHex ( on ? 0x2EE6A8 : 0x888888 ), 1.0f );
+    std::string status = on ? std::string ( UT ( "reimagined.zephyr.conn.connected", "Connected to " ) ) + player->GetRemoteHost ()->ip
+                            : std::string ( UT ( "reimagined.zephyr.conn.offline", "Offline" ) );
+    ZText ( x + 16, y + 10, status.c_str (), HELVETICA_12, RiPal ( RI_PAL_TEXT ), 1.0f );
+
+    Connection *conn = player->GetConnection ();
+    ZText ( x, y + 36, UT ( "reimagined.zephyr.conn.route", "Bounce route" ), HELVETICA_10, ZHex ( 0x14B8A6 ), 1.0f );
+    int n = conn ? conn->vlocations.Size () : 0;
+    if ( !on || n == 0 ) {
+        ZText ( x, y + 54, UT ( "reimagined.zephyr.conn.noroute", "No active route" ), HELVETICA_10, RiPal ( RI_PAL_DIM ), 1.0f );
+    }
+    else {
+        for ( int i = 0; i < n && i < 6; ++i ) {
+            char line [96];
+            const char *ip = conn->vlocations.GetData ( i );
+            snprintf ( line, sizeof ( line ), "%d.  %s", i + 1, ip ? ip : "?" );
+            ZText ( x, y + 54 + 15 * i, line, GCI_FONT_MONO, RiPal ( RI_PAL_TEXT ), 1.0f );
+        }
+        if ( n > 6 ) {
+            char more [32];
+            snprintf ( more, sizeof ( more ), "+%d more", n - 6 );
+            ZText ( x, y + 54 + 15 * 6, more, HELVETICA_10, RiPal ( RI_PAL_DIM ), 1.0f );
+        }
+    }
+
+    // trace bar
+    int by = c.body.y + c.body.h - 70;
+    int pct = 0;
+    bool tracing = conn && conn->TraceInProgress ();
+    if ( tracing ) {
+        int size = conn->GetSize ();
+        pct = size > 1 ? conn->traceprogress * 100 / ( size - 1 ) : 0;
+        if ( pct < 0 ) pct = 0;
+        if ( pct > 100 ) pct = 100;
+    }
+    char tl [48];
+    if ( tracing ) snprintf ( tl, sizeof ( tl ), "%s %d%%", UT ( "reimagined.zephyr.conn.trace", "Trace" ), pct );
+    else snprintf ( tl, sizeof ( tl ), "%s", UT ( "reimagined.zephyr.conn.notrace", "No trace running" ) );
+    ZText ( x, by, tl, HELVETICA_10, tracing ? ZHex ( 0xE5484D ) : RiPal ( RI_PAL_DIM ), 1.0f );
+    int bw = c.body.w - 40;
+    ZFillRound ( ZRectMake ( x, by + 6, bw, 6 ), 3, ZHex ( 0x000000 ), 0.35f, ZHex ( 0x000000 ), 0.35f );
+    if ( pct > 0 ) ZFillRound ( ZRectMake ( x, by + 6, bw * pct / 100 < 6 ? 6 : bw * pct / 100, 6 ), 3, ZHex ( 0xFF6B6B ), 1.0f, ZHex ( 0xE5484D ), 1.0f );
+
+    ZRect d = ConnDisconnectRect ( c.body );
+    bool hot = ZRectContains ( d, mx, my );
+    unsigned col = on ? 0xE5484D : 0x666666;
+    ZFillRound ( d, 14, ZHex ( col ), on && hot ? 1.0f : 0.85f, ZHex ( col ), on && hot ? 0.9f : 0.7f );
+    const char *dl = UT ( "reimagined.zephyr.menubar.disconnect", "Disconnect" );
+    ZText ( d.x + ( d.w - ZTextWidth ( dl, HELVETICA_10 ) ) / 2, d.y + 18, dl, HELVETICA_10, ZHex ( 0xFFFFFF ), 1.0f );
+}
+
+void ConnectionClick ( Button *button )
+{
+    ZChrome c;
+    ZChromeCompute ( c, ZRectMake ( button->x, button->y, button->width, button->height ) );
+    int mx = get_mouseX (), my = get_mouseY ();
+    int hit = ZChromeHit ( c, mx, my );
+    if ( hit == ZOS_HIT_CLOSE ) { Remove ( ZOS_BUTTON_CONNECTION ); return; }
+    if ( ZRectContains ( ConnDisconnectRect ( c.body ), mx, my ) ) ZosDisconnect ();
+}
+
 void RemoveAll ()
 {
     Remove ( ZOS_BUTTON_MENUBAR );
     Remove ( ZOS_BUTTON_DOCK );
     Remove ( ZOS_BUTTON_ABOUT );
+    Remove ( ZOS_BUTTON_CONNECTION );
     PopupClose ();
     g_hover = -1;
 }
@@ -1042,5 +1126,21 @@ void ZosAboutToggle ()
     int x = ( ScreenW () - kAboutW ) / 2, y = ( ScreenH () - kAboutH ) / 2 - 40;
     EclRegisterButton ( x, y, kAboutW, kAboutH, "", "", bname );
     EclRegisterButtonCallbacks ( bname, AboutDraw, AboutClick, button_click, button_highlight );
+    EclButtonBringToFront ( bname );
+}
+
+bool ZosConnectionIsOpen ()
+{
+    return Find ( ZOS_BUTTON_CONNECTION ) != NULL;
+}
+
+void ZosConnectionToggle ()
+{
+    if ( ZosConnectionIsOpen () ) { Remove ( ZOS_BUTTON_CONNECTION ); return; }
+    char bname [64];
+    UplinkStrncpy ( bname, ZOS_BUTTON_CONNECTION, sizeof ( bname ) );
+    int x = ScreenW () - kConnW - 12, y = ZOS_MENUBAR_H + 24;      // top right: clear of the Gateway window on the left
+    EclRegisterButton ( x, y, kConnW, kConnH, "", "", bname );
+    EclRegisterButtonCallbacks ( bname, ConnectionDraw, ConnectionClick, button_click, button_highlight );
     EclButtonBringToFront ( bname );
 }

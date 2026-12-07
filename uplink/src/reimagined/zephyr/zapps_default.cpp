@@ -140,11 +140,11 @@ void MarketMenu ( std::vector<ZMenuEntry> &rows )
 
 // ---- Connection: the HUD upgrades (analyser, LAN viewer, IRC) ----
 bool Has ( int upgrade ) { return P ()->gateway.HasHUDUpgrade ( upgrade ); }
-bool ConnectionRunning () { int s = LI ()->InScreen (); return s == SCREEN_ANALYSER || s == SCREEN_LAN || s == SCREEN_IRC; }
+bool ConnectionRunning () { if ( ZosConnectionIsOpen () ) return true; int s = LI ()->InScreen (); return s == SCREEN_ANALYSER || s == SCREEN_LAN || s == SCREEN_IRC; }
 void ConnectionOpen ()
 {
     if ( !Has ( HUDUPGRADE_CONNECTIONANALYSIS ) ) {
-        ZosComingSoon ( UT ( "reimagined.zephyr.app.connection", "Connection" ) );
+        ZosConnectionToggle ();   // ReImagined: own connection window instead of a stub
         return;
     }
     Toggle ( SCREEN_ANALYSER );

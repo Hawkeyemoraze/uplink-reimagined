@@ -11,6 +11,7 @@
 #include "eclipse.h"
 #include "gucci.h"
 
+#include "interface/localinterface/worldmap/worldmap_interface.h"
 #include "reimagined/ui/linkswindow.h"
 #include "reimagined/ui/themedraw.h"
 #include "reimagined/ui/themepalette.h"
@@ -24,6 +25,9 @@ namespace {
 
 const RiRGB kW = { 1.0f, 1.0f, 1.0f };
 const RiRGB kK = { 0.0f, 0.0f, 0.0f };
+
+// The Network app's large map covers this screen: its panel, delete and show buttons would poke out around it.
+bool MapCovers () { return WorldMapInterface::IsVisibleWorldMapInterface () == WORLDMAP_LARGE; }
 
 void Grow ( bool &any, int &x0, int &y0, int &x1, int &y1, const char *name )
 {
@@ -39,6 +43,7 @@ void Grow ( bool &any, int &x0, int &y0, int &x1, int &y1, const char *name )
 // The window follows the screen: the box around the title, the rows and the resize grips.
 void PanelDraw ( Button *button, bool highlighted, bool clicked )
 {
+    if ( MapCovers () ) return;
     bool any = false;
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     Grow ( any, x0, y0, x1, y1, "linksscreen_maintitle" );
@@ -109,6 +114,7 @@ bool RiLinksDrawRow ( Button *button, int index, const char *ip, const char *nam
 bool RiLinksDrawDelete ( Button *button, bool highlighted, bool clicked )
 {
     if ( !RiThemeGlassButtons () ) return false;
+    if ( MapCovers () ) return true;
     float cx = button->x + button->width * 0.5f, cy = button->y + button->height * 0.5f;
     RiRGB red = { 1.0f, 0.37f, 0.34f };
     ZDisc ( cx, cy, 6.5f, highlighted ? red : kW, highlighted ? ( clicked ? 0.95f : 0.80f ) : 0.10f );
@@ -130,6 +136,7 @@ bool RiLinksDrawDelete ( Button *button, bool highlighted, bool clicked )
 bool RiLinksDrawShow ( Button *button, int state, bool highlighted )
 {
     if ( !RiThemeGlassButtons () ) return false;
+    if ( MapCovers () ) return true;
     float cx = button->x + button->width * 0.5f, cy = button->y + button->height * 0.5f;
     RiRGB c = state == 2 ? ZHex ( 0xFFB340 ) : ( state == 1 ? RiPal ( RI_PAL_ACCENT ) : RiPal ( RI_PAL_DIM ) );
     if ( highlighted ) ZDisc ( cx, cy, 7.0f, kW, 0.14f );

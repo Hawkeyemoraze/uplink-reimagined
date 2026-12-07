@@ -26,6 +26,7 @@
 #include "reimagined/ui/startdraw.h"
 #include "reimagined/ui/themestyle.h"
 #include "reimagined/ui/windowdrag.h"
+#include "reimagined/zephyr/zshell.h"
 #include "options/options.h"
 #include "mmgr.h"
 
@@ -180,6 +181,15 @@ int Stage ( int stage, std::string &shot, std::string &error )
         WindowLayoutReset ();
         game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0 );
         return 100;
+    }
+    if ( stage == 5 ) {
+        // the Network app (large map) opens over the Gateway links
+        if ( !ZosOpenApp ( "network" ) ) { error = "the Network app did not open"; return -1; }
+        return 400;
+    }
+    if ( stage == 6 ) {
+        shot = "network-over-links.bmp";
+        return 300;
     }
     return 0;
 }
