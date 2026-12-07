@@ -25,6 +25,8 @@
 #include "reimagined/market/market_ids.h"
 #include "reimagined/market/trading_game.h"
 #include "reimagined/world/worlddata.h"
+#include "reimagined/ui/windowdrag.h"
+#include "options/options.h"
 #include "reimagined/ui/themepalette.h"   // ReImagined (GW-11): one blue palette
 #include "mmgr.h"
 
@@ -33,6 +35,7 @@
 
 static int g_selected = 0;
 static int g_visible [FCC_ROWS];
+static int g_rows = FCC_ROWS;               // rows on show: fewer when the screen is too short to keep Exit above the dock
 static std::string g_lastSearch;
 
 static std::string Lower ( const char *s )
@@ -64,6 +67,13 @@ public:
     {
         cs = newcs;
         if ( IsVisible () ) return;
+        {
+            int sh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+            int fixed = 514 - 50 - FCC_ROWS * FCC_ROW_H;            // title to status line, without the rows
+            int fit = ( sh - WindowLayoutReservedTop () - WindowLayoutReservedBottom () - fixed - 4 ) / FCC_ROW_H;
+            g_rows = fit < 4 ? 4 : fit > FCC_ROWS ? FCC_ROWS : fit;
+            for ( int i = 0; i < FCC_ROWS; ++i ) g_visible [i] = 0;
+        }
         EclRegisterButton ( 70, 50, 500, 25, cs->maintitle, "", "ri_b5_fcc_title" );
         EclRegisterButtonCallbacks ( "ri_b5_fcc_title", DrawMainTitle, NULL, NULL, NULL );
         EclRegisterButton ( 70, 78, 500, 20, cs->subtitle, "", "ri_b5_fcc_subtitle" );
@@ -75,12 +85,12 @@ public:
         EclRegisterButtonCallback ( "ri_b5_fcc_do_search", SearchClick );
         EclRegisterButton ( 30, 130, 500, 16, UT ( "trade.fcc.header", "SUBJECT / COMPANY                 PROFIT    STAGE       REVIEW DAY" ), "", "ri_b5_fcc_header" );
         EclRegisterButtonCallbacks ( "ri_b5_fcc_header", textbutton_draw, NULL, NULL, NULL );
-        for ( int i = 0; i < FCC_ROWS; ++i ) {
+        for ( int i = 0; i < g_rows; ++i ) {
             char name [40]; snprintf ( name, sizeof ( name ), "ri_b5_fcc_row %d", i );
             EclRegisterButton ( 30, 150 + i * FCC_ROW_H, 500, 16, "", UT ( "trade.fcc.row_tip", "Select this investigation file" ), name );
             EclRegisterButtonCallbacks ( name, RowDraw, RowClick, button_click, button_highlight );
         }
-        int y = 150 + FCC_ROWS * FCC_ROW_H + 8;
+        int y = 150 + g_rows * FCC_ROW_H + 8;
         EclRegisterButton ( 30, y, 500, 18, "", "", "ri_b5_fcc_detail" );
         EclRegisterButtonCallbacks ( "ri_b5_fcc_detail", textbutton_draw, NULL, NULL, NULL );
         struct Action { const char *name, *key, *caption, *tip; };
@@ -109,7 +119,7 @@ public:
             "ri_b5_fcc_detail", "ri_b5_fcc_delay", "ri_b5_fcc_profit", "ri_b5_fcc_taint", "ri_b5_fcc_delete", "ri_b5_fcc_inflate",
             "ri_b5_fcc_status", "ri_b5_fcc_exit", NULL };
         for ( int i = 0; fixed [i]; ++i ) EclRemoveButton ( (char *) fixed [i] );
-        for ( int i = 0; i < FCC_ROWS; ++i ) { char n [40]; snprintf ( n, sizeof ( n ), "ri_b5_fcc_row %d", i ); EclRemoveButton ( n ); }
+        for ( int i = 0; i < FCC_ROWS; ++i ) { char n [40]; snprintf ( n, sizeof ( n ), "ri_b5_fcc_row %d", i ); if ( EclGetButton ( n ) ) EclRemoveButton ( n ); }
     }
 
     bool IsVisible () { return EclGetButton ( "ri_b5_fcc_exit" ) != NULL; }
@@ -151,7 +161,7 @@ public:
         std::string needle = Lower ( g_lastSearch.c_str () );
         RiTrading &t = RiTradingGet ();
         int row = 0;
-        for ( int i = 0; i < t.NumDatabaseCases () && row < FCC_ROWS; ++i ) {
+        for ( int i = 0; i < t.NumDatabaseCases () && row < g_rows; ++i ) {
             const RiRegCase *c = t.GetDatabaseCase ( i );
             if ( !needle.empty () && Lower ( c->subject.c_str () ).find ( needle ) == std::string::npos && Lower ( c->company.c_str () ).find ( needle ) == std::string::npos ) continue;
             char caption [220], name [40];
@@ -161,7 +171,7 @@ public:
             if ( EclGetButton ( name ) ) EclRegisterCaptionChange ( name, caption, 0 );
             ++row;
         }
-        for ( ; row < FCC_ROWS; ++row ) {
+        for ( ; row < g_rows; ++row ) {
             char name [40]; snprintf ( name, sizeof ( name ), "ri_b5_fcc_row %d", row ); g_visible [row] = 0;
             if ( EclGetButton ( name ) ) EclRegisterCaptionChange ( name, "", 0 );
         }

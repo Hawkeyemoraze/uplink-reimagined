@@ -22,6 +22,7 @@
 #include "game/game.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/sw_interface.h"
 #include "reimagined/ui/windowdrag.h"
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/uplinktask.h"
@@ -453,7 +454,11 @@ bool TestEdit ( std::string &error )
     if ( !bg || bg->x != x0 ) return Fail ( error, "Reset windows did not put the panel back" );
     if ( !WindowLayoutLoadPreset ( 1 ) ) return Fail ( error, "loading preset 1 failed" );
     bg = EclGetButton ( (char *) "localint_background" );
-    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) return Fail ( error, "preset 1 did not bring the nudged panel back" );
+    if ( !bg || bg->x != x0 + 3 || bg->y != y0 - 1 ) {
+        char got [96];
+        snprintf ( got, sizeof ( got ), "%d,%d, wanted %d,%d", bg ? bg->x : -1, bg ? bg->y : -1, x0 + 3, y0 - 1 );
+        return Fail ( error, "preset 1 did not bring the nudged panel back (%s)", got );
+    }
     RiHudActivate ( "ri_ui_editlayout" );
     if ( WindowLayoutEditMode () || EclGetButton ( (char *) "ri_layoutedit_bar" ) ) return Fail ( error, "Edit layout did not turn the mode off" );
     WindowLayoutReset ();
@@ -503,7 +508,7 @@ bool TestPanel ( std::string &error )
     // vertical move may differ from the drag; every button of the panel must still move together.
     Button *first = EclGetButton ( (char *) inside [0].name.c_str () );
     int movedY = first ? first->y - inside [0].y : 30;
-    if ( movedY <= 0 ) movedY = 30;
+    if ( movedY < 0 || movedY > 30 ) movedY = 30;				// 0 when it already sits on the dock
     if ( !Moved ( inside, -40, movedY, why ) ) return Fail ( error, "dragging the status panel moved it partly: %s", why.c_str () );
 
     std::string text;
@@ -665,7 +670,9 @@ bool TestFollow ( std::string &error )
     li->RunScreen ( SCREEN_STATUS, -1 );
     Button *bg = EclGetButton ( (char *) "localint_background" );
     if ( !bg ) return Fail ( error, "no status panel for the follow test" );
-    int bx = bg->x + 20, by = bg->y + 30;                   // where the screen would put a button
+    int ox = 0, oy = 0;                                     // kept clear of the dock, it may not be where it was built
+    WindowLayoutPanelOffset ( 0, ox, oy );
+    int bx = bg->x + 20 - ox, by = bg->y + 30 - oy;         // where the screen would put a button
     int px = -1, py = -1;
     for ( int y = bg->y + 12; y < bg->y + bg->height - 12 && px < 0; y += 6 )
         for ( int x = bg->x + 12; x < bg->x + bg->width - 12; x += 6 ) {
@@ -678,6 +685,7 @@ bool TestFollow ( std::string &error )
     bg = EclGetButton ( (char *) "localint_background" );
     int dx = bg ? bg->x - x0 : 0, dy = bg ? bg->y - y0 : 0;
     if ( dx == 0 && dy == 0 ) return Fail ( error, "the status panel did not move for the follow test" );
+    dx += ox; dy += oy;                                     // from where it was built
 
     EclRegisterButton ( bx, by, 40, 12, (char *) "", (char *) "", (char *) "status_ri_follow" );
     WindowLayoutToolsTick ();
@@ -733,6 +741,31 @@ bool TestCursors ( std::string &error )
     return true;
 }
 
+// The Tools menu closes on a press on another button (it stayed open over server screens and hid
+// their buttons), and stays open for a press on one of its own rows.
+bool TestToolsMenu ( std::string &error )
+{
+    if ( SWInterface::IsVisibleSoftwareMenu () ) SWInterface::ToggleSoftwareMenu ();
+    SWInterface::ToggleSoftwareMenu ();
+    if ( !SWInterface::IsVisibleSoftwareMenu () ) return Fail ( error, "the Tools menu did not open" );
+    Button *row = EclGetButton ( (char *) "hud_swmenu 1" );
+    if ( !row ) return Fail ( error, "the Tools menu has no File Utilities row" );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_DOWN, row->x + 4, row->y + 4 );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, row->x + 4, row->y + 4 );
+    if ( !SWInterface::IsVisibleSoftwareMenu () ) return Fail ( error, "a press on the Tools menu's own row closed it" );
+    int cx = ScreenW () / 2, cy = ScreenH () / 2;			// any other button, e.g. one on a server screen
+    EclRegisterButton ( cx - 20, cy - 10, 40, 20, (char *) "", (char *) "", (char *) "ri_smoke_probe" );
+    EclButtonBringToFront ( (char *) "ri_smoke_probe" );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_DOWN, cx, cy );
+    RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, cx, cy );
+    EclRemoveButton ( (char *) "ri_smoke_probe" );
+    if ( SWInterface::IsVisibleSoftwareMenu () ) {
+        SWInterface::ToggleSoftwareMenu ();
+        return Fail ( error, "the Tools menu stayed open after a press on another button" );
+    }
+    return true;
+}
+
 const char *kTools [] = { "Password_Breaker", "Log_Deleter", "File_Copier", "Dictionary_Hacker", "Defrag", "Decrypter", "Trace_Tracker", NULL };
 
 // Even stages start a tool (its buttons appear on the next tick), odd stages test it.
@@ -747,6 +780,7 @@ int Stage ( int stage, std::string &, std::string &error )
         if ( !TestMarket ( error ) ) return -1;
         if ( !TestFollow ( error ) ) return -1;
         if ( !TestCursors ( error ) ) return -1;
+        if ( !TestToolsMenu ( error ) ) return -1;
         return 0;
     }
     if ( stage % 2 == 0 ) return LaunchTool ( kTools [t], error ) ? 500 : -1;

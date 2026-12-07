@@ -36,6 +36,7 @@
 #include "reimagined/rivals/rivals_ids.h"
 #include "reimagined/rivals/rivals_interface.h"
 #include "reimagined/ui/themepalette.h"
+#include "reimagined/ui/windowdrag.h"
 #include "reimagined/zephyr/zdraw.h"
 #include "reimagined/zephyr/zlayout.h"
 
@@ -43,6 +44,8 @@
 #define RV_Y        56
 #define RV_W        700
 #define RV_H        580
+#define RV_MIN_W    560         // smallest box: one card, one trail and one frame row (WindowLayoutPanelBox)
+#define RV_MIN_H    330
 #define RV_ACCENT   0xEF4444    // the Missions app's accent: the window opens from its dock menu
 #define RV_PAD      16
 #define RV_CARD_H   50
@@ -89,6 +92,7 @@ LocalInterface *LI () { return game->GetInterface ()->GetLocalInterface (); }
 
 std::string g_status;
 int g_trailPage = 0;
+int g_cardPage = 0;                     // rival cards page when the window is too short for all of them
 std::string g_sig;
 std::vector<std::string> g_dyn;
 std::vector<int> g_trails, g_frames;    // trace indices on show, in screen order
@@ -219,7 +223,7 @@ struct Layout
     ZChrome chrome;
     int x0, w;
     int headerY;
-    int rivalsLabelY, cardsY, cards;
+    int rivalsLabelY, cardsY, cards, cardFirst, cardsAll, cardPages;
     int trailsLabelY, trailsY, trailRows;
     int framesLabelY, framesY, frameRows, hintY;
     int statusY;
@@ -237,12 +241,19 @@ Layout Compute ( const ZRect &frame, int rivals, int frames )
     y += 22;
     l.rivalsLabelY = y; y += RV_LABEL_H;
     l.cardsY = y;
-    l.cards = rivals < RV_MAX_CARDS ? rivals : RV_MAX_CARDS;
-    y += l.cards * ( RV_CARD_H + RV_CARD_GAP ) + 6;
     l.statusY = b.y + b.h - 14;
     int bottom = l.statusY - 16;
-    int rows = ( bottom - y - ( 2 * RV_LABEL_H + 18 + 8 ) ) / RV_ROW_H;
     l.frameRows = frames < 1 ? 1 : frames > RV_MAX_FRAMES ? RV_MAX_FRAMES : frames;
+    // as many cards as leave room for a trail row and the frame rows; the rest on further pages
+    l.cardsAll = rivals < 0 ? 0 : rivals < RV_MAX_CARDS ? rivals : RV_MAX_CARDS;
+    int room = bottom - y - 6 - ( 2 * RV_LABEL_H + 18 + 8 ) - ( 1 + l.frameRows ) * RV_ROW_H;
+    int fit = room / ( RV_CARD_H + RV_CARD_GAP );
+    if ( fit < 1 ) fit = 1;
+    l.cards = l.cardsAll < fit ? l.cardsAll : fit;
+    l.cardPages = l.cards > 0 ? ( l.cardsAll + l.cards - 1 ) / l.cards : 1;
+    l.cardFirst = ( g_cardPage >= 0 && g_cardPage < l.cardPages ? g_cardPage : 0 ) * l.cards;
+    y += l.cards * ( RV_CARD_H + RV_CARD_GAP ) + 6;
+    int rows = ( bottom - y - ( 2 * RV_LABEL_H + 18 + 8 ) ) / RV_ROW_H;
     l.trailRows = rows - l.frameRows;
     if ( l.trailRows < 1 ) l.trailRows = 1;
     l.trailsLabelY = y; l.trailsY = y + RV_LABEL_H;
@@ -416,7 +427,7 @@ void WindowDraw ( Button *button, bool highlighted, bool )
     Text ( l.x0 + l.w - ZTextWidth ( counts.c_str (), HELVETICA_10 ), l.headerY, counts, TONE_DIM );
 
     SectionLabel ( l, l.rivalsLabelY, UT ( "rivals.ui.rivals", "RIVALS" ), "" );
-    for ( int i = 0; i < l.cards; ++i ) DrawCard ( l, i, BuildRival ( i, today ) );
+    for ( int i = 0; i < l.cards && l.cardFirst + i < l.cardsAll; ++i ) DrawCard ( l, i, BuildRival ( l.cardFirst + i, today ) );
 
     SectionLabel ( l, l.trailsLabelY, UT ( "rivals.ui.trails", "TRAILS" ), N ( (long long) book.traces.size () ) );
     ColumnHead ( l.x0 + COL_WHERE, l.trailsLabelY, "rivals.ui.col_where", "Started at" );
@@ -508,6 +519,7 @@ void LocateClick ( Button *b )
                     RiGoals ().traces [trace].company.c_str (), ip.c_str () ) );
 }
 void PageClick ( Button * ) { ++g_trailPage; g_sig.clear (); }
+void CardPageClick ( Button * ) { ++g_cardPage; g_sig.clear (); }
 
 void Add ( const std::string &name, const ZRect &r, const char *caption, const char *tip,
            void (*draw) ( Button *, bool, bool ), void (*click) ( Button * ) )
@@ -536,7 +548,7 @@ std::string Signature ()
     std::string s;
     ZRect f = FrameRect ();
     char b [160];
-    snprintf ( b, sizeof ( b ), "%d,%d,%d,%d|%d|", f.x, f.y, f.w, f.h, g_trailPage );
+    snprintf ( b, sizeof ( b ), "%d,%d,%d,%d|%d|%d|", f.x, f.y, f.w, f.h, g_trailPage, g_cardPage );
     s += b;
     RiRivalWorld &w = RiRivals ();
     for ( size_t i = 0; i < w.states.size (); ++i ) s += w.states [i].exposed ? 'x' : w.states [i].allied ? 'a' : '-';
@@ -560,9 +572,17 @@ void Rebuild ()
     RiRivalWorld &w = RiRivals ();
     RiGoalBook &book = RiGoals ();
     Layout l = Compute ( FrameRect (), RivalCount (), FrameCount () );
+    if ( l.cardFirst == 0 ) g_cardPage = 0;             // past the last page: back to the first
 
-    for ( int i = 0; i < l.cards; ++i ) {
-        int y = l.cardsY + i * ( RV_CARD_H + RV_CARD_GAP );
+    if ( l.cardPages > 1 ) {
+        int first = l.cardFirst + 1, last = l.cardFirst + l.cards < l.cardsAll ? l.cardFirst + l.cards : l.cardsAll;
+        std::string cap = T ( UT ( "rivals.ui.page", "{1}-{2} of {3}  >" ), N ( first ).c_str (), N ( last ).c_str (), N ( (long long) l.cardsAll ).c_str () );
+        int pw = ZTextWidth ( cap.c_str (), HELVETICA_10 ) + 18;
+        Add ( "ri_b3rivals_cpage", ZRectMake ( l.x0 + l.w - pw, l.rivalsLabelY + 1, pw, RV_BTN_H ), cap.c_str (),
+              UT ( "rivals.ui.card_page_tip", "Next page of rivals" ), PillDraw, CardPageClick );
+    }
+    for ( int i = l.cardFirst; i < l.cardFirst + l.cards && i < l.cardsAll; ++i ) {
+        int y = l.cardsY + ( i - l.cardFirst ) * ( RV_CARD_H + RV_CARD_GAP );
         char n [64];
         snprintf ( n, sizeof ( n ), "ri_b3rivals_row %d", i );
         std::string tip = UT ( ( "rivals.data." + w.defs [i].id + ".personality" ).c_str (), w.defs [i].personality.c_str () );
@@ -623,7 +643,9 @@ void RivalsInterface::Create ()
     if ( IsVisible () ) return;
     RiRivalsEnsureData ();
     RiGoals ().Resize ( RiRivals ().defs.size () );
-    EclRegisterButton ( RV_X, RV_Y, RV_W, RV_H, "", "", (char *) RV_BG );     // the panel layout keeps it below the menu bar
+    int x = RV_X, y = RV_Y, w = RV_W, h = RV_H;
+    WindowLayoutPanelBox ( x, y, w, h, RV_MIN_W, RV_MIN_H );   // lays itself out in the box the player gives it, between menu bar and dock
+    EclRegisterButton ( x, y, w, h, "", "", (char *) RV_BG );
     EclRegisterButtonCallbacks ( (char *) RV_BG, WindowDraw, WindowClick, button_click, button_highlight );
     g_sig.clear ();
     Rebuild ();

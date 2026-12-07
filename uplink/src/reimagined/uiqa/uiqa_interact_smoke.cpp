@@ -95,10 +95,14 @@ bool FindWindow ( Win &w )
             }
         }
         if ( !best ) { w.frameName.clear (); w.frame.l = l; w.frame.r = r; w.frame.b = b; w.frame.t = b - 200; }
+        std::vector<std::string> mine;                       // the window's own buttons: another window it overlaps is not a part
+        std::set<std::string> own;
+        if ( WindowLayoutPanelMembers ( w.remote ? 1 : 0, mine ) ) own.insert ( mine.begin (), mine.end () );
         for ( int i = 0; i < EclGetNumButtons (); ++i ) {
             Button *bt = EclGetButtonAtIndex ( i );
             if ( !bt || !bt->name || Skip ( bt->name ) || w.frameName == bt->name ) continue;
             if ( bt->width <= 0 || bt->height <= 0 ) continue;
+            if ( !own.empty () && !own.count ( bt->name ) ) continue;
             if ( bt->x >= w.frame.l - 2 && bt->y >= w.frame.t - 2 && bt->x + bt->width <= w.frame.r + 2 && bt->y + bt->height <= w.frame.b + 2 ) {
                 Rect p = { bt->x, bt->y, bt->x + bt->width, bt->y + bt->height };
                 w.parts [bt->name] = p;
@@ -119,18 +123,24 @@ void Drag ( int x0, int y0, int x1, int y1 )
     RiSmokeMouse ( GCI_LEFT_BUTTON, GCI_UP, x1, y1 );
 }
 
-// A point on the window's top strip that a drag can start from (not a clickable control)
+// A point on the window's top strip that a drag can start from, where a person would grab it: the
+// move pointer shows there (a title bar), else a quiet part that is not a control or a resize edge
 bool GrabPoint ( const Win &w, int &x, int &y )
 {
+    bool fallback = false;
     for ( int dy = 4; dy <= 24; dy += 4 )
         for ( int k = 1; k <= 9; ++k ) {
             int px = w.frame.l + ( w.frame.r - w.frame.l ) * k / 10, py = w.frame.t + dy;
+            if ( px < 0 || py < 0 || px >= RiUiQaScreenW () || py >= RiUiQaScreenH () ) continue;
             std::string top = RiUiQaTopmostAt ( px, py );
-            if ( top.empty () || Skip ( top.c_str () ) || RiUiQaClickable ( top.c_str () ) || EclIsButtonEditable ( (char *) top.c_str () ) ) continue;
+            if ( !top.empty () && Skip ( top.c_str () ) ) continue;
+            int shape = WindowDragCursorAt ( px, py );
+            if ( shape == GCI_CURSOR_MOVE ) { x = px; y = py; return true; }
+            if ( fallback || top.empty () || shape != GCI_CURSOR_ARROW || RiUiQaClickable ( top.c_str () ) || EclIsButtonEditable ( (char *) top.c_str () ) ) continue;
             x = px; y = py;
-            return true;
+            fallback = true;
         }
-    return false;
+    return fallback;
 }
 
 void CheckMove ( const std::string &view, const Win &before, int wantDx, int wantDy )
@@ -173,7 +183,12 @@ void CheckMove ( const std::string &view, const Win &before, int wantDx, int wan
         snprintf ( detail, sizeof ( detail ), "top edge at %d, above the reserved menu bar strip (%d)", fr.t, WindowLayoutReservedTop () );
         RiUiQaNote ( view.c_str (), "drag-lost", before.frameName.c_str (), detail, 2 );
     }
+    std::vector<std::string> moved;                          // what the dragged window now covers is not buried
+    for ( std::map<std::string, Rect>::const_iterator it = before.parts.begin (); it != before.parts.end (); ++it ) moved.push_back ( it->first );
+    if ( !before.frameName.empty () ) moved.push_back ( before.frameName );
+    RiUiQaSetMovedWindow ( moved );
     RiUiQaCheck ( view.c_str () );
+    RiUiQaSetMovedWindow ( std::vector<std::string> () );
 }
 
 void CheckResize ( const std::string &view, const Win &before, bool small )

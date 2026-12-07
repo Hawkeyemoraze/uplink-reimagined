@@ -19,6 +19,7 @@
 
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/sw_interface.h"
 
 #include "reimagined/core/hudbuttons.h"
 #include "reimagined/core/hooks.h"          // RiRunHudUpdates (ZephyrOS shell)
@@ -187,8 +188,21 @@ void RiHudOpsClose ()
     OpsRemoveItems ();
 }
 
+// The Tools (software) menu closes on a press on anything else, like a start menu: it used to stay
+// open over server screens and hide their buttons. A press on nothing already closes it on release
+// (opengl.cpp); its own toolbar button and the dock (its Tools tile) toggle it themselves.
+static void SoftwareMenuMouseDown ( const char *name )
+{
+    if ( !name || !game || !game->IsRunning () || !SWInterface::IsVisibleSoftwareMenu () ) return;
+    static const char *own [] = { "hud_swmenu", "hud_software", "hud_version", "ri_zos_dock", "ri_zos_menu", "tooltip" };
+    for ( size_t i = 0; i < sizeof ( own ) / sizeof ( own [0] ); ++i )
+        if ( strncmp ( name, own [i], strlen ( own [i] ) ) == 0 ) return;
+    SWInterface::ToggleSoftwareMenu ();
+}
+
 void RiHudOpsMouseDown ( const char *buttonName )
 {
+    SoftwareMenuMouseDown ( buttonName );
     if ( !g_opsOpen ) return;
     if ( buttonName && ( strncmp ( buttonName, RI_OPS_ITEM, strlen ( RI_OPS_ITEM ) ) == 0 ||
                          strcmp ( buttonName, RI_OPS_BUTTON ) == 0 ) ) return;

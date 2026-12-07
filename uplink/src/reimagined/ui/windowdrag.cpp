@@ -340,6 +340,13 @@ static bool IsGrip ( const char *name )
 	return false;
 }
 
+// Where a button is, or ends up when it is sliding in (menus start their rows off screen)
+static void EndGeom ( Button *b, int &x, int &y, int &w, int &h )
+{
+	x = b->x; y = b->y; w = b->width; h = b->height;
+	EclAnimationTarget ( b->name, &x, &y, &w, &h );
+}
+
 // What the player sees of a panel: the box of its buttons that are on screen now, plus the frame the
 // screen draws around them. Buttons with no size, or left of or above the screen (hidden, or still
 // sliding in like a menu screen's options), do not count.
@@ -349,11 +356,14 @@ static Rect FrameOf ( const PanelState *ps )
 	bool any = false;
 	for ( std::set<std::string>::const_iterator n = ps->members.begin (); n != ps->members.end (); ++n ) {
 		Button *m = EclGetButton ( (char *) n->c_str () );
-		if ( !m || m->width <= 0 || m->height <= 0 || m->x < 0 || m->y < 0 ) continue;
-		if ( !any || m->x < f.l ) f.l = m->x;
-		if ( !any || m->y < f.t ) f.t = m->y;
-		if ( !any || m->x + m->width > f.r ) f.r = m->x + m->width;
-		if ( !any || m->y + m->height > f.b ) f.b = m->y + m->height;
+		if ( !m ) continue;
+		int mx, my, mw, mh;
+		EndGeom ( m, mx, my, mw, mh );						// a row sliding in counts where it stops
+		if ( mw <= 0 || mh <= 0 || mx < 0 || my < 0 ) continue;
+		if ( !any || mx < f.l ) f.l = mx;
+		if ( !any || my < f.t ) f.t = my;
+		if ( !any || mx + mw > f.r ) f.r = mx + mw;
+		if ( !any || my + mh > f.b ) f.b = my + mh;
 		any = true;
 	}
 	if ( !any ) f = ps->rect;
@@ -471,7 +481,9 @@ static void AnchorsFor ( const std::string &name, char &h, char &v )
 
 static Geom MakeGeom ( Button *b )
 {
-	Geom g = { b->name, b->x, b->y, b->width, b->height, 'a', 'a' };
+	int x, y, w, h;
+	EndGeom ( b, x, y, w, h );
+	Geom g = { b->name, x, y, w, h, 'a', 'a' };
 	AnchorsFor ( g.name, g.ah, g.av );
 	return g;
 }
@@ -573,7 +585,9 @@ static void SnapshotPlaced ( PanelState *ps )
 	for ( std::set<std::string>::iterator n = ps->members.begin (); n != ps->members.end (); ++n ) {
 		Button *b = EclGetButton ( (char *) n->c_str () );
 		if ( !b ) continue;
-		Rect r = { b->x, b->y, b->x + b->width, b->y + b->height };
+		int x, y, w, h;
+		EndGeom ( b, x, y, w, h );						// a row sliding in is placed where it stops
+		Rect r = { x, y, x + w, y + h };
 		ps->placed [*n] = r;
 	}
 }
@@ -686,6 +700,7 @@ static void PanelFollow ( PanelState *ps )
 	for ( int i = 0; i < EclGetNumButtons (); ++i ) {
 		Button *b = EclGetButtonAtIndex ( i );
 		if ( !b || !b->name || IsGrip ( b->name ) ) continue;
+		if ( EclAnimationTarget ( b->name, NULL, NULL, NULL, NULL ) ) continue;	// still sliding in: looked at where it stops
 		if ( ps->members.count ( b->name ) ) {
 			std::map<std::string, Rect>::const_iterator pl = ps->placed.find ( b->name );
 			if ( pl != ps->placed.end () && pl->second.l == b->x && pl->second.t == b->y &&
@@ -904,6 +919,41 @@ static bool ToolSync ( int pid, Rect *box = NULL )
 	return true;
 }
 
+static std::map<int, Rect> toolsettled;			// tool windows put down (not following the mouse), by pid
+
+// A tool window the player put down stays between the menu bar and the dock, and one put down exactly
+// on another tool window steps below it (two tools started in a row used to sit on top of each other).
+static void ToolSettle ( int pid, UplinkTask *task, Rect box )
+{
+	bool following = task->followmouse && game->GetInterface ()->GetTaskManager ()->GetTargetProgram () == task;
+	if ( following || ( dragging && !dragispanel && nummembers > 0 && PidFromName ( members [0] ) == pid ) ) {
+		toolsettled.erase ( pid );
+		return;
+	}
+	std::vector<std::string> names;
+	ToolButtons ( pid, names );
+	for ( size_t i = 0; i < names.size (); ++i )
+		if ( EclAnimationTarget ( (char *) names [i].c_str (), NULL, NULL, NULL, NULL ) ) return;	// still sliding
+	int dx = 0, dy = 0;
+	if ( !toolsettled.count ( pid ) ) {
+		for ( std::map<int, Rect>::const_iterator o = toolsettled.begin (); o != toolsettled.end (); ++o )
+			if ( o->first != pid && abs ( o->second.l - box.l ) <= 3 && abs ( o->second.t - box.t ) <= 3 ) {
+				dy = o->second.b - box.t + 4;
+				break;
+			}
+	}
+	Rect moved = { box.l, box.t + dy, box.r, box.b + dy };
+	int kx = 0, ky = 0;
+	KeepOnScreen ( moved, kx, ky );
+	dx += kx; dy += ky;
+	if ( dx != 0 || dy != 0 ) {
+		for ( size_t i = 0; i < names.size (); ++i ) EclMoveButtonBy ( (char *) names [i].c_str (), dx, dy );
+		ToolShift ( pid, dx, dy );
+		box.l += dx; box.r += dx; box.t += dy; box.b += dy;
+	}
+	toolsettled [pid] = box;
+}
+
 void WindowLayoutToolsTick ()
 {
 	if ( !game || !game->IsRunning () ) return;
@@ -911,8 +961,11 @@ void WindowLayoutToolsTick ()
 	for ( int i = 0; i < PANEL_COUNT; ++i ) PanelFollow ( &panelstate [i] );
 	for ( int t = 0; t < SvbNumTasks (); ++t ) {
 		TaskWrapper *tw = SvbGetTaskWrapperAtIndex ( t );
-		if ( tw && tw->task ) ToolSync ( tw->pid );
+		Rect box;
+		if ( tw && tw->task && ToolSync ( tw->pid, &box ) ) ToolSettle ( tw->pid, (UplinkTask *) tw->task, box );
 	}
+	for ( std::map<int, Rect>::iterator t = toolsettled.begin (); t != toolsettled.end (); )
+		if ( !SvbGetTask ( t->first ) ) toolsettled.erase ( t++ ); else ++t;
 	// windows that closed: drop their sizes and grips
 	for ( std::map<int, ToolSize>::iterator t = toolsizes.begin (); t != toolsizes.end (); ) {
 		std::vector<std::string> names;
@@ -1084,8 +1137,14 @@ bool WindowLayoutNudge ( int dx, int dy )
 	LayoutLoad ();
 	std::map<std::string, LayoutEntry>::iterator found = layout.find ( selkey );
 	if ( found == layout.end () ) { LayoutEntry z = { 0, 0, 0, 0 }; found = layout.insert ( std::make_pair ( selkey, z ) ).first; }
-	found->second.dx += dx;
-	found->second.dy += dy;
+	if ( selpanel >= 0 ) {										// where the panel is now (see MouseUp)
+		found->second.dx = panelstate [selpanel].rect.l - panelstate [selpanel].built.l;
+		found->second.dy = panelstate [selpanel].rect.t - panelstate [selpanel].built.t;
+	}
+	else {
+		found->second.dx += dx;
+		found->second.dy += dy;
+	}
 	LayoutSave ();
 	return true;
 }
@@ -1344,11 +1403,14 @@ static void DragMove ( int x, int y )
 		bool any = false;
 		for ( int i = 0; i < nummembers; ++i ) {
 			Button *mb = EclGetButton ( members [i] );
-			if ( !mb || mb->width <= 0 || mb->height <= 0 || mb->x < 0 || mb->y < 0 ) continue;	// hidden parts
-			if ( !any || mb->x < startL ) startL = mb->x;
-			if ( !any || mb->y < startT ) startT = mb->y;
-			if ( !any || mb->x + mb->width  > startR ) startR = mb->x + mb->width;
-			if ( !any || mb->y + mb->height > startB ) startB = mb->y + mb->height;
+			if ( !mb ) continue;
+			int mx, my, mw, mh;
+			EndGeom ( mb, mx, my, mw, mh );					// a row sliding in counts where it stops
+			if ( mw <= 0 || mh <= 0 || mx < 0 || my < 0 ) continue;	// hidden parts
+			if ( !any || mx < startL ) startL = mx;
+			if ( !any || my < startT ) startT = my;
+			if ( !any || mx + mw  > startR ) startR = mx + mw;
+			if ( !any || my + mh > startB ) startB = my + mh;
 			any = true;
 		}
 		if ( dragispanel ) {								// and the frame the screen draws round it
@@ -1734,11 +1796,13 @@ static void PanelApply ( int which, int screencode )
 		P->members.insert ( m->name );
 		std::string prefix = NamePrefix ( m->name );
 		if ( !prefix.empty () ) P->prefixes.insert ( prefix );
-		if ( m->width <= 0 || m->height <= 0 ) continue;		// markers draw nothing: not part of the box
-		if ( !any || m->x < P->rect.l ) P->rect.l = m->x;
-		if ( !any || m->y < P->rect.t ) P->rect.t = m->y;
-		if ( !any || m->x + m->width > P->rect.r ) P->rect.r = m->x + m->width;
-		if ( !any || m->y + m->height > P->rect.b ) P->rect.b = m->y + m->height;
+		int mx, my, mw, mh;
+		EndGeom ( m, mx, my, mw, mh );						// a row still sliding in counts where it stops
+		if ( mw <= 0 || mh <= 0 ) continue;					// markers draw nothing: not part of the box
+		if ( !any || mx < P->rect.l ) P->rect.l = mx;
+		if ( !any || my < P->rect.t ) P->rect.t = my;
+		if ( !any || mx + mw > P->rect.r ) P->rect.r = mx + mw;
+		if ( !any || my + mh > P->rect.b ) P->rect.b = my + mh;
 		any = true;
 	}
 	P->before.clear ();
@@ -1911,8 +1975,14 @@ bool WindowDragMouseUp ()
 			std::map<std::string, LayoutEntry>::iterator found = layout.find ( dragkey );
 			if ( found == layout.end () ) { LayoutEntry z = { 0, 0, 0, 0 }; found = layout.insert ( std::make_pair ( dragkey, z ) ).first; }
 			LayoutEntry &o = found->second;
-			o.dx += appliedX;
-			o.dy += appliedY;
+			if ( dragispanel ) {					// where the panel is now: an entry kept on screen earlier was not
+				o.dx = P->rect.l - P->built.l;		// where it was drawn, and adding to it would drift
+				o.dy = P->rect.t - P->built.t;
+			}
+			else {
+				o.dx += appliedX;
+				o.dy += appliedY;
+			}
 			if ( abs ( o.dx ) > WINDOWLAYOUT_LIMIT ) o.dx = o.dx < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
 			if ( abs ( o.dy ) > WINDOWLAYOUT_LIMIT ) o.dy = o.dy < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
 			LayoutSave ();
@@ -1950,6 +2020,15 @@ bool WindowLayoutPanelInfo ( int which, std::string &key, int &x, int &y, int &w
 	Rect f = FrameOf ( ps );
 	x = f.l; y = f.t; w = f.r - f.l; h = f.b - f.t;
 	native = ps->native;
+	return true;
+}
+
+bool WindowLayoutPanelOffset ( int which, int &dx, int &dy )
+{
+	InitPanels ();
+	if ( which < 0 || which >= PANEL_COUNT || !PanelLive ( &panelstate [which] ) ) return false;
+	dx = panelstate [which].rect.l - panelstate [which].built.l;
+	dy = panelstate [which].rect.t - panelstate [which].built.t;
 	return true;
 }
 

@@ -22,6 +22,7 @@ namespace {
 
 std::vector<RiUiQaFinding> g_findings;
 std::set<std::string>      g_seen;
+std::set<std::string>      g_moved;         // the window the harness just put somewhere (RiUiQaSetMovedWindow)
 
 std::string Normalise ( const std::string &s )      // digits -> '#', so "link 3" and "link 7" are one finding
 {
@@ -73,6 +74,7 @@ void RiUiQaNote ( const char *view, const char *rule, const char *button, const 
 }
 
 const std::vector<RiUiQaFinding> &RiUiQaFindings () { return g_findings; }
+void RiUiQaSetMovedWindow ( const std::vector<std::string> &names ) { g_moved.clear (); g_moved.insert ( names.begin (), names.end () ); }
 void RiUiQaClear () { g_findings.clear (); g_seen.clear (); }
 
 int RiUiQaCheck ( const char *view )
@@ -149,6 +151,7 @@ int RiUiQaCheck ( const char *view )
                 Button *t = EclGetButton ( top );
                 if ( !t || Inside ( BoxOf ( t ), x ) ) continue;
                 if ( strncmp ( top, "msgbox_", 7 ) == 0 || strncmp ( top, "ri_c6_ask", 9 ) == 0 ) continue;      // a modal dialog covers what is behind it
+                if ( g_moved.count ( top ) && !g_moved.count ( b->name ) ) continue;    // the window just dragged there covers it, as it would on any desktop
                 ++covered;
                 if ( coverer.empty () ) coverer = top;
             }

@@ -331,6 +331,21 @@ void EclMoveButtonBy ( char *name, int dx, int dy )
 
 }
 
+// ReImagined: where a button that is sliding in ends up, for windows that measure themselves while it moves
+bool EclAnimationTarget ( char *name, int *x, int *y, int *w, int *h )
+{
+
+	int animindex = EclIsAnimationActive ( name );
+	if ( !anims.ValidIndex ( animindex ) ) return false;
+	Animation *anim = anims [animindex];
+	bool moves = anim->dX != 0.0f || anim->dY != 0.0f, sizes = anim->dW != 0.0f || anim->dH != 0.0f;
+	if ( !moves && !sizes ) return false;					// a caption change only: the button stays where it is
+	if ( moves ) { if ( x ) *x = anim->targetX; if ( y ) *y = anim->targetY; }
+	if ( sizes ) { if ( w ) *w = anim->targetW; if ( h ) *h = anim->targetH; }
+	return true;
+
+}
+
 void EclButtonBringToFront ( char *name )
 {
 
