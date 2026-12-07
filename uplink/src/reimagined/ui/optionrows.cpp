@@ -49,8 +49,7 @@ void RiOptionCaption ( const char *optionName, char *out, int size )
     }
     std::string key = std::string ( "options.caption." ) + optionName;
     const char *t = UT ( key.c_str (), english.c_str () );
-    strncpy ( out, t, size - 1 );
-    out [size - 1] = '\0';
+    UplinkStrncpy ( out, t, size );
 }
 
 RiOptionRowPos RiOptionRowAt ( int i, int n, int screenW, int screenH )
