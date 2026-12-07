@@ -1677,14 +1677,17 @@ static void MovePanelBy ( int dx, int dy )
 	SnapshotPlaced ( P );
 }
 
-static void KeepPanelsOnScreen ();
+static void KeepPanelsOnScreen ( bool grew );
 
+// A strip that grows pushes the windows on show out of it; one that shrinks moves nothing (the shell
+// turning off clears the top strip first, and the bottom one still set must not push a window up then)
 void WindowLayoutSetReservedTop ( int px )
 {
 	if ( px < 0 ) px = 0;
 	if ( px > 200 ) px = 200;
+	bool grew = px > reservedtop;
 	reservedtop = px;
-	KeepPanelsOnScreen ();
+	KeepPanelsOnScreen ( grew );
 }
 
 void WindowLayoutSetReservedBottom ( int px )
@@ -1692,8 +1695,9 @@ void WindowLayoutSetReservedBottom ( int px )
 	if ( px < 0 ) px = 0;
 	if ( px > 200 ) px = 200;
 	if ( px == reservedbottom ) return;
+	bool grew = px > reservedbottom;
 	reservedbottom = px;
-	KeepPanelsOnScreen ();
+	KeepPanelsOnScreen ( grew );
 }
 
 int WindowLayoutReservedBottom ()
@@ -1701,8 +1705,9 @@ int WindowLayoutReservedBottom ()
 	return reservedbottom;
 }
 
-// Panels on show move inside the strips kept clear at once
-static void KeepPanelsOnScreen ()
+// Panels on show move inside the strips kept clear at once (only when a strip grew; native panels
+// always take the new box, which can be larger again)
+static void KeepPanelsOnScreen ( bool grew )
 {
 	InitPanels ();
 	PanelState *keep = P;
@@ -1710,6 +1715,7 @@ static void KeepPanelsOnScreen ()
 		P = &panelstate [i];
 		if ( !PanelLive ( P ) ) continue;
 		if ( P->native ) { RebuildPanel ( P ); continue; }		// it takes a box below the new top
+		if ( !grew ) continue;
 		int kx = 0, ky = 0;
 		KeepOnScreen ( FrameOf ( P ), kx, ky );
 		MovePanelBy ( kx, ky );

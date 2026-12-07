@@ -422,6 +422,39 @@ bool TestRemote ( std::string &error )
     if ( !below ) return Fail ( error, "the remote screen did not move below the reserved top" );
     if ( !rebuilt ) return Fail ( error, "the remote screen was built under the reserved top" );
     if ( !stopped ) return Fail ( error, "a drag took the remote screen under the reserved top" );
+
+    // Strips that go away (the ZephyrOS shell turned off, which clears the top strip first) never push a
+    // window: with the bottom strip still set for a moment, the screen used to be pushed up under the
+    // classic HUD's top bar. The window is too tall for both strips here, so the top one holds it.
+    int savedTop = WindowLayoutReservedTop (), savedBottom = WindowLayoutReservedBottom ();
+    WindowLayoutSetReservedTop ( 0 );
+    WindowLayoutSetReservedBottom ( 0 );
+    ri->RunScreen ( index, comp );
+    std::string pkey;
+    int px = 0, py = 0, pw = 0, ph = 0;
+    bool pnative = false;
+    if ( !WindowLayoutPanelInfo ( 1, pkey, px, py, pw, ph, pnative ) ) return Fail ( error, "the remote screen is not a panel on show" );
+    int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+    int strip = screenh - 22 - ph + 10;
+    if ( strip > 0 && strip <= 200 ) {
+        WindowLayoutSetReservedTop ( 22 );
+        WindowLayoutSetReservedBottom ( strip );
+        title = EclGetButton ( (char *) "linksscreen_maintitle" );
+        int yOn = title ? title->y : -1;
+        WindowLayoutSetReservedTop ( 0 );
+        WindowLayoutSetReservedBottom ( 0 );
+        title = EclGetButton ( (char *) "linksscreen_maintitle" );
+        int yOff = title ? title->y : -1;
+        WindowLayoutSetReservedTop ( savedTop );
+        WindowLayoutSetReservedBottom ( savedBottom );
+        WindowLayoutReset ();
+        char moved [96];
+        snprintf ( moved, sizeof ( moved ), "title y %d with the strips, %d after", yOn, yOff );
+        if ( yOn < 0 || yOff != yOn ) return Fail ( error, "turning the strips off moved the remote screen (%s)", moved );
+    } else {
+        WindowLayoutSetReservedTop ( savedTop );
+        WindowLayoutSetReservedBottom ( savedBottom );
+    }
     return true;
 }
 

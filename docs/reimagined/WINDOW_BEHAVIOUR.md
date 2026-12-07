@@ -30,7 +30,7 @@ windows too, with no edit mode needed:
   below the ZephyrOS menu bar and above the dock (`WindowLayoutSetReservedTop` / `...Bottom`, set by
   the shell each frame; windows on show move in at once when the shell turns on). The bottom strip is the
   dock's whole click zone (`ZOS_DOCK_RESERVED`: the shelf plus the room its tiles rise into), since the dock
-  takes every click there. Eclipse draws no button left of or above the screen, so a window half off screen
+  takes every click there. A strip that goes away (the shell turned off) moves nothing. Eclipse draws no button left of or above the screen, so a window half off screen
   used to lose parts (the Gateway window vanished in a corner).
 - **Resize:** the corner grips and the band just inside the window's edge. A screen that does not lay
   itself out never gets smaller than it was drawn for (its text would overlap); a list screen builds fewer
