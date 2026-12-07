@@ -231,7 +231,15 @@ void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clic
     g_radius = 0;
 }
 
+// baseBlurred / basePlain: how solid the dark base is over a blurred, or an unblurred, background
+static void GlassPanel ( int x, int y, int w, int h, bool glow, float baseBlurred, float basePlain );
+
 void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
+{
+    GlassPanel ( x, y, w, h, glow, 0.55f, 0.92f );
+}
+
+static void GlassPanel ( int x, int y, int w, int h, bool glow, float baseBlurred, float basePlain )
 {
     RiRGB a = RiThemeColour ( "PanelBackgroundA", RiPal ( RI_PAL_GLASSBOTTOM ) );
     RiRGB b = RiThemeColour ( "PanelBackgroundB", RiPal ( RI_PAL_GLASSTOP ) );
@@ -250,7 +258,7 @@ void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
     bool blurred = RiThemeBlur ()
                    && !( app && app->GetOptions () && app->GetOptions ()->IsOptionEqualTo ( "graphics_blur", 0 ) )
                    && GciBlurRegion ( x, y, w, h );
-    float baseAlpha = blurred ? 0.55f : 0.92f;
+    float baseAlpha = blurred ? baseBlurred : basePlain;
     RiDrawVGradient ( x, y, w, h, base, baseAlpha, base, baseAlpha );
 
     // Panels are a little more solid than buttons so body text stays readable.
@@ -318,7 +326,9 @@ void RiInstallCpuBarTheme ()
 bool RiGlassPanelBox ( int x, int y, int w, int h )
 {
     if ( !RiThemeGlassButtons () ) return false;
-    RiDrawGlassPanel ( x, y, w, h, false );
+    // A window's background: solid, so a window moved over another (or over a list) never shows
+    // the text behind it. The frost only tints it.
+    GlassPanel ( x, y, w, h, false, 0.9f, 1.0f );
     return true;
 }
 

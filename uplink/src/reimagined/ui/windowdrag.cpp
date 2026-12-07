@@ -71,7 +71,7 @@ static int reservedtop = 0;						// Rows at the top of the screen kept clear (a 
 enum { EDGE_L = 1, EDGE_R = 2, EDGE_T = 4, EDGE_B = 8 };
 #define WINDOWDRAG_EDGE     6					// Pixels inside the panel's border that grab the edge
 #define WINDOWDRAG_ZONE     48					// Border band whose buttons keep their size and follow the edge
-#define WINDOWDRAG_MINPCT   55					// A panel can shrink to this percentage of its built size
+#define WINDOWDRAG_MINPCT   55					// A list screen's panel can shrink to this percentage of its built height
 #define WINDOWDRAG_GRIP     12					// Size of the corner grips
 static int resizeedges = 0;						// EDGE_* being dragged, 0 = moving the window
 static Rect resizerect = { 0, 0, 0, 0 };		// Panel box during the resize
@@ -281,11 +281,21 @@ struct PanelState {
 	int cachedbase, cachedrows;					// Rows handed out since the screen was built: the screen must
 												// remove exactly the rows it made, even after the layout changed
 	int framex, framey;							// A frame the screen draws around its buttons (glass windows)
+	bool native;								// The screen lays itself out in the box it is given
+												// (WindowLayoutPanelBox): built again after a move or resize
+	Rect deflt;									// Native: the box it takes by default (layout entries count from it)
+	Rect box;									// Native: the box it was built in
+	int minw, minh;								// Native: the smallest box it works in
+	std::map<std::string, Rect> placed;			// Members' boxes as this file last left them: one that differs
+												// was built again by the screen, in its built coordinates
 };
 enum { PANEL_LOCAL = 0, PANEL_REMOTE = 1, PANEL_COUNT = 2 };
 static PanelState panelstate [PANEL_COUNT];
 static PanelState *P = &panelstate [PANEL_LOCAL];	// the panel being worked on
 static bool panelsinit = false;
+static PanelState *building = NULL;				// the panel between its Begin and Apply
+static bool nativeoverride = false;				// a live resize: WindowLayoutPanelBox hands out nativebox
+static Rect nativebox = { 0, 0, 0, 0 };
 
 static void InitPanels ()
 {
@@ -304,8 +314,10 @@ static void InitPanels ()
 		panelstate [i].rows = false;
 		panelstate [i].cachedrows = -1;
 		panelstate [i].framex = panelstate [i].framey = 0;
+		panelstate [i].native = false;
+		panelstate [i].minw = panelstate [i].minh = 0;
 		Rect z = { 0, 0, 0, 0 };
-		panelstate [i].rect = panelstate [i].built = z;
+		panelstate [i].rect = panelstate [i].built = panelstate [i].deflt = panelstate [i].box = z;
 	}
 }
 
@@ -347,6 +359,13 @@ static Rect FrameOf ( const PanelState *ps )
 	f.l -= ps->framex; f.r += ps->framex;
 	f.t -= ps->framey; f.b += ps->framey;
 	return f;
+}
+
+// A button with no size at the screen's origin marks that a screen is up ("dialogscreen", a glass window's
+// drawing hook): nothing is drawn at its place, so it never moves (moved off screen it would not be drawn)
+static bool IsMarker ( const Button *b )
+{
+	return b->x == 0 && b->y == 0 && ( b->width <= 0 || b->height <= 0 );
 }
 
 static bool Inside ( const Rect &r, int x, int y )
@@ -524,12 +543,18 @@ static void MapAnchored ( char anchor, int lo, int len, int a0, int a1, int b0, 
 
 static void MapGeom ( const Geom &g, const Rect &from, const Rect &to, const Flow *flow )
 {
+	if ( ( g.w <= 0 || g.h <= 0 ) && g.x == 0 && g.y == 0 ) return;		// a marker (IsMarker): left where it is
 	int l, r, t, b;
 	if ( g.ah == 'a' ) { l = MapSpan ( g.x, from.l, from.r, to.l, to.r ); r = MapSpan ( g.x + g.w, from.l, from.r, to.l, to.r ); }
 	else MapAnchored ( g.ah, g.x, g.w, from.l, from.r, to.l, to.r, l, r );
 	if ( g.av != 'a' ) MapAnchored ( g.av, g.y, g.h, from.t, from.b, to.t, to.b, t, b );
 	else if ( flow ) { t = FlowMap ( g.y, from, to, *flow ); b = FlowMap ( g.y + g.h, from, to, *flow ); }
 	else { t = MapSpan ( g.y, from.t, from.b, to.t, to.b ); b = MapSpan ( g.y + g.h, from.t, from.b, to.t, to.b ); }
+	if ( g.w <= 0 || g.h <= 0 ) {						// a bar that has not grown yet: only its place follows
+		Button *bt = EclGetButton ( (char *) g.name.c_str () );
+		if ( bt ) { bt->x = l; bt->y = t; }
+		return;
+	}
 	SetButtonRect ( g.name.c_str (), l, t, r - l, b - t );
 }
 
@@ -537,6 +562,18 @@ static void PlaceGrips ()
 {
 	SetButtonRect ( P->grips [0], P->rect.l, P->rect.b - WINDOWDRAG_GRIP, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
 	SetButtonRect ( P->grips [1], P->rect.r - WINDOWDRAG_GRIP, P->rect.b - WINDOWDRAG_GRIP, WINDOWDRAG_GRIP, WINDOWDRAG_GRIP );
+}
+
+// Notes where every member of the panel is now, so PanelFollow can tell which ones the screen built again
+static void SnapshotPlaced ( PanelState *ps )
+{
+	ps->placed.clear ();
+	for ( std::set<std::string>::iterator n = ps->members.begin (); n != ps->members.end (); ++n ) {
+		Button *b = EclGetButton ( (char *) n->c_str () );
+		if ( !b ) continue;
+		Rect r = { b->x, b->y, b->x + b->width, b->y + b->height };
+		ps->placed [*n] = r;
+	}
 }
 
 // Lays the panel out in the box r: buttons the screen built map from their built boxes,
@@ -549,6 +586,7 @@ static void LayoutPanelInto ( const Rect &r, const std::vector<Geom> *later, con
 	if ( later ) for ( size_t i = 0; i < later->size (); ++i ) MapGeom ( (*later) [i], laterfrom, r, NULL );
 	P->rect = r;
 	PlaceGrips ();
+	SnapshotPlaced ( P );
 }
 
 // The diagonal ridges of a corner grip
@@ -579,9 +617,12 @@ static void DrawRidges ( Button *button, bool left, bool lit )
 	glEnd ();
 }
 
+// The family a button's name belongs to: up to the first '_' ("status_", "memory_"), or the second
+// for feature screens ("ri_b5_"), so one feature's dialog is not taken for another feature's panel
 static std::string NamePrefix ( const char *name )
 {
 	const char *u = strchr ( name, '_' );
+	if ( u && u - name == 2 && strncmp ( name, "ri", 2 ) == 0 && strchr ( u + 1, '_' ) ) u = strchr ( u + 1, '_' );
 	return u ? std::string ( name, u - name + 1 ) : std::string ();
 }
 
@@ -616,6 +657,51 @@ static void CollectPanel ( std::vector<std::string> &names )
 	}
 }
 
+// A button the screen made after it was built (a list refilled, a page changed): one of the screen's
+// name families, not a tool window's or another panel's, inside the box the screen built
+static bool LateButton ( const PanelState *ps, Button *b )
+{
+	if ( ps->before.count ( b->name ) || IsToolButton ( b->name ) || strncmp ( b->name, "hud_", 4 ) == 0 ) return false;
+	for ( int i = 0; i < PANEL_COUNT; ++i )
+		if ( &panelstate [i] != ps && panelstate [i].members.count ( b->name ) ) return false;
+	std::string prefix = NamePrefix ( b->name );
+	if ( prefix.empty () || !ps->prefixes.count ( prefix ) ) return false;
+	const int tol = 4;
+	return b->x >= ps->built.l - tol && b->y >= ps->built.t - tol &&
+		   b->x + b->width <= ps->built.r + tol && b->y + b->height <= ps->built.b + tol;
+}
+
+// A moved or resized panel: buttons its screen builds again later come at the screen's own
+// coordinates, so they are put where the panel has them now, the same way its first buttons were.
+static void PanelFollow ( PanelState *ps )
+{
+	if ( ps->native || ( dragging && dragispanel && P == ps ) || !PanelLive ( ps ) ) return;
+	if ( ps->rect.l == ps->built.l && ps->rect.t == ps->built.t && ps->rect.r == ps->built.r && ps->rect.b == ps->built.b ) return;
+	PanelState *keep = P;
+	P = ps;
+	Flow flow;
+	bool flowok = false, flowdone = false, changed = false;
+	for ( int i = 0; i < EclGetNumButtons (); ++i ) {
+		Button *b = EclGetButtonAtIndex ( i );
+		if ( !b || !b->name || IsGrip ( b->name ) ) continue;
+		if ( ps->members.count ( b->name ) ) {
+			std::map<std::string, Rect>::const_iterator pl = ps->placed.find ( b->name );
+			if ( pl != ps->placed.end () && pl->second.l == b->x && pl->second.t == b->y &&
+				 pl->second.r == b->x + b->width && pl->second.b == b->y + b->height ) continue;
+		}
+		else if ( !LateButton ( ps, b ) ) continue;
+		if ( !flowdone ) {
+			flowdone = true;
+			flowok = BuildFlow ( ps->orig, ps->built, ( ps->rect.b - ps->rect.t ) - ( ps->built.b - ps->built.t ), flow );
+		}
+		MapGeom ( MakeGeom ( b ), ps->built, ps->rect, flowok ? &flow : NULL );
+		ps->members.insert ( b->name );
+		changed = true;
+	}
+	if ( changed ) SnapshotPlaced ( ps );
+	P = keep;
+}
+
 static std::string PanelKey ( int screencode )
 {
 	char key [64];
@@ -637,7 +723,7 @@ static bool FindPanel ( char *buttonname )
 
 	std::vector<std::string> names;
 	CollectPanel ( names );
-	for ( size_t i = 0; i < names.size (); ++i ) AddMember ( names [i].c_str () );
+	for ( size_t i = 0; i < names.size (); ++i ) { AddMember ( names [i].c_str () ); P->members.insert ( names [i] ); }
 
 	dragkey = PanelKey ( P->screen );
 	dragispanel = true;
@@ -658,7 +744,7 @@ static bool FindPanelAt ( int x, int y )
 		P = ps;
 		std::vector<std::string> names;
 		CollectPanel ( names );
-		for ( size_t k = 0; k < names.size (); ++k ) AddMember ( names [k].c_str () );
+		for ( size_t k = 0; k < names.size (); ++k ) { AddMember ( names [k].c_str () ); P->members.insert ( names [k] ); }
 		dragkey = PanelKey ( P->screen );
 		dragispanel = true;
 		return nummembers > 0;
@@ -819,6 +905,8 @@ static bool ToolSync ( int pid, Rect *box = NULL )
 void WindowLayoutToolsTick ()
 {
 	if ( !game || !game->IsRunning () ) return;
+	InitPanels ();
+	for ( int i = 0; i < PANEL_COUNT; ++i ) PanelFollow ( &panelstate [i] );
 	for ( int t = 0; t < SvbNumTasks (); ++t ) {
 		TaskWrapper *tw = SvbGetTaskWrapperAtIndex ( t );
 		if ( tw && tw->task ) ToolSync ( tw->pid );
@@ -841,6 +929,77 @@ void WindowLayoutToolsTick ()
 //
 
 static void MovePanelBy ( int dx, int dy );
+
+//
+// Native panels: screens that lay themselves out in the box they are given (WindowLayoutPanelBox)
+//
+
+// The smallest and largest box the panel may have, and wholly on screen below the reserved top
+static void ClampNativeBox ( const PanelState *ps, Rect &r )
+{
+	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+	int fx = ps->framex, fy = ps->framey;
+	int maxw = screenw - 2 * fx, maxh = screenh - reservedtop - 2 * fy;
+	int w = r.r - r.l, h = r.b - r.t;
+	if ( w > maxw ) w = maxw;
+	if ( h > maxh ) h = maxh;
+	if ( w < ps->minw ) w = ps->minw;
+	if ( h < ps->minh ) h = ps->minh;
+	r.r = r.l + w; r.b = r.t + h;
+	if ( r.r > screenw - fx ) { r.l -= r.r - ( screenw - fx ); r.r = screenw - fx; }
+	if ( r.l < fx ) { r.r += fx - r.l; r.l = fx; }
+	if ( r.b > screenh - fy ) { r.t -= r.b - ( screenh - fy ); r.b = screenh - fy; }
+	if ( r.t < reservedtop + fy ) { r.b += reservedtop + fy - r.t; r.t = reservedtop + fy; }
+}
+
+// Where a native panel's box goes now that its buttons' box is ps->rect (moved or resized by the player)
+static Rect NativeBoxNow ( const PanelState *ps )
+{
+	Rect b = { ps->box.l + ( ps->rect.l - ps->built.l ), ps->box.t + ( ps->rect.t - ps->built.t ),
+			   ps->box.r + ( ps->rect.r - ps->built.r ), ps->box.b + ( ps->rect.b - ps->built.b ) };
+	return b;
+}
+
+// Remembers a native panel's box, counted from the box it takes by default
+static void SaveNative ( const PanelState *ps, const Rect &b )
+{
+	char key [64];
+	snprintf ( key, sizeof ( key ), "%s%d", ps->keyprefix, ps->screen );
+	LayoutLoad ();
+	LayoutEntry &o = layout [key];
+	o.dx = b.l - ps->deflt.l;
+	o.dy = b.t - ps->deflt.t;
+	o.dw = ( b.r - b.l ) - ( ps->deflt.r - ps->deflt.l );
+	o.dh = ( b.b - b.t ) - ( ps->deflt.b - ps->deflt.t );
+	int *v [4] = { &o.dx, &o.dy, &o.dw, &o.dh };
+	for ( int k = 0; k < 4; ++k )
+		if ( abs ( *v [k] ) > WINDOWLAYOUT_LIMIT ) *v [k] = *v [k] < 0 ? -WINDOWLAYOUT_LIMIT : WINDOWLAYOUT_LIMIT;
+	LayoutSave ();
+}
+
+// Builds the panel's screen again (it then takes its remembered place and size)
+static void RebuildPanel ( PanelState *ps )
+{
+	if ( !game || !game->IsRunning () || !PanelLive ( ps ) ) return;
+	if ( ps == &panelstate [PANEL_LOCAL] ) {
+		LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+		if ( li->InScreen () != SCREEN_NONE ) li->RunScreen ( li->InScreen (), li->screenindex );
+	}
+	else {
+		RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+		ri->RunScreen ( ri->currentscreenindex );
+	}
+}
+
+// A live resize: the screen is built again in box b at once, so it reflows while the edge moves
+static void RebuildNativeIn ( PanelState *ps, const Rect &b )
+{
+	nativeoverride = true;
+	nativebox = b;
+	RebuildPanel ( ps );
+	nativeoverride = false;
+}
 
 static bool editmode = false;
 static std::vector<std::string> selnames;		// the selected window's buttons
@@ -902,6 +1061,14 @@ bool WindowLayoutNudge ( int dx, int dy )
 	if ( selpanel >= 0 ) box = FrameOf ( &panelstate [selpanel] );
 	KeepOnScreen ( box, dx, dy );
 	if ( dx == 0 && dy == 0 ) return true;
+	if ( selpanel >= 0 && panelstate [selpanel].native ) {		// it lays itself out: build it again there
+		PanelState *ps = &panelstate [selpanel];
+		Rect b = NativeBoxNow ( ps );
+		b.l += dx; b.r += dx; b.t += dy; b.b += dy;
+		SaveNative ( ps, b );
+		RebuildPanel ( ps );
+		return true;
+	}
 	if ( selpanel >= 0 ) {
 		PanelState *keep = P;
 		P = &panelstate [selpanel];
@@ -1280,8 +1447,20 @@ static void DragMove ( int x, int y )
 			if ( bestY <= WINDOWDRAG_SNAP && ( resizeedges & ( EDGE_T | EDGE_B ) ) ) { if ( resizeedges & EDGE_T ) n.t = snapY; else n.b = snapY; }
 		}
 
-		int minw = ( P->built.r - P->built.l ) * WINDOWDRAG_MINPCT / 100;
-		int minh = ( P->built.b - P->built.t - P->consumed ) * WINDOWDRAG_MINPCT / 100;
+		// The smallest box: a screen that does not lay itself out was drawn for its built size, so it
+		// never gets narrower than that (its text would run into each other or out of the window), and
+		// only as much shorter as its lists and text areas can give up; a list screen builds fewer rows.
+		int minw = P->built.r - P->built.l;
+		int minh = P->built.b - P->built.t - P->consumed;
+		if ( P->rows ) minh = minh * WINDOWDRAG_MINPCT / 100;
+		else {
+			Flow flow;
+			if ( BuildFlow ( P->orig, P->built, -1, flow ) ) minh -= (int) ( flow.total * 7 / 10 );
+		}
+		if ( P->native ) {								// the smallest box its screen works in
+			minw = P->minw - ( ( P->box.r - P->box.l ) - ( P->built.r - P->built.l ) );
+			minh = P->minh - ( ( P->box.b - P->box.t ) - ( P->built.b - P->built.t ) );
+		}
 		int fx = P->framex, fy = P->framey;				// the frame stays on screen too
 		if ( screenw > 0 ) { if ( n.l < fx ) n.l = fx; if ( n.r > screenw - fx ) n.r = screenw - fx; }
 		if ( screenh > 0 ) { if ( n.t < reservedtop + fy ) n.t = reservedtop + fy; if ( n.b > screenh - fy ) n.b = screenh - fy; }
@@ -1289,6 +1468,14 @@ static void DragMove ( int x, int y )
 		if ( n.b - n.t < minh ) { if ( resizeedges & EDGE_T ) n.t = n.b - minh; else n.b = n.t + minh; }
 
 		if ( n.l == P->rect.l && n.r == P->rect.r && n.t == P->rect.t && n.b == P->rect.b ) return;
+		if ( P->native ) {								// it lays itself out again at the new size
+			Rect b = { P->box.l + ( n.l - P->built.l ), P->box.t + ( n.t - P->built.t ),
+					   P->box.r + ( n.r - P->built.r ), P->box.b + ( n.b - P->built.b ) };
+			ClampNativeBox ( P, b );
+			if ( b.l != P->box.l || b.t != P->box.t || b.r != P->box.r || b.b != P->box.b ) RebuildNativeIn ( P, b );
+			appliedX = 1;
+			return;
+		}
 		LayoutPanelInto ( n, &dragstart, resizerect );
 		appliedX = 1;										// something changed: the release must not click
 		return;
@@ -1332,13 +1519,16 @@ static void DragMove ( int x, int y )
 	int dy = wantY - appliedY;
 	if ( dx == 0 && dy == 0 ) return;
 
-	for ( int i = 0; i < nummembers; ++i )
-		EclMoveButtonBy ( members [i], dx, dy );		// Does nothing for a button that has gone
+	for ( int i = 0; i < nummembers; ++i ) {
+		Button *mb = EclGetButton ( members [i] );		// one that has gone is skipped, and markers stay put
+		if ( mb && !IsMarker ( mb ) ) EclMoveButtonBy ( members [i], dx, dy );
+	}
 	if ( !dragispanel && nummembers > 0 ) ToolShift ( PidFromName ( members [0] ), dx, dy );
 
 	if ( dragispanel ) {
 		P->rect.l += dx; P->rect.r += dx;
 		P->rect.t += dy; P->rect.b += dy;
+		SnapshotPlaced ( P );
 	}
 
 	appliedX = wantX;
@@ -1410,10 +1600,13 @@ void WindowLayoutApply ( int pid )
 static void MovePanelBy ( int dx, int dy )
 {
 	if ( dx == 0 && dy == 0 ) return;
-	for ( std::set<std::string>::iterator n = P->members.begin (); n != P->members.end (); ++n )
-		EclMoveButtonBy ( (char *) n->c_str (), dx, dy );
+	for ( std::set<std::string>::iterator n = P->members.begin (); n != P->members.end (); ++n ) {
+		Button *b = EclGetButton ( (char *) n->c_str () );
+		if ( b && !IsMarker ( b ) ) EclMoveButtonBy ( (char *) n->c_str (), dx, dy );	// markers stay put
+	}
 	P->rect.l += dx; P->rect.r += dx;
 	P->rect.t += dy; P->rect.b += dy;
+	SnapshotPlaced ( P );
 }
 
 void WindowLayoutSetReservedTop ( int px )
@@ -1426,6 +1619,7 @@ void WindowLayoutSetReservedTop ( int px )
 	for ( int i = 0; i < PANEL_COUNT; ++i ) {			// panels on show move down at once
 		P = &panelstate [i];
 		if ( !PanelLive ( P ) ) continue;
+		if ( P->native ) { RebuildPanel ( P ); continue; }		// it takes a box below the new top
 		int kx = 0, ky = 0;
 		KeepOnScreen ( FrameOf ( P ), kx, ky );
 		MovePanelBy ( kx, ky );
@@ -1445,6 +1639,34 @@ void WindowLayoutSetRemoteFrame ( int marginx, int marginy )
 	panelstate [PANEL_REMOTE].framey = marginy < 0 ? 0 : marginy;
 }
 
+void WindowLayoutPanelBox ( int &x, int &y, int &w, int &h, int minw, int minh )
+{
+	InitPanels ();
+	PanelState *ps = building;
+	if ( !ps || !game || !game->IsRunning () ) return;
+	int code = ps == &panelstate [PANEL_LOCAL] ? game->GetInterface ()->GetLocalInterface ()->InScreen () : ps->kind;
+	ps->native = true;
+	Rect d = { x, y, x + w, y + h };
+	ps->deflt = d;
+	ps->minw = minw < 16 ? 16 : minw;
+	ps->minh = minh < 16 ? 16 : minh;
+	Rect r = d;
+	if ( nativeoverride ) r = nativebox;
+	else {
+		LayoutLoad ();
+		char key [64];
+		snprintf ( key, sizeof ( key ), "%s%d", ps->keyprefix, code );
+		std::map<std::string, LayoutEntry>::iterator it = layout.find ( key );
+		if ( it != layout.end () ) {
+			r.l += it->second.dx; r.r += it->second.dx + it->second.dw;
+			r.t += it->second.dy; r.b += it->second.dy + it->second.dh;
+		}
+	}
+	ClampNativeBox ( ps, r );
+	ps->box = r;
+	x = r.l; y = r.t; w = r.r - r.l; h = r.b - r.t;
+}
+
 static void PanelBegin ( int which, int kind )
 {
 
@@ -1455,6 +1677,8 @@ static void PanelBegin ( int which, int kind )
 	P->rows = false;
 	P->cachedrows = -1;
 	P->framex = P->framey = 0;					// the screen's Create sets its frame again if it draws one
+	P->native = false;							// and asks for its box again if it lays itself out
+	building = P;
 
 	for ( int g = 0; g < 2; ++g )
 		if ( EclGetButton ( (char *) P->grips [g] ) ) EclRemoveButton ( (char *) P->grips [g] );
@@ -1473,9 +1697,11 @@ static void PanelApply ( int which, int screencode )
 
 	InitPanels ();
 	P = &panelstate [which];
+	building = NULL;
 
 	P->members.clear ();
 	P->prefixes.clear ();
+	P->placed.clear ();
 	P->screen = screencode;
 	bool any = false;
 	for ( int i = 0; i < EclGetNumButtons (); ++i ) {
@@ -1484,6 +1710,7 @@ static void PanelApply ( int which, int screencode )
 		P->members.insert ( m->name );
 		std::string prefix = NamePrefix ( m->name );
 		if ( !prefix.empty () ) P->prefixes.insert ( prefix );
+		if ( m->width <= 0 || m->height <= 0 ) continue;		// markers draw nothing: not part of the box
 		if ( !any || m->x < P->rect.l ) P->rect.l = m->x;
 		if ( !any || m->y < P->rect.t ) P->rect.t = m->y;
 		if ( !any || m->x + m->width > P->rect.r ) P->rect.r = m->x + m->width;
@@ -1515,6 +1742,11 @@ static void PanelApply ( int which, int screencode )
 		P->members.insert ( P->grips [g] );
 	}
 	PlaceGrips ();
+
+	if ( P->native ) {								// it built itself in the box the player gave it
+		SnapshotPlaced ( P );
+		return;
+	}
 
 	LayoutLoad ();
 	std::map<std::string, LayoutEntry>::iterator it = layout.find ( PanelKey ( screencode ) );
@@ -1599,6 +1831,18 @@ bool WindowDragMouseUp ()
 		}
 
 	}
+	else if ( dragging && dragispanel && P->native && !dragkey.empty () && ( resizeedges || appliedX != 0 || appliedY != 0 ) ) {
+
+		// A screen that lays itself out: remember its box and build it there
+		SaveNative ( P, NativeBoxNow ( P ) );
+		armed = false;
+		dragging = false;
+		resizeedges = 0;
+		dragstart.clear ();
+		RebuildPanel ( P );
+		return true;
+
+	}
 	else if ( dragging && resizeedges && dragispanel && !dragkey.empty () ) {
 
 		// The panel's whole box, relative to how the screen built it
@@ -1650,6 +1894,40 @@ bool WindowDragMouseUp ()
 
 	return wasdragging;
 
+}
+
+int WindowDragCursorAt ( int x, int y )
+{
+	InitPanels ();
+	PanelState *keep = P;
+	int c = HoverCursor ( x, y );
+	P = keep;
+	return c;
+}
+
+bool WindowLayoutPanelInfo ( int which, std::string &key, int &x, int &y, int &w, int &h, bool &native )
+{
+	InitPanels ();
+	if ( which < 0 || which >= PANEL_COUNT || !PanelLive ( &panelstate [which] ) ) return false;
+	const PanelState *ps = &panelstate [which];
+	char k [64];
+	snprintf ( k, sizeof ( k ), "%s%d", ps->keyprefix, ps->screen );
+	key = k;
+	Rect f = FrameOf ( ps );
+	x = f.l; y = f.t; w = f.r - f.l; h = f.b - f.t;
+	native = ps->native;
+	return true;
+}
+
+bool WindowLayoutPanelMembers ( int which, std::vector<std::string> &names )
+{
+	InitPanels ();
+	names.clear ();
+	if ( which < 0 || which >= PANEL_COUNT || !PanelLive ( &panelstate [which] ) ) return false;
+	const PanelState *ps = &panelstate [which];
+	for ( std::set<std::string>::const_iterator n = ps->members.begin (); n != ps->members.end (); ++n )
+		if ( EclGetButton ( (char *) n->c_str () ) && !IsGrip ( n->c_str () ) ) names.push_back ( *n );
+	return true;
 }
 
 bool WindowDragInProgress ()

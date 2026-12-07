@@ -17,6 +17,7 @@
 #define _included_reimagined_windowdrag_h
 
 #include <string>
+#include <vector>
 
 // Left button went down on this button (NULL: on no button). Brings its window to the front and
 // gets ready for a drag.
@@ -31,6 +32,15 @@ bool WindowDragMouseUp ();
 
 // True while a window is being dragged
 bool WindowDragInProgress ();
+
+// For bots and smoke checks. The pointer shape (GCI_CURSOR_*) over (x, y) with no button down.
+int WindowDragCursorAt ( int x, int y );
+// Panel 0 (the sidebar screen) or 1 (the remote screen) on show now: its layout key, the box the
+// player sees (its buttons on screen plus the frame drawn around them), and whether it lays itself
+// out (WindowLayoutPanelBox). False when that panel is not on show.
+bool WindowLayoutPanelInfo ( int which, std::string &key, int &x, int &y, int &w, int &h, bool &native );
+// The buttons of that panel on show now (not its grips)
+bool WindowLayoutPanelMembers ( int which, std::vector<std::string> &names );
 
 // Remembered window positions: a tool window dragged by the player comes back at the same
 // offset next time it opens (kept per kind of tool in windowlayout.txt). Apply is called once
@@ -57,6 +67,16 @@ void WindowLayoutApplyRemote ( int screenkind );
 // of remote screen adds (never fewer than 3). Call it wherever the screen used its fixed row count;
 // a screen that does is built again at its new size when a resize ends.
 int WindowLayoutRemoteRows ( int baserows, int rowheight );
+//
+// A screen that lays itself out at any size (a "native" panel, local or remote) calls this from its
+// Create with the box it takes by default and the smallest box it works in. It gets back the box the
+// player gave it: moved, resized, no smaller than the minimum, wholly on screen. Lay everything out
+// inside it, including rows added later. Such a screen is never stretched: it is built again in its
+// new box while an edge is dragged, and after a move or a nudge.
+void WindowLayoutPanelBox ( int &x, int &y, int &w, int &h, int minw, int minh );
+//
+// Buttons a moved or resized (not native) panel's screen makes after it was built, or builds again,
+// are put where the panel has them now, the same way as its first buttons (WindowLayoutToolsTick).
 //
 // A strip at the top of the screen kept clear, e.g. for a menu bar (0 = none, at most 200). Windows,
 // panels and remote screens never go above it: they are placed below it when built, dragging and

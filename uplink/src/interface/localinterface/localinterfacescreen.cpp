@@ -94,7 +94,9 @@ void LocalInterfaceScreen::CreateHeight ( int panelheight )
 void LocalInterfaceScreen::Remove ()
 {
 
-	if ( IsVisible () ) {
+	// ReImagined: also when the screen removed its own buttons first (its IsVisible is then false): a background
+	// left behind was taken over by the next screen at the old place and size, and was not part of its panel
+	if ( IsVisible () || EclGetButton ( "localint_background" ) ) {
 
 		EclRemoveButton ( "localint_background" );
 

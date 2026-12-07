@@ -61,6 +61,8 @@ void PanelDraw ( Button *button, bool highlighted, bool clicked )
     if ( top < ZOS_MENUBAR_H + 6 ) top = ZOS_MENUBAR_H + 6;
     ZRect r = ZRectMake ( left, top, ( x1 + 16 ) - left, ( y1 + 14 ) - top );
     RiDrawGlow ( r.x, r.y, r.w, r.h, kK, 0.35f, 12 );
+    RiRGB base = RiPal ( RI_PAL_BASE );
+    ZFillRound ( r, 12, base, 1.0f, base, 1.0f );              // solid: nothing behind the window shows through
     ZGlass ( r, 12, 1.0f );
     ZOutlineRound ( r, 12, kW, 0.18f );
 }
@@ -77,7 +79,8 @@ void RiLinksPanelCreate ()
     if ( !RiThemeGlassButtons () ) return;
     WindowLayoutSetRemoteFrame ( 16, 14 );                    // the glass around the buttons (PanelDraw)
     if ( EclGetButton ( (char *) "linksscreen_panel" ) ) return;
-    EclRegisterButton ( 10, 50, 10, 10, (char *) "", (char *) "", (char *) "linksscreen_panel" );
+    // no size: only its drawing matters, so it is not part of the window's box and never moves off screen
+    EclRegisterButton ( 0, 0, 0, 0, (char *) "", (char *) "", (char *) "linksscreen_panel" );
     EclRegisterButtonCallbacks ( (char *) "linksscreen_panel", PanelDraw, NULL, NULL, NULL );
     EclButtonSendToBack ( (char *) "linksscreen_panel" );
 }
