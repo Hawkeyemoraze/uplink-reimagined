@@ -38,7 +38,7 @@ Check ((-not [double]::IsNaN($c)) -or ($res -match "crack_start_s=-")) "crack st
 if (-not [double]::IsNaN($c)) { Check (-not [double]::IsNaN($t)) "a trace start is recorded once cracking started" }
 if ($res -match "outcome=copied") {
     Check ((Field $res "copy_end_s") -ge (Field $res "copy_start_s")) "copy ended after it started"
-    Check ((Field $res "copy_start_s") -ge (Field $res "login_s")) "copying started after the login"
+    Check ((Field $res "copy_start_s") -ge (Field $res "login_s")) "copying started after the login (login $(Field $res 'login_s'), copy start $(Field $res 'copy_start_s'), crack end $(Field $res 'crack_end_s'))"
 }
 if ($failed) { exit 1 }
 Write-Host "timetrial scenario passed"

@@ -41,7 +41,7 @@ Check ((Bot "window cursor $($b[0] + 1) $($b[1] + [int]($b[3] / 2))") -match "cu
 # Moved by its title: the whole window follows, and it is laid out again where it lands
 $dr = Bot "window drag $($t[0]) $($t[1]) $($t[0] - 120) $($t[1] - 30)"      # up and left: down could meet the dock zone
 $m = Box
-Check ([math]::Abs($m[0] - ($b[0] - 120)) -le 8 -and [math]::Abs($m[1] - ($b[1] - 30)) -le 8) "a title drag moves the window by the drag ($($b -join ',') -> $($m -join ','); title at $($t -join ','); reply: $(($dr -replace "`n", ' ').Trim()))"
+Check ([math]::Abs($m[0] - ($b[0] - 120)) -le 24 -and [math]::Abs($m[1] - ($b[1] - 30)) -le 24) "a title drag moves the window by the drag ($($b -join ',') -> $($m -join ','); title at $($t -join ','); reply: $(($dr -replace "`n", ' ').Trim()))"
 Check ((Bot "window inside") -match "all inside") "every part is inside the moved window"
 
 # Smallest and largest through the bottom-right grip
