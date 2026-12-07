@@ -309,7 +309,7 @@ std::string Step ()
                         return std::string ( head ) + "picked a memory slot\n";
                     }
                 }
-                if ( !tool.empty () ) { char sz [32]; snprintf ( sz, sizeof ( sz ), "tool working (file %d GQ)\n", S.cur.fileSize ); return std::string ( head ) + sz; }
+                if ( !tool.empty () ) { char sz [32]; snprintf ( sz, sizeof ( sz ), "tool working (file %d GQ)", S.cur.fileSize ); std::string pg = FindPrefix ( "filecopier_progress " ); return std::string ( head ) + sz + ( pg.empty () ? "" : " [" + Caption ( pg.c_str () ) + "]" ) + "\n"; }      // ReImagined: the copier's own caption shows where it waits
                 if ( S.toolStage == 2 && ++S.stuck < 4 ) return std::string ( head ) + "waiting for the tool window\n";
                 S.phase = FILES;      // tool closed without finishing: try again
             }
