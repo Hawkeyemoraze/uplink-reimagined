@@ -1,0 +1,7 @@
+# Screenshot baseline review log
+
+Every baseline in this folder was looked at by a person (or by Claude, viewing the image) before it was accepted.
+`tools/ci/screenshot-diff.sh --update --reviewed "<what you saw>"` appends a line per image: date | key | first 12 hex
+digits of the PNG's sha256 | what was seen. CI (`tools/ci/check-baseline-review.sh`, in the Checks workflow) fails a pull
+request that changes a baseline whose hash is not in this log. Baselines from before this log existed are unlisted and
+count as unreviewed: re-baseline them with a review when a screen changes.

@@ -12,7 +12,7 @@
 param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\smoke",
-    [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "story", "opening", "economy", "ransom", "coverup", "botplay", "timetrial", "rivalsui", "startscreen", "disconnect", "savefixtures"),   # features covers the A5 notepad, ui the window/pointer handlers
+    [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "story", "opening", "economy", "ransom", "coverup", "botplay", "timetrial", "rivalsui", "startscreen", "disconnect", "savefixtures", "uitour", "uiinteract"),   # features covers the A5 notepad, ui the window/pointer handlers
     [int]      $TimeoutSec = 180,
     [string]   $Renderer = ""
 )
@@ -22,6 +22,10 @@ $ErrorActionPreference = "Stop"
 $env:UPLINK_NO_DIALOGS = "1"
 if (-not $env:UPLINK_SEED -and $env:RI_SMOKE_RANDOM -ne "1") { $env:UPLINK_SEED = "1" }
 if ($Renderer) { $env:UPLINK_RENDERER = $Renderer }
+# UI QA (uitour, uiinteract): known findings are tracked in tests/reimagined/uiqa/known.txt. The Windows layout is not
+# listed there yet, so on Windows the two modes only report (RI_UIQA_ADVISORY) until a first run has been reviewed.
+if (-not $env:RI_UIQA_KNOWN) { $env:RI_UIQA_KNOWN = (Resolve-Path (Join-Path $PSScriptRoot "..\..\tests\reimagined\uiqa\known.txt")).Path }
+if (-not $env:RI_UIQA_ADVISORY) { $env:RI_UIQA_ADVISORY = "1" }
 $BinDir = (Resolve-Path $BinDir).Path
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path

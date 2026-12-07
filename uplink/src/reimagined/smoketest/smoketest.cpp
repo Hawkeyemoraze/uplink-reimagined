@@ -610,7 +610,39 @@ bool CheckFeaturesAfterLoad ()
 	return true;
 }
 
+void StepMenuTail ( int );
+
+// ReImagined: a mode may tour the login-menu screens (menuStage) before the new game starts
+std::string s_menuShot;
+int         s_menuStage = 0;
+void StepMenuExt ( int )
+{
+	if ( !s_menuShot.empty () ) {
+		CHECK ( CaptureScreen ( s_menuShot.c_str () ), "screenshot %s is blank", s_menuShot.c_str () );
+		s_menuShot.clear ();
+	}
+	std::string error;
+	int wait = s_ext->menuStage ( s_menuStage, s_menuShot, error );
+	CHECK ( wait >= 0, "%s menu stage %d: %s", s_ext->name, s_menuStage, error.c_str () );
+	++s_menuStage;
+	if ( wait == 0 ) {
+		if ( !s_menuShot.empty () ) {
+			CHECK ( CaptureScreen ( s_menuShot.c_str () ), "screenshot %s is blank", s_menuShot.c_str () );
+			s_menuShot.clear ();
+		}
+		GciTimerFunc ( 300, StepMenuTail, 0 );
+		return;
+	}
+	GciTimerFunc ( (unsigned) wait, StepMenuExt, 0 );
+}
+
 void StepMenu ( int )
+{
+	if ( s_mode == MODE_EXTERNAL && s_ext->menuStage && s_menuStage == 0 ) { StepMenuExt ( 0 ); return; }
+	StepMenuTail ( 0 );
+}
+
+void StepMenuTail ( int )
 {
 	int screen = app->GetMainMenu ()->InScreen ();
 	CHECK ( screen == MAINMENU_LOGIN, "main menu screen is %d, expected login (%d)", screen, MAINMENU_LOGIN );

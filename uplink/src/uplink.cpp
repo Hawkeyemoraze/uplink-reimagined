@@ -298,6 +298,33 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 
 // ============================================================================
 
+#if defined(WIN32) && defined(CRASH_REPORTS)
+// ReImagined: the first handler (RunUplinkExceptionHandling) calls App::CoreDump, which exits at once under UPLINK_NO_DIALOGS (bot,
+// smoke and playtest runs), so the WinMain handler that writes ERRORLOG.TXT and CRASH.DMP never ran. Write them here, and log the
+// exception code, address and the frames as module+offset (resolve with the build's PDB) to debug.log.
+static int RiCrashCapture ( PEXCEPTION_POINTERS ep )
+{
+	if ( ep && ep->ExceptionRecord ) {
+		printf ( "\n[crash] exception code 0x%08lx at %p, %lu parameter(s)", (unsigned long) ep->ExceptionRecord->ExceptionCode, ep->ExceptionRecord->ExceptionAddress, (unsigned long) ep->ExceptionRecord->NumberParameters );
+		if ( ep->ExceptionRecord->ExceptionCode == 0xC0000005 && ep->ExceptionRecord->NumberParameters >= 2 )
+			printf ( ", access violation: %s address %p", ep->ExceptionRecord->ExceptionInformation [0] ? "write to" : "read from", (void *) ep->ExceptionRecord->ExceptionInformation [1] );
+		if ( ep->ExceptionRecord->ExceptionCode == 0xE06D7363 ) printf ( ", C++ exception (std::out_of_range, bad_alloc, ... thrown and not caught)" );
+		printf ( "\n" );
+		{   // the faulting module and offset (resolve with the build's PDB); ERRORLOG.TXT has the raw stack, CRASH.DMP the real frames
+			MEMORY_BASIC_INFORMATION mbi; char name [MAX_PATH] = "?";
+			if ( VirtualQuery ( ep->ExceptionRecord->ExceptionAddress, &mbi, sizeof ( mbi ) ) && mbi.AllocationBase ) GetModuleFileNameA ( (HMODULE) mbi.AllocationBase, name, sizeof ( name ) );
+			const char *base = strrchr ( name, '\\' ); base = base ? base + 1 : name;
+			printf ( "[crash] fault at %s+0x%lx\n", base, (unsigned long) ( (char *) ep->ExceptionRecord->ExceptionAddress - (char *) mbi.AllocationBase ) );
+		}
+		fflush ( stdout );
+		RecordExceptionInfo ( ep, "RunUplink" );
+		printf ( "[crash] ERRORLOG.TXT and CRASH.DMP written to %s\n", RiGetCrashReportDir () ? RiGetCrashReportDir () : "(exe folder)" );
+		fflush ( stdout );
+	}
+	return 0;
+}
+#endif
+
 int RunUplinkExceptionHandling ()
 {
 
@@ -460,7 +487,7 @@ void RunUplink ( int argc, char **argv )
 
 	}
 #if defined(WIN32) && defined(CRASH_REPORTS)
-	__except( RunUplinkExceptionHandling () ) {}
+	__except( RiCrashCapture ( GetExceptionInformation () ), RunUplinkExceptionHandling () ) {}	// ReImagined: write ERRORLOG.TXT / CRASH.DMP first (the handler below exits under UPLINK_NO_DIALOGS)
 #else
 	catch ( ... ) {
 		RunUplinkExceptionHandling ();

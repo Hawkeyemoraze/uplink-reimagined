@@ -94,3 +94,6 @@ The engine owns objects through raw pointers, `DArray`s and Eclipse buttons, and
 Several fixes and features said "not built or run locally; relying on CI" (for example #31, #62, #118, #153). #153 is the clearest case: the Training Range gate had no `admin` account, so the starting tools silently did nothing. Merges also left conflict markers (#196) and a duplicate declaration after a rebase (#127).
 
 **Guards.** Lint `conflict-marker` (it flags #196's merge commit). The rule in `CLAUDE.md`: a bug fix starts with a check that fails before the fix.
+
+## A crash under `UPLINK_NO_DIALOGS` left no ERRORLOG.TXT / CRASH.DMP (Dec 7)
+`RunUplinkExceptionHandling` calls `App::CoreDump`, which exits at once when `UPLINK_NO_DIALOGS=1` (bot, smoke and playtest runs), so the WinMain handler that writes `ERRORLOG.TXT` and `CRASH.DMP` never ran: the log had only "unrecognised Uplink Internal Error". The inner filter now calls `RiCrashCapture` first: it logs the exception code, address and module+offset (and the access-violation address) to `debug.log` and writes the report and minidump into the user data folder.

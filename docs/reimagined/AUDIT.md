@@ -82,10 +82,10 @@ changes. Worth a baseline decision. (CI passes them, so the baselines may be Win
 Good: only 10 uses of `strcpy/sprintf/strcat` in new code, 7 fixed `char[N]` fields, 14 TODO/FIXME, 12 `UplinkAssert`.
 
 Ranked:
-1. **Fixed buffers still in new code (7 fields, 10 unbounded copies).** `taskmanager/c7bar.h` has five `char name[48]`;
-   `puzzlescreen.h` and `c5screen.h` one each; unbounded `strcpy` in `ui/themestyle.cpp` (3), `ui/themefonts.cpp`,
-   `ui/windowdrag.cpp:155`, `worldmap/worldmap_hd.cpp` (strcpy + strcat), `missions/hubs.cpp:54` (`sprintf`),
-   and `c3/tapgame.cpp` (literals, safe). The `ui/` ones copy theme-file text and are the real risk. CLAUDE.md says new text goes in `std::string`.
+1. **Fixed buffers and unbounded copies in new code: fixed (PR 219).** The 10 unbounded calls now use `snprintf`; each was
+   already length-checked, so this was hardening. The first version of this audit overstated the rest: the five `char name[48]` in
+   `taskmanager/c7bar.h` are local button names for the Eclipse API, and `systemid` / `puzzleid` in the puzzle screens are tied to
+   the saved screen layout, so they stay.
 2. **Very large files.** Original: `plotgenerator.cpp` 4990 lines, `worldgenerator.cpp` 4259, `missiongenerator.cpp` 4134 (356
    `ReImagined` edits in the last one), `worldmap_interface.cpp` 2063, `opengl_interface.cpp` 2027. New: `defense_game.cpp` 1880,
    `windowdrag.cpp` 1470, `c5logic.cpp` 1398, `worlddata.cpp` 1328, `smoketest.cpp` 1305, `market.cpp` 1253.
@@ -98,6 +98,17 @@ Ranked:
 5. **Not measured:** dead code and duplicated code. No `cppcheck` or duplicate finder is installed in the container and the
    build does not enable `-Wunused-function` for `reimagined/`. Suggested next step: a one-off `-Wunused` build plus `jscpd`
    run on a machine where they can be installed.
+
+## Status of the findings (Dec 7)
+
+| Item | Result |
+|---|---|
+| CI: Windows quick suite repeated smoke modes; ASan ran every mode on PRs | Fixed in PR 218. Measured on its own run: Windows job 1373 s to 1135 s, ASan job 971 s to 646 s. Main still runs ASan on all modes. |
+| Fixed buffers / unbounded copies | Fixed in PR 219 (see section 4). |
+| `missiongenerator.cpp` size | Split in PR 220 into core (353 lines), generate (2683) and complete (1209). The lint now skips lines that were only moved. |
+| Frame times: more screens | PR 221 adds hardware, memory, finance, status and threat radar. CI (OpenGL): 7.9, 9.1, 8.0, 7.9, 8.0 ms against gateway 5.8 and world map 7.0. |
+| D3D11 reads one refresh interval | PR 227: `UPLINK_NOVSYNC=1` / `-NoVsync` measure draw cost. Needs a laptop run. |
+| Not done | Dead code and duplication measurement; screenshot baseline question (rivals-trails, zephyr-menu-hover); the HUD split (hud_interface.cpp is rarely edited; `worldmap_interface.cpp` at 2063 lines and 11 recent edits is the better candidate, once the open UI PRs land). |
 
 ## What this round changed
 

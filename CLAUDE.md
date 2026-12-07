@@ -33,7 +33,10 @@
   if it repeats, report the owning area; never skip or disable a test to get green.
 - **New feature** must ship: bot commands, a smoke mode (registered in smoke scripts, playtest suites, `triage-areas.txt`),
   a `tools\bot\scenarios\*.ps1`, save compatibility + fixtures, and key-screen baselines. Checklist and pitfalls in DEVTOOLS.md.
-- **UI changes**: run `tools/ci/screenshot-diff.sh` after smoke; accept intended changes with `--update` and commit baselines.
+- **UI changes**: a UI PR is not done until (1) you have **opened and looked at** its after-screenshots and their neighbours
+  (`SMOKE_SCREEN=1920x1080 SMOKE_PLAYER=1 tools/ci/smoke-linux.sh ... uitour`, plus a small size) and judged them, and (2) `uitour` and
+  `uiinteract` pass (`docs/reimagined/UIQA.md`; new findings fail, never add known-list lines to hide one). Run `tools/ci/screenshot-diff.sh`;
+  accept intended changes with `--update --reviewed "<what you saw>"` and commit the baselines (CI checks the review log). Say in the PR what you viewed.
 - **No CI after a push?** If checks have not started within ~5 minutes, check `mergeable_state` of the PR
   (`gh api repos/<repo>/pulls/<n> --jq .mergeable_state`): `dirty` = conflict with main, so merge main into the branch.
   The Conflict watch workflow also labels such PRs `merge-conflict` and comments.
