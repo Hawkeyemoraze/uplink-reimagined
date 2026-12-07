@@ -34,6 +34,7 @@
 #include "reimagined/rivals/rivals_ids.h"
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zshell.h"
+#include "reimagined/zephyr/ztools.h"
 
 #include "mmgr.h"
 
@@ -127,8 +128,8 @@ void MissionsMenu ( std::vector<ZMenuEntry> &rows )
 }
 
 // ---- Tools: the run-software menu ----
-bool ToolsRunning () { return SWInterface::IsVisibleSoftwareMenu (); }
-void ToolsOpen    () { SWInterface::ToggleSoftwareMenu (); }
+bool ToolsRunning () { return LI ()->InScreen () == SCREEN_RI_TOOLS; }
+void ToolsOpen    () { Toggle ( SCREEN_RI_TOOLS ); }
 
 // ---- Market: the stock market and your accounts ----
 void MarketMenu ( std::vector<ZMenuEntry> &rows )

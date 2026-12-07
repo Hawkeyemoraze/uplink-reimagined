@@ -13,6 +13,7 @@
 
 #include "mainmenu/mainmenuscreen.h"
 #include "reimagined/ui/themepalette.h"   // ReImagined (GW-11)
+#include "reimagined/ui/mainmenuglass.h"   // ReImagined: glass card behind the menu
 
 #include "mmgr.h"
 
@@ -44,6 +45,7 @@ void MainMenuScreen::Create ()
 	button_assignbitmap ( "mainmenu_background", "mainmenu/uplinklogo.tif" );		
 	EclRegisterButtonCallbacks ( "mainmenu_background", imagebutton_draw, NULL, NULL, NULL );
 	RiGlassKeyOutBlack ( "mainmenu_background" );   // ReImagined (GW-11): no black box on the glass backdrop
+	RiMainMenuGlassCreate ();   // ReImagined: frosted-glass card behind the menu
 
 	//RegisterButton ( SX(320) - 165, 75 + 60, 330, 15, "", "mainmenu_version" );
 	//button_assignbitmap ( "mainmenu_version", "mainmenu/versionnew.tif" );
@@ -53,6 +55,7 @@ void MainMenuScreen::Create ()
 
 void MainMenuScreen::Remove ()
 {
+	RiMainMenuGlassRemove ();   // ReImagined: recreated by the next menu screen
 	DArray<char *> *btns = this->interface_buttons;
 	for ( int i = 0; i < btns->Size(); ++i ) {
 		if ( btns->ValidIndex( i ) ) {

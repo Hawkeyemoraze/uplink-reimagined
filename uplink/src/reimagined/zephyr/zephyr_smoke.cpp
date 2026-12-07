@@ -34,6 +34,7 @@
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zlayout.h"
 #include "reimagined/zephyr/zshell.h"
+#include "reimagined/zephyr/ztools.h"
 
 void RiSmokeMouse ( int button, int state, int x, int y );
 void RiSmokePassiveMouse ( int x, int y );
@@ -224,11 +225,45 @@ int Stage ( int stage, std::string &shot, std::string &error )
         }
 
         case 12:
+        {
             if ( game->GameSpeed () != GAMESPEED_NORMAL ) { error = "the menu bar play control did not resume"; return -1; }
+            // ReImagined: the Tools dock app opens a window that stays open while programs are started
+            int tools = IndexOf ( "tools" );
+            if ( tools < 0 ) { error = "no Tools app on the dock"; return -1; }
+            ClickCentre ( RestTile ( tools ) );
+            return 400;
+        }
+
+        case 13:
+        {
+            if ( li->InScreen () != SCREEN_RI_TOOLS || !Get ( "ri_zos_tools_bg" ) ) { error = "the Tools tile did not open the Tools window"; return -1; }
+            std::string text = RiToolsScreenText ();
+            if ( text.find ( "prog|" ) == std::string::npos ) { error = "the Tools window lists no programs (a new agent owns some)"; return -1; }
+            Button *pill = Get ( "ri_zos_tools_run 1 0" );
+            if ( !pill ) pill = Get ( "ri_zos_tools_run 2 0" );
+            if ( !pill ) { error = "the Tools window has no run button"; return -1; }
+            ClickCentre ( ZRectMake ( pill->x, pill->y, pill->width, pill->height ) );
+            shot = "zephyr-tools.bmp";
+            return 400;
+        }
+
+        case 14:
+        {
+            Button *bg = Get ( "ri_zos_tools_bg" );
+            if ( li->InScreen () != SCREEN_RI_TOOLS || !bg ) { error = "the Tools window closed when a program was picked"; return -1; }
+            if ( RiToolsScreenText ().find ( "status=Started" ) == std::string::npos ) { error = "picking a program in the Tools window did not start it"; return -1; }
+            ZChrome c;
+            ZChromeCompute ( c, ZRectMake ( bg->x, bg->y, bg->width, bg->height ) );
+            Click ( c.lightX [0], c.lightY );
+            return 300;
+        }
+
+        case 15:
+            if ( li->InScreen () == SCREEN_RI_TOOLS || Get ( "ri_zos_tools_bg" ) ) { error = "the Tools window's close control did not close it"; return -1; }
             ZosSetEnabled ( false );
             return 400;
 
-        case 13:
+        case 16:
             if ( Get ( ZOS_BUTTON_DOCK ) || Get ( ZOS_BUTTON_MENUBAR ) ) { error = "shell buttons left after turning the shell off"; return -1; }
             if ( ZosClassicHudHidden () || !Shown ( "hud_software" ) || !Shown ( "hud_date" ) || !Shown ( "worldmap_smallmap" ) ) {
                 error = "the classic HUD did not come back after turning the shell off";
@@ -238,8 +273,8 @@ int Stage ( int stage, std::string &shot, std::string &error )
             shot = "zephyr-classic.bmp";
             return 300;
 
-        case 14:
-            RiSmokeLog ( "zephyr: classic HUD hidden, dock, hover, open, menus, dock menu, About, speed and off all passed" );
+        case 17:
+            RiSmokeLog ( "zephyr: classic HUD hidden, dock, hover, open, menus, dock menu, About, speed, Tools window and off all passed" );
             return 0;
     }
 
