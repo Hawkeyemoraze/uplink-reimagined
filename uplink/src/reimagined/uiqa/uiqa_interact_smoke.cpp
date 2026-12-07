@@ -235,6 +235,10 @@ void CheckResize ( const std::string &view, const Win &before, bool small )
     CheckPlaced ( view, before );
 }
 
+// Wait after each drag or resize: the harness redraws before the screenshot anyway, so this only has to cover a
+// few game ticks (windows settle on the tick after the mouse goes up). Kept short: every window gets six of them.
+const int kSettleMs = 200;
+
 const char *kCorner [4] = { "top-left", "top-right", "bottom-left", "bottom-right" };
 
 // Dock hover: the tile at rest position `index` must report a hover once the mouse is over it (the shell updates
@@ -346,7 +350,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             shot = "uiint-" + tag + "-" + kCorner [c] + ".bmp";
             // the check needs the "before" state, which g_w still holds only until FindWindow runs again: do it now
             CheckMove ( view, g_w, dx, dy );
-            return 350;
+            return kSettleMs;
         }
         if ( g_action == 5 || g_action == 6 ) {
             bool small = g_action == 5;
@@ -364,7 +368,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
             g_index += view + " -> " + shot + "\n";
             ++g_action;
             if ( g_action == 7 ) { ++g_win; g_action = 0; }
-            return 350;
+            return kSettleMs;
         }
         ++g_win; g_action = 0;
     }

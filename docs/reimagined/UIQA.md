@@ -25,13 +25,15 @@ Login menu and its option screens (options, generic, network, theme, graphics, m
 
 Every local screen and a sample of server screens (30 windows): the window is dragged by its top strip to the four screen corners (150 px past the edge on purpose), then resized to its smallest and largest size with its corner grip. The dock is hovered tile by tile (each tile must report a hover). A screenshot follows every move.
 
+How it handles a window: the window's parts are the panel's own buttons (`WindowLayoutPanelMembers`); the grab point is the first point on the top strip whose cursor is the move arrow (`WindowDragCursorAt`), so it never starts a resize from the 6 px edge band. After a drag or resize, what the moved window now covers is not `buried`: a player who drags or stretches one window over another meant to (`RiUiQaSetMovedWindow`). Each window starts from a reset layout (Reset windows puts windows on show back too). The waits between steps are short (`kSettleMs`) because the mode runs against the 120 s smoke watchdog; keep them short if you add steps.
+
 ## Rules (`reimagined/uiqa/uiqa.h`)
 
 | Rule | Meaning | Severity |
 |---|---|---|
 | `buried` | a clickable button whose sample points are all covered by other buttons | 1 |
 | `under-shell` | a clickable button under the dock or menu bar | 2 |
-| `offscreen` | a button sticks out of the screen | 1 clickable and mostly gone, 2 clickable, 3 other |
+| `offscreen` | a button sticks out of the screen (a button still sliding in is judged where it stops) | 1 clickable and mostly gone, 2 clickable, 3 other |
 | `spill` | a clickable button straddles the edge of a panel frame | 2 |
 | `drag-none` / `drag-lost` / `drag-orphan` | window did not move / left the screen or the menu bar strip / part of it stayed behind | 1-2 |
 | `resize-spill-*`, `resize-collapsed` | children outside the resized frame / frame collapsed | 2 |

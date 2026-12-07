@@ -46,7 +46,7 @@ bool WindowLayoutPanelMembers ( int which, std::vector<std::string> &names );
 
 // Remembered window positions: a tool window dragged by the player comes back at the same
 // offset next time it opens (kept per kind of tool in windowlayout.txt). Apply is called once
-// the tool has found its target and placed itself; Reset forgets every offset.
+// the tool has found its target and placed itself; Reset forgets every offset and puts the panels on show back.
 void WindowLayoutApply ( int pid );
 void WindowLayoutReset ();
 

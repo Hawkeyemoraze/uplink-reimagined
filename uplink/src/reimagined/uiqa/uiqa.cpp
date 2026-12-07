@@ -117,7 +117,9 @@ int RiUiQaCheck ( const char *view )
         const int tol = 2;
         if ( x.l < -tol || x.t < -tol || x.r > W + tol || x.b > H + tol ) {
             bool backdrop = b->width >= W - 4 && b->height >= H - 4;       // a full-screen backdrop may overshoot
-            if ( !backdrop ) {
+            int ex = b->x, ey = b->y, ew = b->width, eh = b->height;       // a button still sliding in is judged where it stops
+            bool arriving = EclAnimationTarget ( b->name, &ex, &ey, &ew, &eh ) && ex >= -tol && ey >= -tol && ex + ew <= W + tol && ey + eh <= H + tol;
+            if ( !backdrop && !arriving ) {
                 Box vis = Cut ( x, Box { 0, 0, W, H } );
                 double shown = (double) Area ( vis ) / (double) Area ( x );
                 snprintf ( detail, sizeof ( detail ), "box (%d,%d)-(%d,%d) on a %dx%d screen, %.0f%% visible", x.l, x.t, x.r, x.b, W, H, shown * 100 );
