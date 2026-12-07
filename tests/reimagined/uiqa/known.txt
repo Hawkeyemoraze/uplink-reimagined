@@ -1,0 +1,402 @@
+# Known UI QA findings (severity 1-2) that are tracked in docs/reimagined/UIQA_REPORT.md. view|rule|button, digits as #.
+# A new finding that is not listed fails the uitour / uiinteract smoke modes. Delete a line when its defect is fixed.
+drag:gateway-links|drag-none|
+drag:local-###->bottom-left|buried|linksscreen_deletelink ##
+drag:local-###->bottom-left|drag-lost|localint_background
+drag:local-###->bottom-left|drag-lost|ri_a##_status
+drag:local-###->bottom-left|drag-lost|ri_b#_status
+drag:local-###->bottom-left|drag-lost|ri_c#_message
+drag:local-###->bottom-left|drag-lost|ri_cheats_flag
+drag:local-###->bottom-left|drag-lost|ri_corresp_text
+drag:local-###->bottom-left|drag-lost|ri_econ_status
+drag:local-###->bottom-left|drag-lost|ri_pt_message
+drag:local-###->bottom-left|drag-none|
+drag:local-###->bottom-left|offscreen|ri_a##_page
+drag:local-###->bottom-left|offscreen|ri_a##_title
+drag:local-###->bottom-left|offscreen|ri_a#_add
+drag:local-###->bottom-left|offscreen|ri_a#_clear
+drag:local-###->bottom-left|offscreen|ri_a#_ip
+drag:local-###->bottom-left|offscreen|ri_a#_page
+drag:local-###->bottom-left|offscreen|ri_a#_paste
+drag:local-###->bottom-left|offscreen|ri_a#_title
+drag:local-###->bottom-left|offscreen|ri_b#_label #
+drag:local-###->bottom-left|offscreen|ri_b#_label ##
+drag:local-###->bottom-left|offscreen|ri_b#_page
+drag:local-###->bottom-left|offscreen|ri_b#_title
+drag:local-###->bottom-left|offscreen|ri_b#_value #
+drag:local-###->bottom-left|offscreen|ri_b#_value ##
+drag:local-###->bottom-left|offscreen|ri_c#_disconnect
+drag:local-###->bottom-left|offscreen|ri_c#_page #
+drag:local-###->bottom-left|offscreen|ri_c#_title
+drag:local-###->bottom-left|offscreen|ri_cheats_act #
+drag:local-###->bottom-left|offscreen|ri_cheats_page #
+drag:local-###->bottom-left|offscreen|ri_cheats_title
+drag:local-###->bottom-left|offscreen|ri_corresp_title
+drag:local-###->bottom-left|offscreen|ri_econ_label #
+drag:local-###->bottom-left|offscreen|ri_econ_page
+drag:local-###->bottom-left|offscreen|ri_econ_title
+drag:local-###->bottom-left|offscreen|ri_econ_value #
+drag:local-###->bottom-left|offscreen|ri_pt_submit
+drag:local-###->bottom-left|offscreen|ri_pt_title
+drag:local-###->bottom-left|spill|ri_c#_man_row ##
+drag:local-###->bottom-left|spill|ri_leg_digest
+drag:local-###->bottom-right|drag-lost|localint_background
+drag:local-###->bottom-right|drag-lost|ri_a##_status
+drag:local-###->bottom-right|drag-lost|ri_b#_status
+drag:local-###->bottom-right|drag-lost|ri_c#_message
+drag:local-###->bottom-right|drag-lost|ri_cheats_flag
+drag:local-###->bottom-right|drag-lost|ri_corresp_text
+drag:local-###->bottom-right|drag-lost|ri_econ_status
+drag:local-###->bottom-right|drag-lost|ri_pt_message
+drag:local-###->bottom-right|drag-none|
+drag:local-###->bottom-right|drag-orphan|linksscreen_deletelink ##
+drag:local-###->bottom-right|offscreen|ri_a##_down
+drag:local-###->bottom-right|offscreen|ri_a##_page
+drag:local-###->bottom-right|offscreen|ri_a##_title
+drag:local-###->bottom-right|offscreen|ri_a##_up
+drag:local-###->bottom-right|offscreen|ri_a#_add
+drag:local-###->bottom-right|offscreen|ri_a#_clear
+drag:local-###->bottom-right|offscreen|ri_a#_down
+drag:local-###->bottom-right|offscreen|ri_a#_ip
+drag:local-###->bottom-right|offscreen|ri_a#_page
+drag:local-###->bottom-right|offscreen|ri_a#_paste
+drag:local-###->bottom-right|offscreen|ri_a#_title
+drag:local-###->bottom-right|offscreen|ri_a#_up
+drag:local-###->bottom-right|offscreen|ri_b#_down
+drag:local-###->bottom-right|offscreen|ri_b#_label #
+drag:local-###->bottom-right|offscreen|ri_b#_label ##
+drag:local-###->bottom-right|offscreen|ri_b#_page
+drag:local-###->bottom-right|offscreen|ri_b#_title
+drag:local-###->bottom-right|offscreen|ri_b#_up
+drag:local-###->bottom-right|offscreen|ri_b#_value #
+drag:local-###->bottom-right|offscreen|ri_b#_value ##
+drag:local-###->bottom-right|offscreen|ri_c#_disconnect
+drag:local-###->bottom-right|offscreen|ri_c#_page #
+drag:local-###->bottom-right|offscreen|ri_c#_title
+drag:local-###->bottom-right|offscreen|ri_cheats_act #
+drag:local-###->bottom-right|offscreen|ri_cheats_page #
+drag:local-###->bottom-right|offscreen|ri_cheats_title
+drag:local-###->bottom-right|offscreen|ri_corresp_title
+drag:local-###->bottom-right|offscreen|ri_econ_label #
+drag:local-###->bottom-right|offscreen|ri_econ_page
+drag:local-###->bottom-right|offscreen|ri_econ_title
+drag:local-###->bottom-right|offscreen|ri_econ_value #
+drag:local-###->bottom-right|offscreen|ri_pt_submit
+drag:local-###->bottom-right|offscreen|ri_pt_title
+drag:local-###->bottom-right|spill|ri_c#_man_row ##
+drag:local-###->bottom-right|spill|ri_leg_digest
+drag:local-###->top-left|buried|linksscreen_deletelink #
+drag:local-###->top-left|buried|linksscreen_deletelink ##
+drag:local-###->top-left|drag-lost|localint_background
+drag:local-###->top-left|drag-lost|ri_a##_status
+drag:local-###->top-left|drag-lost|ri_b#_status
+drag:local-###->top-left|drag-lost|ri_c#_message
+drag:local-###->top-left|drag-lost|ri_cheats_flag
+drag:local-###->top-left|drag-lost|ri_corresp_text
+drag:local-###->top-left|drag-lost|ri_econ_status
+drag:local-###->top-left|drag-lost|ri_pt_message
+drag:local-###->top-left|drag-none|
+drag:local-###->top-left|offscreen|ri_a##_page
+drag:local-###->top-left|offscreen|ri_a##_title
+drag:local-###->top-left|offscreen|ri_a#_ip
+drag:local-###->top-left|offscreen|ri_a#_page
+drag:local-###->top-left|offscreen|ri_a#_paste
+drag:local-###->top-left|offscreen|ri_a#_title
+drag:local-###->top-left|offscreen|ri_b#_label #
+drag:local-###->top-left|offscreen|ri_b#_label ##
+drag:local-###->top-left|offscreen|ri_b#_page
+drag:local-###->top-left|offscreen|ri_b#_title
+drag:local-###->top-left|offscreen|ri_b#_value #
+drag:local-###->top-left|offscreen|ri_b#_value ##
+drag:local-###->top-left|offscreen|ri_c#_disconnect
+drag:local-###->top-left|offscreen|ri_c#_page #
+drag:local-###->top-left|offscreen|ri_c#_title
+drag:local-###->top-left|offscreen|ri_cheats_act #
+drag:local-###->top-left|offscreen|ri_cheats_page #
+drag:local-###->top-left|offscreen|ri_cheats_title
+drag:local-###->top-left|offscreen|ri_corresp_title
+drag:local-###->top-left|offscreen|ri_econ_label #
+drag:local-###->top-left|offscreen|ri_econ_page
+drag:local-###->top-left|offscreen|ri_econ_title
+drag:local-###->top-left|offscreen|ri_econ_value #
+drag:local-###->top-left|offscreen|ri_pt_submit
+drag:local-###->top-left|offscreen|ri_pt_title
+drag:local-###->top-left|spill|ri_c#_man_row ##
+drag:local-###->top-left|spill|ri_leg_digest
+drag:local-###->top-right|drag-lost|localint_background
+drag:local-###->top-right|drag-lost|ri_a##_status
+drag:local-###->top-right|drag-lost|ri_b#_status
+drag:local-###->top-right|drag-lost|ri_c#_message
+drag:local-###->top-right|drag-lost|ri_cheats_flag
+drag:local-###->top-right|drag-lost|ri_corresp_text
+drag:local-###->top-right|drag-lost|ri_econ_status
+drag:local-###->top-right|drag-lost|ri_pt_message
+drag:local-###->top-right|drag-none|
+drag:local-###->top-right|drag-orphan|linksscreen_deletelink #
+drag:local-###->top-right|drag-orphan|linksscreen_deletelink ##
+drag:local-###->top-right|drag-orphan|linksscreen_panel
+drag:local-###->top-right|offscreen|ri_a##_down
+drag:local-###->top-right|offscreen|ri_a##_page
+drag:local-###->top-right|offscreen|ri_a##_title
+drag:local-###->top-right|offscreen|ri_a##_up
+drag:local-###->top-right|offscreen|ri_a#_add
+drag:local-###->top-right|offscreen|ri_a#_clear
+drag:local-###->top-right|offscreen|ri_a#_down
+drag:local-###->top-right|offscreen|ri_a#_ip
+drag:local-###->top-right|offscreen|ri_a#_page
+drag:local-###->top-right|offscreen|ri_a#_title
+drag:local-###->top-right|offscreen|ri_a#_up
+drag:local-###->top-right|offscreen|ri_b#_down
+drag:local-###->top-right|offscreen|ri_b#_label #
+drag:local-###->top-right|offscreen|ri_b#_label ##
+drag:local-###->top-right|offscreen|ri_b#_page
+drag:local-###->top-right|offscreen|ri_b#_title
+drag:local-###->top-right|offscreen|ri_b#_up
+drag:local-###->top-right|offscreen|ri_b#_value #
+drag:local-###->top-right|offscreen|ri_b#_value ##
+drag:local-###->top-right|offscreen|ri_c#_disconnect
+drag:local-###->top-right|offscreen|ri_c#_page #
+drag:local-###->top-right|offscreen|ri_c#_title
+drag:local-###->top-right|offscreen|ri_cheats_act #
+drag:local-###->top-right|offscreen|ri_cheats_page #
+drag:local-###->top-right|offscreen|ri_cheats_title
+drag:local-###->top-right|offscreen|ri_corresp_title
+drag:local-###->top-right|offscreen|ri_econ_label #
+drag:local-###->top-right|offscreen|ri_econ_page
+drag:local-###->top-right|offscreen|ri_econ_title
+drag:local-###->top-right|offscreen|ri_econ_value #
+drag:local-###->top-right|offscreen|ri_pt_submit
+drag:local-###->top-right|offscreen|ri_pt_title
+drag:local-###->top-right|spill|ri_c#_man_row ##
+drag:local-###->top-right|spill|ri_leg_digest
+drag:local-###->top-right|spill|ri_pt_submit
+drag:local-###|drag-none|
+drag:local-##->bottom-left|buried|linksscreen_deletelink ##
+drag:local-##->bottom-left|drag-lost|localint_background
+drag:local-##->bottom-left|offscreen|scrollbar sendmail_body
+drag:local-##->bottom-left|offscreen|scrolldown sendmail_body
+drag:local-##->bottom-left|offscreen|sendmail_clear
+drag:local-##->bottom-left|offscreen|sendmail_close
+drag:local-##->bottom-left|offscreen|sendmail_file
+drag:local-##->bottom-left|offscreen|sendmail_send
+drag:local-##->bottom-left|offscreen|sendmail_title
+drag:local-##->bottom-left|offscreen|sendmail_tto
+drag:local-##->bottom-right|drag-lost|localint_background
+drag:local-##->bottom-right|drag-orphan|linksscreen_deletelink ##
+drag:local-##->bottom-right|offscreen|scrollbar sendmail_body
+drag:local-##->bottom-right|offscreen|scrolldown sendmail_body
+drag:local-##->bottom-right|offscreen|scrollup sendmail_body
+drag:local-##->bottom-right|offscreen|sendmail_clear
+drag:local-##->bottom-right|offscreen|sendmail_close
+drag:local-##->bottom-right|offscreen|sendmail_file
+drag:local-##->bottom-right|offscreen|sendmail_send
+drag:local-##->bottom-right|offscreen|sendmail_title
+drag:local-##->top-left|buried|linksscreen_deletelink #
+drag:local-##->top-left|buried|linksscreen_deletelink ##
+drag:local-##->top-left|drag-lost|localint_background
+drag:local-##->top-left|offscreen|sendmail_clear
+drag:local-##->top-left|offscreen|sendmail_close
+drag:local-##->top-left|offscreen|sendmail_file
+drag:local-##->top-left|offscreen|sendmail_title
+drag:local-##->top-left|offscreen|sendmail_tto
+drag:local-##->top-right|drag-lost|localint_background
+drag:local-##->top-right|drag-orphan|linksscreen_deletelink #
+drag:local-##->top-right|drag-orphan|linksscreen_deletelink ##
+drag:local-##->top-right|offscreen|scrollbar sendmail_body
+drag:local-##->top-right|offscreen|scrolldown sendmail_body
+drag:local-##->top-right|offscreen|scrollup sendmail_body
+drag:local-##->top-right|offscreen|sendmail_clear
+drag:local-##->top-right|offscreen|sendmail_file
+drag:local-##->top-right|offscreen|sendmail_send
+drag:local-##->top-right|offscreen|sendmail_title
+drag:local-##|drag-none|
+drag:local-#->bottom-left|buried|linksscreen_deletelink ##
+drag:local-#->bottom-left|drag-lost|localint_background
+drag:local-#->bottom-left|offscreen|finance_account #
+drag:local-#->bottom-left|offscreen|finance_title
+drag:local-#->bottom-left|offscreen|hw_showgateway
+drag:local-#->bottom-left|offscreen|hw_title
+drag:local-#->bottom-left|offscreen|memory_block #
+drag:local-#->bottom-left|offscreen|memory_block ##
+drag:local-#->bottom-left|offscreen|memory_title
+drag:local-#->bottom-left|offscreen|ri_e#_retire
+drag:local-#->bottom-left|offscreen|ri_hw_arrange
+drag:local-#->bottom-left|offscreen|scrollbar memory_scroll
+drag:local-#->bottom-left|offscreen|scrolldown memory_scroll
+drag:local-#->bottom-left|offscreen|status_title
+drag:local-#->bottom-left|spill|hw_showgateway
+drag:local-#->bottom-right|drag-lost|localint_background
+drag:local-#->bottom-right|drag-orphan|linksscreen_deletelink ##
+drag:local-#->bottom-right|offscreen|finance_account #
+drag:local-#->bottom-right|offscreen|finance_title
+drag:local-#->bottom-right|offscreen|hw_showgateway
+drag:local-#->bottom-right|offscreen|hw_title
+drag:local-#->bottom-right|offscreen|memory_block #
+drag:local-#->bottom-right|offscreen|memory_block ##
+drag:local-#->bottom-right|offscreen|memory_title
+drag:local-#->bottom-right|offscreen|ri_e#_retire
+drag:local-#->bottom-right|offscreen|ri_hw_arrange
+drag:local-#->bottom-right|offscreen|scrollbar memory_scroll
+drag:local-#->bottom-right|offscreen|scrolldown memory_scroll
+drag:local-#->bottom-right|offscreen|scrollup memory_scroll
+drag:local-#->bottom-right|offscreen|status_title
+drag:local-#->bottom-right|spill|hw_showgateway
+drag:local-#->top-left|buried|linksscreen_deletelink #
+drag:local-#->top-left|buried|linksscreen_deletelink ##
+drag:local-#->top-left|drag-lost|localint_background
+drag:local-#->top-left|offscreen|finance_account #
+drag:local-#->top-left|offscreen|finance_title
+drag:local-#->top-left|offscreen|hw_showgateway
+drag:local-#->top-left|offscreen|hw_title
+drag:local-#->top-left|offscreen|memory_block #
+drag:local-#->top-left|offscreen|memory_block ##
+drag:local-#->top-left|offscreen|memory_title
+drag:local-#->top-left|offscreen|ri_e#_retire
+drag:local-#->top-left|offscreen|ri_hw_arrange
+drag:local-#->top-left|offscreen|status_title
+drag:local-#->top-left|spill|hw_showgateway
+drag:local-#->top-right|drag-lost|localint_background
+drag:local-#->top-right|drag-orphan|linksscreen_deletelink #
+drag:local-#->top-right|drag-orphan|linksscreen_deletelink ##
+drag:local-#->top-right|offscreen|finance_account #
+drag:local-#->top-right|offscreen|finance_title
+drag:local-#->top-right|offscreen|hw_showgateway
+drag:local-#->top-right|offscreen|hw_title
+drag:local-#->top-right|offscreen|memory_block #
+drag:local-#->top-right|offscreen|memory_block ##
+drag:local-#->top-right|offscreen|memory_title
+drag:local-#->top-right|offscreen|ri_e#_retire
+drag:local-#->top-right|offscreen|ri_hw_arrange
+drag:local-#->top-right|offscreen|scrollbar memory_scroll
+drag:local-#->top-right|offscreen|scrolldown memory_scroll
+drag:local-#->top-right|offscreen|scrollup memory_scroll
+drag:local-#->top-right|offscreen|status_title
+drag:local-#->top-right|spill|hw_showgateway
+drag:local-#|drag-none|
+drag:server-t#-o##-s##->bottom-left|drag-lost|
+drag:server-t#-o##-s##->bottom-left|offscreen|companyscreen_adminadd
+drag:server-t#-o##-s##->bottom-left|offscreen|companyscreen_mdadd
+drag:server-t#-o##-s##->bottom-right|drag-lost|
+drag:server-t#-o##-s##->bottom-right|offscreen|companyscreen_adminadd
+drag:server-t#-o##-s##->bottom-right|offscreen|companyscreen_mdadd
+drag:server-t#-o##-s##->top-left|drag-none|
+drag:server-t#-o##-s##->top-left|drag-orphan|companyscreen_maintitle
+drag:server-t#-o##-s##->top-left|drag-orphan|companyscreen_subtitle
+drag:server-t#-o##-s#->bottom-left|drag-lost|
+drag:server-t#-o##-s#->bottom-left|offscreen|messagescreen_click # ###.###.###.###
+drag:server-t#-o##-s#->bottom-left|offscreen|messagescreen_click # ###.#.#.#
+drag:server-t#-o##-s#->bottom-left|offscreen|useridscreen_code
+drag:server-t#-o##-s#->bottom-left|offscreen|useridscreen_image
+drag:server-t#-o##-s#->bottom-left|offscreen|useridscreen_name
+drag:server-t#-o##-s#->bottom-left|offscreen|useridscreen_proceed
+drag:server-t#-o##-s#->bottom-right|drag-lost|
+drag:server-t#-o##-s#->bottom-right|offscreen|messagescreen_click # ###.###.###.###
+drag:server-t#-o##-s#->bottom-right|offscreen|messagescreen_click # ###.#.#.#
+drag:server-t#-o##-s#->bottom-right|offscreen|useridscreen_code
+drag:server-t#-o##-s#->bottom-right|offscreen|useridscreen_image
+drag:server-t#-o##-s#->bottom-right|offscreen|useridscreen_name
+drag:server-t#-o##-s#->bottom-right|offscreen|useridscreen_proceed
+drag:server-t#-o##-s#->bottom-right|spill|useridscreen_image
+drag:server-t#-o##-s#->top-left|drag-lost|
+drag:server-t#-o##-s#->top-left|offscreen|useridscreen_code
+drag:server-t#-o##-s#->top-left|offscreen|useridscreen_image
+drag:server-t#-o##-s#->top-left|offscreen|useridscreen_name
+drag:server-t#-o##-s#->top-right|offscreen|messagescreen_click # ###.###.###.###
+drag:server-t#-o##-s#->top-right|offscreen|messagescreen_click # ###.#.#.#
+drag:server-t#-o##-s#->top-right|offscreen|useridscreen_code
+drag:server-t#-o##-s#->top-right|offscreen|useridscreen_image
+drag:server-t#-o##-s#->top-right|offscreen|useridscreen_name
+drag:server-t#-o##-s#->top-right|offscreen|useridscreen_proceed
+drag:server-t#-o##-s#|drag-none|
+interact:local-###|buried|linksscreen_deletelink ##
+interact:local-###|buried|linksscreen_link #
+interact:local-###|buried|linksscreen_link ##
+interact:local-###|buried|linksscreen_showlink #
+interact:local-###|buried|linksscreen_showlink ##
+interact:local-###|offscreen|ri_b#rivals_bg
+interact:local-###|spill|ri_b#_label #
+interact:local-###|spill|ri_b#_label ##
+interact:local-###|spill|ri_b#_value #
+interact:local-###|spill|ri_b#rivals_bg
+interact:local-###|spill|ri_c#_chap ##
+interact:local-###|spill|ri_c#_man_row ##
+interact:local-###|spill|ri_econ_label #
+interact:local-###|spill|ri_econ_value #
+interact:local-###|spill|ri_leg_digest
+interact:local-###|spill|ri_pt_submit
+interact:local-###|under-shell|ri_b#rivals_follow #
+interact:local-##|under-shell|sendmail_close
+interact:local-##|under-shell|sendmail_file
+interact:local-#|spill|hw_showgateway
+interact:local-#|under-shell|memory_block ##
+resize:local-###->largest|resize-collapsed|ri_a##_status
+resize:local-###->largest|resize-collapsed|ri_b#_status
+resize:local-###->largest|resize-collapsed|ri_c#_message
+resize:local-###->largest|resize-collapsed|ri_cheats_flag
+resize:local-###->largest|resize-collapsed|ri_econ_status
+resize:local-###->largest|resize-collapsed|ri_pt_message
+resize:local-###->largest|spill|ri_a#_ip
+resize:local-###->largest|spill|ri_b#_label #
+resize:local-###->largest|spill|ri_b#_label ##
+resize:local-###->largest|spill|ri_c#_man_row ##
+resize:local-###->largest|spill|ri_econ_label #
+resize:local-###->largest|spill|ri_econ_value #
+resize:local-###->largest|spill|ri_leg_digest
+resize:local-###->largest|spill|ri_pt_submit
+resize:local-###->smallest|resize-collapsed|ri_a##_status
+resize:local-###->smallest|resize-collapsed|ri_b#_status
+resize:local-###->smallest|resize-collapsed|ri_c#_message
+resize:local-###->smallest|resize-collapsed|ri_cheats_flag
+resize:local-###->smallest|resize-collapsed|ri_corresp_text
+resize:local-###->smallest|resize-collapsed|ri_econ_status
+resize:local-###->smallest|resize-collapsed|ri_pt_message
+resize:local-###->smallest|spill|ri_leg_digest
+resize:local-#->largest|spill|hw_showgateway
+resize:local-#->smallest|resize-spill-min|memory_block ##
+resize:local-#->smallest|spill|memory_block ##
+resize:local-#->smallest|spill|scrollbar memory_scroll
+resize:server-t#-o##-s#->largest|spill|useridscreen_code
+resize:server-t#-o##-s#->largest|spill|useridscreen_image
+resize:server-t#-o##-s#->largest|spill|useridscreen_name
+resize:server-t#-o##-s#->largest|spill|useridscreen_proceed
+tour:dock-gateway|under-shell|memory_block ##
+tour:dock-mail|under-shell|email_close
+tour:dock-missions|under-shell|mission_close
+tour:dock-monitor|spill|hw_showgateway
+tour:dock-network|buried|linksscreen_link #
+tour:dock-network|buried|linksscreen_link ##
+tour:dock-network|buried|linksscreen_showlink #
+tour:dock-network|buried|linksscreen_showlink ##
+tour:dock-tools|buried|linksscreen_deletelink ##
+tour:local-###|buried|linksscreen_deletelink ##
+tour:local-###|buried|linksscreen_link #
+tour:local-###|buried|linksscreen_link ##
+tour:local-###|buried|linksscreen_showlink #
+tour:local-###|buried|linksscreen_showlink ##
+tour:local-###|offscreen|ri_b#rivals_bg
+tour:local-###|spill|ri_b#rivals_act #
+tour:local-###|spill|ri_b#rivals_bg
+tour:local-###|spill|ri_b#rivals_expose #
+tour:local-###|spill|ri_b#rivals_follow #
+tour:local-###|spill|ri_b#rivals_follow ##
+tour:local-###|spill|ri_b#rivals_page
+tour:local-###|under-shell|ri_b#rivals_follow #
+tour:local-##|under-shell|sendmail_close
+tour:local-##|under-shell|sendmail_file
+tour:local-#|spill|hw_showgateway
+tour:local-#|under-shell|memory_block ##
+tour:menu-graphics|offscreen|graphic # ## #
+tour:menu-graphics|offscreen|graphic # ### #
+tour:server-t#-o##-s###|under-shell|ri_b#_fcc_delete
+tour:server-t#-o##-s###|under-shell|ri_b#_fcc_exit
+tour:server-t#-o##-s###|under-shell|ri_b#_fcc_inflate
+tour:server-t#-o##-s###|under-shell|ri_b#_fcc_taint
+tour:server-t#-o##-s##|spill|nuclearwar_close
+tour:server-t#-o##-s##|under-shell|news_exit
+tour:server-t#-o##-s##|under-shell|nuclearwar_close
+tour:server-t#-o##-s#|offscreen|menuscreenimage # # ###.###.###.###
+tour:tutorial-question-after-links-rebuild|buried|ri_c#_ask_classic
+tour:tutorial-question-after-links-rebuild|buried|ri_c#_ask_later
+tour:tutorial-question-after-links-rebuild|buried|ri_c#_ask_yes
+tour:tutorial-question-after-links-rebuild|spill|linksscreen_link #
+tour:tutorial-question-after-links-rebuild|spill|linksscreen_showlink #
