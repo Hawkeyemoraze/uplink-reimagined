@@ -297,6 +297,9 @@ std::string Step ()
                 std::string tool = FindPrefix ( S.cur.type == MISSION_STEALFILE ? "filecopier_title " : "filedeleter_title " );
                 if ( ( S.cur.type == MISSION_DESTROYFILE && gone ) || ( S.cur.type == MISSION_STEALFILE && onGate && tool.empty () ) ) { S.cur.fileSec = GameSec (); S.phase = TOADMIN; S.toolStage = 0; return std::string ( head ) + "file done\n"; }
                 if ( S.toolStage == 1 ) {                            // the tool follows the mouse: click the file's row to start it
+                    // ReImagined: the list may have moved since the row was picked: bring the row back into view first
+                    if ( row - offset < 0 ) { X ( "click scrollup fileserverscreen_scroll" ); return std::string ( head ) + "scrolling up to the file\n"; }
+                    { char vis [64]; snprintf ( vis, sizeof ( vis ), "fileserverscreen_file %d", row - offset ); if ( !Has ( vis ) ) { X ( "click scrolldown fileserverscreen_scroll" ); return std::string ( head ) + "scrolling down to the file\n"; } }
                     char nm [64]; snprintf ( nm, sizeof ( nm ), "fileserverscreen_file %d", row - offset );
                     std::string cr = X ( std::string ( "click " ) + nm ); if ( cr.compare ( 0, 5, "error" ) == 0 ) return std::string ( head ) + "could not aim the file tool: " + cr; S.toolStage = 2; return std::string ( head ) + "aimed the file tool\n";      // ReImagined: a click that fails (a window over the row) is tried again, not counted as aimed
                 }
@@ -317,7 +320,7 @@ std::string Step ()
             int btn = row - offset;
             if ( btn < 0 ) { X ( "click scrollup fileserverscreen_scroll" ); return std::string ( head ) + "scrolling up\n"; }
             char name [64]; snprintf ( name, sizeof ( name ), "fileserverscreen_file %d", btn );
-            if ( !Has ( name ) || X ( std::string ( "click " ) + name ).compare ( 0, 5, "error" ) == 0 ) { for ( int k = 0; k < 12 && !Has ( name ); ++k ) X ( "click scrolldown fileserverscreen_scroll" ); if ( Has ( name ) ) X ( std::string ( "click " ) + name ); return std::string ( head ) + "scrolling down\n"; }      // ReImagined: scroll to the row in one step (a person scrolls fast)
+            if ( !Has ( name ) || X ( std::string ( "click " ) + name ).compare ( 0, 5, "error" ) == 0 ) { X ( "click scrolldown fileserverscreen_scroll" ); return std::string ( head ) + "scrolling down\n"; }      // ReImagined: one scroll click per step, the row is looked up again each time (a fixed run of clicks overshot the file)
             X ( S.cur.type == MISSION_STEALFILE ? "run File_Copier" : "run File_Deleter" );
             S.phase = FILEWORK; S.toolStage = 1;
             return std::string ( head ) + "started the file tool\n";
