@@ -93,6 +93,11 @@ try {
     Step "timed session" $(if ($errs -gt 0) { "WARN" } else { "PASS" }) "$Minutes min real play + $ShortcutMinutes min shortcut; credits $($stats.ledger.start) start, $($stats.ledger.spent) spent, $($stats.ledger.earned) earned, $($stats.ledger.end) end; companies hacked $($stats.hacked); peak heat $peak; $errs bot errors"
 }
 finally {
+    # ReImagined: a game that died on its own leaves its exit code and logs beside the results (a crash otherwise says only "no reply")
+    if ($p.HasExited) {
+        try { "exit code $($p.ExitCode)" | Set-Content (Join-Path $OutDir "game-exit.txt") } catch { }
+        foreach ($d in $profile, $PlayDir) { Get-ChildItem $d -Recurse -Include debug.log, console.log, *.dmp, crash*.txt -ErrorAction SilentlyContinue | Select-Object -First 6 | ForEach-Object { try { Copy-Item $_.FullName (Join-Path $OutDir ("game-" + $_.Name)) -Force } catch { } } }
+    }
     if (-not $p.HasExited) { try { $p.Kill() } catch { } }
     Remove-Item Env:\UPLINK_BOT_DIR, Env:\UPLINK_USER_DIR -ErrorAction SilentlyContinue
     Save

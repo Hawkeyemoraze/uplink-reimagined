@@ -346,6 +346,7 @@ jobs:
             build/verify-play/*.json
             build/verify-play/*.log
             build/verify-play/*.txt
+            build/verify-play/*.dmp
             build/verify-play/bot/*.png
             build/verify-play/bot/*.txt
           retention-days: 7
