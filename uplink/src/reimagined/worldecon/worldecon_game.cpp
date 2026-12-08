@@ -243,6 +243,9 @@ static std::string Step ( int hours )
 {
     if ( hours < 1 || hours > 24 * 60 ) return "error: hours 1..1440";
     World *world = game->GetWorld ();
+    // ReImagined: the clock moves only by the steps below. With it running, World::Update advanced it by real time as well, and
+    // while the game is paused (a trace scenario or a dialog paused it) Date::Update aborted: "Unrecognised Game Speed"
+    world->date.DeActivate ();
     for ( int h = 0; h < hours; ++h ) {
         for ( int k = 0; k < 6; ++k ) {
             world->date.AdvanceMinute ( 10 );
@@ -250,6 +253,7 @@ static std::string Step ( int hours )
             RiRunTicks ();
         }
     }
+    world->date.Activate ();
     RiWorldEconTick ();
     return F ( "advanced %d hours; now %s\n", hours, world->date.GetLongString () );
 }

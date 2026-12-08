@@ -8,8 +8,10 @@
 //   5 a cash crunch is reported (news + event) and recovery clears it
 // Then the real save -> log out -> load round trip, which must keep totals, accounts and hooks.
 
+#include <chrono>
 #include <stdio.h>
 #include <string.h>
+#include <thread>
 
 #include "game/game.h"
 #include "world/world.h"
@@ -177,6 +179,14 @@ static int Stage ( int stage, std::string &, std::string &error )
         FAILIF ( RiTradeSharesOwned ( name ) != 0, "stock sell: %s", s.c_str () );
         s = RiWorldEconBot ( "econ", "step 2" );
         FAILIF ( s.find ( "advanced 2" ) == std::string::npos, "econ step: %s", s.c_str () );
+        {   // the bot's step must also work while the game is paused (it aborted: "Unrecognised Game Speed")
+            int speed = game->GameSpeed ();
+            game->SetGameSpeed ( GAMESPEED_PAUSED );
+            std::this_thread::sleep_for ( std::chrono::milliseconds ( 250 ) );
+            s = RiWorldEconBot ( "econ", "step 1" );
+            game->SetGameSpeed ( speed );
+            FAILIF ( s.find ( "advanced 1" ) == std::string::npos, "econ step while paused: %s", s.c_str () );
+        }
         g_inAtSave = e.Totals ().PlayerIn ();
         g_outAtSave = e.Totals ().PlayerOut ();
         g_accountsAtSave = e.NumAccounts ();
