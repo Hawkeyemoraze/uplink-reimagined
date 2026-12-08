@@ -287,7 +287,7 @@ jobs:
           tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-3 -Renderer d3d11 -Modes timetrial
           $rc3 = $LASTEXITCODE
           $env:UPLINK_SEED = "728014"
-          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-728014 -Renderer d3d11 -Modes timetrial,botplay,missions
+          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-728014 -Renderer d3d11 -Modes timetrial,botplay,missions,missionsweep
           $rc7 = $LASTEXITCODE
           exit ([int]($rc3 -ne 0 -or $rc7 -ne 0))
 
@@ -321,6 +321,35 @@ jobs:
           # -Mode tutorial: menu, saveload and opening already ran in the Windows smoke step above.
           tools\playtest-all.ps1 -PlayDir $bin -SkipUpdate -Suite quick -Mode tutorial -Minutes 1
           $LASTEXITCODE | Out-Null
+
+      # Verify-build run (on demand: a PR whose title contains [verify-build], or Run workflow). Real play for several minutes
+      # (the bot cracks, copies or deletes and clears logs through the real screens, the trace is live, no shortcuts), after the
+      # bot scenarios. Report: money made, companies hacked, peak heat, paid / traced / bailed attempts.
+      - name: Verify build (real-play session, no shortcuts)
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, '[verify-build]')) }}
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path build\windows-x64\bin\RelWithDebInfo).Path
+          $out = Join-Path (Get-Location) "build\verify-play"
+          tools\bot\session.ps1 -PlayDir $bin -OutDir $out -Minutes 8 -ShortcutMinutes 0
+          $r = Get-Content (Join-Path $out "bot-results.json") -Raw | ConvertFrom-Json
+          $r.steps | ForEach-Object { "{0,-28} {1,-5} {2}" -f $_.name, $_.status, $_.detail }
+          $r.stats | ConvertTo-Json -Depth 4
+
+      - name: Upload verify-build report
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, '[verify-build]')) }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: verify-play-windows
+          path: |
+            build/verify-play/*.json
+            build/verify-play/*.log
+            build/verify-play/*.txt
+            build/verify-play/bot/*.png
+            build/verify-play/bot/*.txt
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload playtest-all report
         if: always()

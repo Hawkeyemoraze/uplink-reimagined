@@ -67,3 +67,11 @@ Most bug-fix PRs so far trace back to a handful of patterns (`BUG_PATTERNS.md`).
 - `tools/dev/check-new-code.sh [base | --all]`: lints only the lines added since the merge base with `origin/main` (or `<base>`). Rules: `conflict-marker`, `unsafe-copy`, `raw-strncpy`, `length-assert`, `fixed-text-field`, `posix-only`, `posix-header`, `random-assert`, `ps-positional`. A deliberate use carries `lint-ok: <reason>` on the same line. CI: the "Checks" workflow, on every pull request, in seconds.
 - `tools/ci/seed-sweep.sh [--daily | --random | --seeds "a b"] [--count N] [modes...]`: runs smoke modes on new worlds and prints a replay command for each failure. The nightly "Nightly seed sweep" workflow runs it on main with 8 date-derived seeds over the world-dependent modes. Before pushing a new or changed smoke mode: `tools/ci/seed-sweep.sh --random --count 5 <mode>`.
 - The Linux build compiles `uplink/src/reimagined/` without `-fpermissive` (GCC), so a `const char *` passed where the engine wants `char *` fails locally, as it does on MSVC, instead of first on Windows CI.
+
+## Verify-build run (is the build playable and every mission finishable?)
+
+- `missionsweep` smoke mode (every contract kind and both chains, any world; `MISSIONS.md`, *Mission sweep*): runs in the Linux, ASan and Windows smoke steps and in `seed-sweep.sh`.
+- UI: `uitour` / `uiinteract` on Windows (D3D11, the runner's 800x600) are in the default Windows smoke step; for 1080p run
+  `SMOKE_SCREEN=1920x1080 SMOKE_PLAYER=1 tools/ci/smoke-linux.sh ... uitour uiinteract` and look at the pictures.
+- Real play on Windows (cracking, game time, live trace, no shortcuts): put `[verify-build]` in a PR title (or use Run workflow) and the Windows job
+  adds an 8-minute `tools\bot\session.ps1` run; artifact `verify-play-windows` has bot-results.json (money, hacks, peak heat, paid / traced / bailed).
