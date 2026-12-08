@@ -36,15 +36,55 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 #include "reimagined/ui/themepalette.h"
 #include "reimagined/ui/themestyle.h"
+#include "reimagined/zephyr/zdraw.h"
+#include "reimagined/zephyr/zlayout.h"
 
 #include "mmgr.h"
 
 #define PANEL_W 440
-#define PANEL_H 108
+#define PANEL_H 118
 
 namespace {
 
 int ScreenW () { return app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ); }
+
+// ReImagined (GlassWire): the dialogs are ZephyrOS windows: glass frame, title bar with the round controls,
+// glass pill buttons, plain text on the glass. Their buttons keep their names (bots and smoke modes use them).
+const unsigned kAccent = 0x14B8A6;
+
+void ChromeBgDraw ( Button *button, bool highlighted, bool )
+{
+    ZChrome c;
+    ZChromeCompute ( c, ZRectMake ( button->x, button->y, button->width, button->height ) );
+    int hit = highlighted ? ZChromeHit ( c, get_mouseX (), get_mouseY () ) : ZOS_HIT_NONE;
+    ZFillRound ( c.frame, 10, RiPal ( RI_PAL_BASE ), 0.96f, RiPal ( RI_PAL_BASE ), 0.96f );      // solid: the screen behind never shows through the text
+    ZDrawWindowChrome ( c, "", kAccent, true, hit );
+}
+
+void PlainTextDraw ( Button *button, bool, bool )
+{
+    if ( !button->caption ) return;
+    ZText ( button->x, button->y + button->height - 3, button->caption, HELVETICA_10, RiPal ( RI_PAL_TEXT ), 1.0f );
+}
+
+void TitleTextDraw ( Button *button, bool, bool )
+{
+    if ( !button->caption ) return;
+    int tw = ZTextWidth ( button->caption, HELVETICA_10 );
+    ZText ( button->x + ( button->width - tw ) / 2, button->y + button->height - 3, button->caption, HELVETICA_10, RiPal ( RI_PAL_TEXT ), 1.0f );
+}
+
+void PillButtonDraw ( Button *b, bool highlighted, bool clicked )
+{
+    ZRect r = ZRectMake ( b->x, b->y, b->width, b->height );
+    RiRGB a = ZHex ( kAccent );
+    float k = clicked ? 0.75f : highlighted ? 0.55f : 0.28f;
+    ZFillRound ( r, r.h / 2, a, k, RiMix ( a, RiRGB { 0, 0, 0 }, 0.35f ), k );
+    ZOutlineRound ( r, r.h / 2, RiMix ( a, RiRGB { 1, 1, 1 }, 0.35f ), highlighted ? 0.95f : 0.55f );
+    const char *t = b->caption ? b->caption : "";
+    int tw = ZTextWidth ( t, HELVETICA_10 );
+    ZText ( r.x + ( r.w - tw ) / 2, r.y + r.h / 2 + 4, t, HELVETICA_10, RiRGB { 1, 1, 1 }, 1.0f );
+}
 
 void PanelDraw ( Button *button, bool, bool )
 {
@@ -68,13 +108,19 @@ void PanelDraw ( Button *button, bool, bool )
 void Text ( int x, int y, int w, int h, const char *caption, const char *name )
 {
     EclRegisterButton ( x, y, w, h, (char *) caption, (char *) "", (char *) name );
-    EclRegisterButtonCallbacks ( (char *) name, textbutton_draw, NULL, NULL, NULL );
+    EclRegisterButtonCallbacks ( (char *) name, RiThemeGlassButtons () ? PlainTextDraw : textbutton_draw, NULL, NULL, NULL );
+}
+
+void Title ( int x, int y, int w, int h, const char *caption, const char *name )
+{
+    EclRegisterButton ( x, y, w, h, (char *) caption, (char *) "", (char *) name );
+    EclRegisterButtonCallbacks ( (char *) name, RiThemeGlassButtons () ? TitleTextDraw : textbutton_draw, NULL, NULL, NULL );
 }
 
 void Push ( int x, int y, int w, int h, const char *caption, const char *tip, const char *name, void (*click) ( Button * ) )
 {
     EclRegisterButton ( x, y, w, h, (char *) caption, (char *) tip, (char *) name );
-    EclRegisterButtonCallbacks ( (char *) name, textbutton_draw, click, button_click, button_highlight );
+    EclRegisterButtonCallbacks ( (char *) name, RiThemeGlassButtons () ? PillButtonDraw : textbutton_draw, click, button_click, button_highlight );
 }
 
 // ---- the instruction panel --------------------------------------------------------------------------------
@@ -88,6 +134,8 @@ void RemovePanel ()
 }
 
 void SkipClick ( Button * ) { RiTutSkipStep (); }
+void TutBgClick ( Button * );
+void AskBgClick ( Button * );
 void ShowClick ( Button * ) { RiTutShowMe (); }
 void StopClick ( Button * ) { RiTutStopChapter (); }
 void ChaptersClick ( Button * )
@@ -113,13 +161,15 @@ void BuildPanel ()
     const int x = ScreenW () / 2 - PANEL_W / 2 - 60, y = 36;
 
     EclRegisterButton ( x, y, PANEL_W, PANEL_H, (char *) "", (char *) "", (char *) "ri_c6_tut_bg" );
-    EclRegisterButtonCallbacks ( (char *) "ri_c6_tut_bg", PanelDraw, NULL, NULL, NULL );
+    EclRegisterButtonCallbacks ( (char *) "ri_c6_tut_bg", RiThemeGlassButtons () ? ChromeBgDraw : PanelDraw, TutBgClick, NULL, NULL );
     char title [200];
     std::string ctitle = UT ( ( "tutorial." + c->id + ".title" ).c_str (), c->title.c_str () );
     char a [16], b [16];
     snprintf ( a, sizeof ( a ), "%d", p.step + 1 ); snprintf ( b, sizeof ( b ), "%d", (int) c->steps.size () );
     UtFormat ( title, sizeof ( title ), UT ( "reimagined.c6.tut_title", "TUTORIAL: {1} ({2}/{3})" ), ctitle.c_str (), a, b );
-    Text ( x + 8, y + 5, PANEL_W - 16, 16, title, "ri_c6_tut_title" );
+    if ( RiThemeGlassButtons () ) Title ( x + 70, y + 6, PANEL_W - 140, 16, title, "ri_c6_tut_title" );    // in the title bar
+    else Text ( x + 8, y + 5, PANEL_W - 16, 16, title, "ri_c6_tut_title" );
+    const int top = RiThemeGlassButtons () ? 22 : 0;       // the title bar takes the room above the text
 
     std::vector<std::string> in, lines;
     in.push_back ( StepText ( *c, *s ) );
@@ -127,7 +177,7 @@ void BuildPanel ()
     for ( int i = 0; i < 4 && i < (int) lines.size (); ++i ) {
         char n [48];
         snprintf ( n, sizeof ( n ), "ri_c6_tut_line %d", i );
-        Text ( x + 8, y + 24 + i * 13, PANEL_W - 16, 12, lines [i].c_str (), n );
+        Text ( x + 12, y + 24 + top + i * 13, PANEL_W - 24, 12, lines [i].c_str (), n );
     }
     int bx = x + 8;
     Push ( bx, y + PANEL_H - 24, 90, 18, UT ( "reimagined.c6.tut_skip", "Skip step" ), UT ( "reimagined.c6.tut_skip_tip", "Move on without doing this step" ), "ri_c6_tut_skip", SkipClick ); bx += 96;
@@ -148,6 +198,22 @@ void YesClick ( Button * )
 void LaterClick ( Button * ) { RiTutAskLater (); }
 void ClassicClick ( Button * ) { RiTutClassic (); }
 
+// the red and yellow window controls: leave the chapter / not now
+void TutBgClick ( Button *button )
+{
+    ZChrome c;
+    ZChromeCompute ( c, ZRectMake ( button->x, button->y, button->width, button->height ) );
+    int hit = ZChromeHit ( c, get_mouseX (), get_mouseY () );
+    if ( hit == ZOS_HIT_CLOSE || hit == ZOS_HIT_MINIMISE ) StopClick ( button );
+}
+void AskBgClick ( Button *button )
+{
+    ZChrome c;
+    ZChromeCompute ( c, ZRectMake ( button->x, button->y, button->width, button->height ) );
+    int hit = ZChromeHit ( c, get_mouseX (), get_mouseY () );
+    if ( hit == ZOS_HIT_CLOSE || hit == ZOS_HIT_MINIMISE ) LaterClick ( button );
+}
+
 } // namespace
 
 
@@ -160,12 +226,14 @@ void RiTutPanelRefresh ()
 void RiTutAskCreate ()
 {
     RiTutAskRemove ();
-    const int w = 400, h = 118, x = ScreenW () / 2 - w / 2 - 60, y = 120;
+    const int top = RiThemeGlassButtons () ? 24 : 0;        // the title bar takes the room above the text
+    const int w = 400, h = 118 + top, x = ScreenW () / 2 - w / 2 - 60, y = 120;
     EclRegisterButton ( x, y, w, h, (char *) "", (char *) "", (char *) "ri_c6_ask_bg" );
-    EclRegisterButtonCallbacks ( (char *) "ri_c6_ask_bg", PanelDraw, NULL, NULL, NULL );
-    Text ( x + 8, y + 6, w - 16, 16, UT ( "reimagined.c6.tut_ask_title", "WELCOME, AGENT" ), "ri_c6_ask_title" );
-    Text ( x + 8, y + 28, w - 16, 14, UT ( "reimagined.c6.tut_ask", "Run the tutorial?" ), "ri_c6_ask_text" );
-    Text ( x + 8, y + 44, w - 16, 14, UT ( "reimagined.c6.tut_ask_2", "You learn by doing, step by step, and can stop any time." ), "ri_c6_ask_text2" );
+    EclRegisterButtonCallbacks ( (char *) "ri_c6_ask_bg", RiThemeGlassButtons () ? ChromeBgDraw : PanelDraw, AskBgClick, NULL, NULL );
+    if ( RiThemeGlassButtons () ) Title ( x + 70, y + 6, w - 140, 16, UT ( "reimagined.c6.tut_ask_title", "WELCOME, AGENT" ), "ri_c6_ask_title" );
+    else Text ( x + 8, y + 6, w - 16, 16, UT ( "reimagined.c6.tut_ask_title", "WELCOME, AGENT" ), "ri_c6_ask_title" );
+    Text ( x + 12, y + 28 + top, w - 24, 14, UT ( "reimagined.c6.tut_ask", "Run the tutorial?" ), "ri_c6_ask_text" );
+    Text ( x + 12, y + 44 + top, w - 24, 14, UT ( "reimagined.c6.tut_ask_2", "You learn by doing, step by step, and can stop any time." ), "ri_c6_ask_text2" );
     Push ( x + 8, y + h - 30, 110, 20, UT ( "reimagined.c6.tut_ask_yes", "Yes" ), UT ( "reimagined.c6.tut_ask_yes_tip", "Start the interactive tutorial" ), "ri_c6_ask_yes", YesClick );
     Push ( x + 145, y + h - 30, 110, 20, UT ( "reimagined.c6.tut_ask_later", "Later" ), UT ( "reimagined.c6.tut_ask_later_tip", "Not now. The Tutorial button stays on your toolbar" ), "ri_c6_ask_later", LaterClick );
     Push ( x + 282, y + h - 30, 110, 20, UT ( "reimagined.c6.tut_ask_classic", "Classic tutorial" ), UT ( "reimagined.c6.tut_ask_classic_tip", "The original Uplink tutorial program" ), "ri_c6_ask_classic", ClassicClick );

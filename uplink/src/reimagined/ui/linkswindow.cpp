@@ -40,10 +40,10 @@ void Grow ( bool &any, int &x0, int &y0, int &x1, int &y1, const char *name )
     if ( b->y + b->height > y1 ) y1 = b->y + b->height;
 }
 
-// The window follows the screen: the box around the title, the rows and the resize grips.
-void PanelDraw ( Button *button, bool highlighted, bool clicked )
+// The glass rectangle around the screen (false: nothing to draw)
+bool GlassRect ( ZRect &r )
 {
-    if ( MapCovers () ) return;
+    if ( MapCovers () ) return false;
     bool any = false;
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     Grow ( any, x0, y0, x1, y1, "linksscreen_maintitle" );
@@ -60,11 +60,19 @@ void PanelDraw ( Button *button, bool highlighted, bool clicked )
         snprintf ( name, sizeof ( name ), "linksscreen_showlink %d", i );   Grow ( any, x0, y0, x1, y1, name );
         snprintf ( name, sizeof ( name ), "linksscreen_addlink %d", i );    Grow ( any, x0, y0, x1, y1, name );
     }
-    if ( !any ) return;
+    if ( !any ) return false;
     int left = x0 - 16, top = y0 - 14;
     if ( left < 6 ) left = 6;                                  // stay on screen and below the menu bar
     if ( top < ZOS_MENUBAR_H + 6 ) top = ZOS_MENUBAR_H + 6;
-    ZRect r = ZRectMake ( left, top, ( x1 + 16 ) - left, ( y1 + 14 ) - top );
+    r = ZRectMake ( left, top, ( x1 + 16 ) - left, ( y1 + 14 ) - top );
+    return true;
+}
+
+// The window follows the screen: the box around the title, the rows and the resize grips.
+void PanelDraw ( Button *button, bool highlighted, bool clicked )
+{
+    ZRect r;
+    if ( !GlassRect ( r ) ) return;
     RiDrawGlow ( r.x, r.y, r.w, r.h, kK, 0.35f, 12 );
     RiRGB base = RiPal ( RI_PAL_BASE );
     ZFillRound ( r, 12, base, 1.0f, base, 1.0f );              // solid: nothing behind the window shows through
@@ -72,6 +80,15 @@ void PanelDraw ( Button *button, bool highlighted, bool clicked )
     ZOutlineRound ( r, 12, kW, 0.18f );
 }
 
+}
+
+bool RiLinksWindowRect ( int &x, int &y, int &w, int &h )
+{
+    if ( !EclGetButton ( (char *) "linksscreen_panel" ) ) return false;
+    ZRect r;
+    if ( !GlassRect ( r ) ) return false;
+    x = r.x; y = r.y; w = r.w; h = r.h;
+    return true;
 }
 
 bool RiLinksGlass ()

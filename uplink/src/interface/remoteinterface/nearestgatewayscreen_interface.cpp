@@ -30,6 +30,8 @@
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/ui/themedraw.h"					// ReImagined: glass panel for the city bonus box
 #include "reimagined/location/locbonus.h"				// ReImagined: starting location
+#include "reimagined/ui/remoteglass.h"
+#include "reimagined/ui/windowdrag.h"
 #include "mmgr.h"
 
 
@@ -207,6 +209,16 @@ void NearestGatewayScreenInterface::Create ( ComputerScreen *newcs )
 		int y1 = 50;
 		int fullsizeX = screenw - x1 * 2;
 		int fullsizeY = (int) ( 316.0 * ( fullsizeX / 595.0 ) );
+		// ReImagined: the map, its help text and the glass window around them must end above the dock
+		{
+			int room = ( screenh - WindowLayoutReservedBottom () - WindowLayoutReservedTop () - 2 * RiRemoteGlassMarginY () - 8 ) + 10 - ( y1 + 20 + 70 );		// the panel's top (the title, y 10) goes below the menu bar
+			if ( room < 150 ) room = 150;
+			if ( fullsizeY > room ) {
+				fullsizeY = room;
+				fullsizeX = (int) ( fullsizeY * ( 595.0 / 316.0 ) );
+				x1 = ( screenw - fullsizeX ) / 2;
+			}
+		}
 
 		// Create the large map graphic
 

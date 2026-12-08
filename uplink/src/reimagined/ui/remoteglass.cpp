@@ -30,16 +30,17 @@ namespace {
 const RiRGB kW = { 1.0f, 1.0f, 1.0f };
 const RiRGB kK = { 0.0f, 0.0f, 0.0f };
 const int kPad = 12;                       // glass around the buttons
+const int kPadY = 18;                      // ReImagined: and above and below them (the window controls sit in the top strip)
 const int kGap = 4;                        // and clear of the screen edge / menu bar strip
 
 void CardDraw ( Button *, bool, bool )
 {
     int x, y, w, h;
     if ( !WindowLayoutRemoteBox ( x, y, w, h ) ) return;
-    int left = x - kPad, top = y - kPad;
+    int left = x - kPad, top = y - kPadY;
     if ( left < kGap ) left = kGap;
     if ( top < WindowLayoutReservedTop () + kGap ) top = WindowLayoutReservedTop () + kGap;
-    ZRect r = ZRectMake ( left, top, ( x + w + kPad ) - left, ( y + h + kPad ) - top );
+    ZRect r = ZRectMake ( left, top, ( x + w + kPad ) - left, ( y + h + kPadY ) - top );
     RiDrawGlow ( r.x, r.y, r.w, r.h, kK, 0.35f, 12 );
     ZGlass ( r, 12, 1.0f );
     ZOutlineRound ( r, 12, kW, 0.18f );
@@ -78,10 +79,15 @@ int RiRemoteGlassMargin ()
     return RiThemeGlassButtons () ? kPad + kGap : 0;
 }
 
+int RiRemoteGlassMarginY ()
+{
+    return RiThemeGlassButtons () ? kPadY : 0;
+}
+
 bool RiRemoteGlassRect ( int &l, int &t, int &r, int &b )
 {
     int x, y, w, h;
     if ( !RiRemoteGlassActive () || !WindowLayoutRemoteBox ( x, y, w, h ) ) return false;
-    l = x - kPad; t = y - kPad; r = x + w + kPad; b = y + h + kPad;
+    l = x - kPad; t = y - kPadY; r = x + w + kPad; b = y + h + kPadY;
     return true;
 }

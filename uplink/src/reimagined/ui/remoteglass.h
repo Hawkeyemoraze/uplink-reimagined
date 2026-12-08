@@ -18,6 +18,7 @@ bool RiRemoteGlassActive ();
 // The glass reaches this far past the server screen's buttons (its padding plus a gap to the screen edge and the
 // menu bar strip); the window keeps that much clear when it is moved or kept on screen. 0 when no glass is drawn.
 int  RiRemoteGlassMargin ();
+int  RiRemoteGlassMarginY ();   // the same above and below (a strip for the window controls)
 // The glass rectangle around the server screen on show, before it is cut to fit the screen (false: none drawn)
 bool RiRemoteGlassRect ( int &l, int &t, int &r, int &b );
 

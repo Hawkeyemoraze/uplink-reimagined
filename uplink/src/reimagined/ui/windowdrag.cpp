@@ -1936,7 +1936,7 @@ void WindowLayoutApplyRemote ( int screenkind )
 	PanelState *rp = &panelstate [PANEL_REMOTE];
 	// The glass drawn behind every server screen stays on screen too: sideways only (tall screens need all
 	// the height, and the glass is cut at the menu bar strip). A screen that draws its own frame set it already.
-	if ( rp->framex == 0 && rp->framey == 0 ) rp->framex = RiRemoteGlassMargin ();
+	if ( rp->framex == 0 && rp->framey == 0 ) { rp->framex = RiRemoteGlassMargin (); rp->framey = RiRemoteGlassMarginY (); }	// ReImagined: window controls strip
 	PanelApply ( PANEL_REMOTE, screenkind );
 }
 

@@ -380,7 +380,7 @@ void GraphicOptionsInterface::ScreenOptionClick ( Button *button )
 
     int screenW = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
     int screenH = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
-    int startY = screenH - 170;
+    int startY = screenH - 320;		// ReImagined: the lists start higher than they did
     EclDirtyRectangle ( 0, startY, screenW, screenH - startY );
 
 }
@@ -502,24 +502,33 @@ void GraphicOptionsInterface::Create ()
 
 
 		int numModes = modes->NumUsed();
+		// ReImagined: the resolution list flows into columns of at most 8, and the three groups are laid out
+		// so that the lowest row of each ends above the Apply and Close buttons (a list of 5 refresh rates
+		// started under the bottom edge of a 960x540 screen)
+		const int perColumn = 8;
+		int resColumns = numModes > 0 ? ( numModes + perColumn - 1 ) / perColumn : 1;
+		int resRows = numModes > perColumn ? perColumn : numModes;
+		if ( resRows < 5 ) resRows = 5;
+		startY = screenh - 85 - resRows * 20;
+		int depthX = 50 + resColumns * 110 + 10;
+		int refreshX = depthX + 120;
 		if (modes->NumUsed() > 0) {
 			printf( "Using gathered resolutions.\n" );
-	        startY = screenh - (numModes * 20) - 50;
-			RegisterButton ( 50, startY, 100, 15, "RESOLUTION", "Select your screen resolution", "graphic_screenrestitle" );        
+			RegisterButton ( 50, startY, resColumns * 110 - 10, 15, "RESOLUTION", "Select your screen resolution", "graphic_screenrestitle" );        
 
 
-			int vert_offset = 30;
 			char cap[48];
 			char nm[48];
+			int shown = 0;
 			for ( int i = 0; i < modes->Size(); ++i ) {
 				if ( modes->ValidIndex( i ) ) {
 					GciScreenMode *mode = modes->GetData( i );
 					if ( mode != NULL ) {
 						UplinkSnprintf( cap, sizeof ( cap ), "%dx%d", mode->w, mode->h );
 						UplinkSnprintf( nm, sizeof ( nm ), "graphic 1 %d %d", mode->w, mode->h );
-						RegisterButton ( 50, startY + vert_offset, 100, 15, cap, "Choose this resolution", nm);
+						RegisterButton ( 50 + ( shown / perColumn ) * 110, startY + 30 + ( shown % perColumn ) * 20, 100, 15, cap, "Choose this resolution", nm);
 						EclRegisterButtonCallbacks ( nm, ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
-						vert_offset += 20;
+						++shown;
 					}
 				}
 			}
@@ -542,20 +551,20 @@ void GraphicOptionsInterface::Create ()
 		delete modes;
 		modes = NULL;
 
-        RegisterButton ( 170, startY, 100, 15, "COLOUR DEPTH", "Select your colour depth", "graphic_colourdepthtitle" );
-        RegisterButton ( 170, startY + 30, 100, 15, "8 Bit", "Choose this colour depth", "graphic 2 8 0" );
-        RegisterButton ( 170, startY + 50, 100, 15, "16 Bit", "Choose this colour depth", "graphic 2 16 0" );
-        RegisterButton ( 170, startY + 70, 100, 15, "32 Bit", "Choose this colour depth", "graphic 2 32 0" );
+        RegisterButton ( depthX, startY, 100, 15, "COLOUR DEPTH", "Select your colour depth", "graphic_colourdepthtitle" );
+        RegisterButton ( depthX, startY + 30, 100, 15, "8 Bit", "Choose this colour depth", "graphic 2 8 0" );
+        RegisterButton ( depthX, startY + 50, 100, 15, "16 Bit", "Choose this colour depth", "graphic 2 16 0" );
+        RegisterButton ( depthX, startY + 70, 100, 15, "32 Bit", "Choose this colour depth", "graphic 2 32 0" );
         EclRegisterButtonCallbacks ( "graphic 2 8 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
         EclRegisterButtonCallbacks ( "graphic 2 16 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
         EclRegisterButtonCallbacks ( "graphic 2 32 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
 
-        RegisterButton ( 290, startY, 100, 15, "REFRESH", "Select your refresh rate", "graphic_refreshtitle" );
-        RegisterButton ( 290, startY + 30, 100, 15, "60 Hz", "Choose this refresh rate", "graphic 3 60 0" );
-        RegisterButton ( 290, startY + 50, 100, 15, "70 Hz", "Choose this refresh rate", "graphic 3 70 0" );
-        RegisterButton ( 290, startY + 70, 100, 15, "75 Hz", "Choose this refresh rate", "graphic 3 75 0" );
-        RegisterButton ( 290, startY + 90, 100, 15, "85 Hz", "Choose this refresh rate", "graphic 3 85 0" );
-        RegisterButton ( 290, startY + 110, 100, 15, "100 Hz", "Choose this refresh rate", "graphic 3 100 0" );
+        RegisterButton ( refreshX, startY, 100, 15, "REFRESH", "Select your refresh rate", "graphic_refreshtitle" );
+        RegisterButton ( refreshX, startY + 30, 100, 15, "60 Hz", "Choose this refresh rate", "graphic 3 60 0" );
+        RegisterButton ( refreshX, startY + 50, 100, 15, "70 Hz", "Choose this refresh rate", "graphic 3 70 0" );
+        RegisterButton ( refreshX, startY + 70, 100, 15, "75 Hz", "Choose this refresh rate", "graphic 3 75 0" );
+        RegisterButton ( refreshX, startY + 90, 100, 15, "85 Hz", "Choose this refresh rate", "graphic 3 85 0" );
+        RegisterButton ( refreshX, startY + 110, 100, 15, "100 Hz", "Choose this refresh rate", "graphic 3 100 0" );
         EclRegisterButtonCallbacks ( "graphic 3 60 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
         EclRegisterButtonCallbacks ( "graphic 3 70 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );
         EclRegisterButtonCallbacks ( "graphic 3 75 0", ScreenOptionDraw, ScreenOptionClick, button_click, button_highlight );

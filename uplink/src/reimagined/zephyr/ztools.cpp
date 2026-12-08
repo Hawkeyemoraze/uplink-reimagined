@@ -26,6 +26,7 @@
 #include "reimagined/core/screenregistry.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/ui/themepalette.h"
+#include "reimagined/ui/windowdrag.h"
 #include "reimagined/zephyr/zdraw.h"
 #include "reimagined/zephyr/zlayout.h"
 #include "reimagined/zephyr/ztools.h"
@@ -185,8 +186,40 @@ void PillDraw ( Button *b, bool highlighted, bool clicked )
     ZText ( r.x + ( r.w - tw ) / 2, r.y + r.h / 2 + 4, t, HELVETICA_10, kWhite, 1.0f );
 }
 
-void Rebuild ();
+// ReImagined: a window in front of the sidebar and server screens. Those rebuild their buttons now and
+// then (a new link, a scroll), which puts the new ones in front of this window: the link icons showed
+// through the Tools window. Whenever a button of a panel is in front of the window over its frame, the
+// window and its buttons come to the front again.
+void KeepAbovePanels ()
+{
+    Button *bg = EclGetButton ( (char *) TL_BG );
+    if ( !bg ) return;
+    std::vector<std::string> panel;
+    for ( int p = 0; p < 2; ++p ) {
+        std::vector<std::string> m;
+        if ( WindowLayoutPanelMembers ( p, m ) ) panel.insert ( panel.end (), m.begin (), m.end () );
+    }
+    if ( panel.empty () ) return;
+    bool covered = false;
+    int n = EclGetNumButtons ();
+    for ( int i = 0; i < n && !covered; ++i ) {
+        Button *o = EclGetButtonAtIndex ( i );
+        if ( !o || !o->name ) continue;
+        if ( o == bg ) break;                          // everything before it is in front of it
+        if ( o->width <= 0 || o->height <= 0 ) continue;
+        if ( o->x >= bg->x + bg->width || o->x + o->width <= bg->x || o->y >= bg->y + bg->height || o->y + o->height <= bg->y ) continue;
+        for ( size_t k = 0; k < panel.size () && !covered; ++k ) covered = panel [k] == o->name;
+    }
+    if ( !covered ) return;
+    EclButtonBringToFront ( (char *) TL_BG );
+    for ( size_t i = 0; i < g_dyn.size (); ++i ) {
+        char nm [96];
+        UplinkStrncpy ( nm, g_dyn [i].c_str (), sizeof ( nm ) );
+        EclButtonBringToFront ( nm );
+    }
+}
 
+void Rebuild ();
 void RunClick ( Button *b )
 {
     // name: "ri_tools_run <row> <version index>"
@@ -314,6 +347,7 @@ void ToolsInterface::Update ()
 {
     if ( !IsVisible () || !Ready () ) return;
     if ( Signature () != g_sig ) Rebuild ();
+    KeepAbovePanels ();
 }
 bool ToolsInterface::IsVisible () { return EclGetButton ( (char *) TL_BG ) != NULL; }
 int ToolsInterface::ScreenID () { return SCREEN_RI_TOOLS; }

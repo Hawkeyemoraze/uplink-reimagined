@@ -276,6 +276,14 @@ jobs:
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-gl -Renderer gl -Modes menu,saveload,features,ui
 
+      # ReImagined: the UI modes at 1920x1080 as well (the default window is 800x600, so layouts at a player's size were never
+      # checked on Windows). Advisory while the first runs show what the runner's desktop allows; findings land in the summary.
+      - name: UI tour and interaction at 1920x1080 (Windows)
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-ui1080 -Renderer d3d11 -Modes uitour,uiinteract -Screen 1920x1080
+
       # The seeds the laptop playtests use: seed 3 is the time trial compare seed, 728014 is the world where the Windows build
       # crashed right after a mission completed. Advisory (continue-on-error) so a world-specific failure shows without blocking.
       - name: Smoke tests (Windows, laptop seeds)
@@ -397,6 +405,9 @@ jobs:
             build/smoke/**/*.bmp
             build/smoke/**/*.log
             build/smoke-gl/**/*.log
+            build/smoke-ui1080/**/*.log
+            build/smoke-ui1080/**/uiqa-findings.txt
+            build/smoke-ui1080/**/*.bmp
             build/smoke-seed-*/**/*.log
             build/smoke-seed-*/**/ERRORLOG.TXT
             build/smoke-seed-*/**/*.dmp

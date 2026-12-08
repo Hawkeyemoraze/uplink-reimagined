@@ -59,5 +59,7 @@ void ZDrawMenuTitle  ( const ZRect &r, const char *text, bool bold, bool highlig
 // hoverPart is a ZChromeHitPart: the round controls show their symbols while the mouse
 // is over any of them, as on the reference desktop.
 void ZDrawWindowChrome ( const ZChrome &chrome, const char *title, unsigned accent, bool focused, int hoverPart );
+// ReImagined: just the close / minimise / zoom controls of a chrome (see ZDrawWindowChrome).
+void ZDrawWindowLights ( const ZChrome &chrome, bool focused, int hoverPart );
 
 #endif

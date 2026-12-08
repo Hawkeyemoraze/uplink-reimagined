@@ -553,23 +553,9 @@ void ZDrawMenuTitle ( const ZRect &r, const char *text, bool bold, bool highligh
 
 // ---- window chrome ------------------------------------------------------------------------
 
-void ZDrawWindowChrome ( const ZChrome &chrome, const char *title, unsigned accent, bool focused, int hoverPart )
+// ReImagined: the three round window controls on their own (also used by the Gateway and server windows).
+void ZDrawWindowLights ( const ZChrome &chrome, bool focused, int hoverPart )
 {
-    const ZRect &f = chrome.frame;
-    const int rad = 10;
-
-    RiDrawGlow ( f.x, f.y, f.w, f.h, kBlack, focused ? 0.40f : 0.25f, 12 );
-    ZGlass ( f, rad, 1.0f );
-
-    // title bar a shade lighter, a hairline of the app's accent at the very top, a divider below
-    ZFillRound ( ZRectMake ( chrome.title.x, chrome.title.y, chrome.title.w, chrome.title.h + rad ), rad,
-                 kWhite, 0.06f, kWhite, 0.02f );
-    ZFillRound ( ZRectMake ( f.x + rad, f.y, f.w - 2 * rad, 1 ), 0, ZHex ( accent ), focused ? 0.85f : 0.35f,
-                 ZHex ( accent ), focused ? 0.85f : 0.35f );
-    ZFillRound ( ZRectMake ( f.x, chrome.body.y, f.w, 1 ), 0, kWhite, 0.08f, kWhite, 0.08f );
-    ZOutlineRound ( f, rad, kWhite, focused ? 0.18f : 0.10f );
-
-    // window controls: close, minimise, zoom
     static const unsigned kLights [3] = { 0xFF5F57, 0xFEBC2E, 0x28C840 };
     bool showSymbols = hoverPart == ZOS_HIT_CLOSE || hoverPart == ZOS_HIT_MINIMISE || hoverPart == ZOS_HIT_ZOOM;
     for ( int k = 0; k < 3; ++k ) {
@@ -589,6 +575,28 @@ void ZDrawWindowChrome ( const ZChrome &chrome, const char *title, unsigned acce
         glEnd ();
         End ();
     }
+}
+
+void ZDrawWindowChrome ( const ZChrome &chrome, const char *title, unsigned accent, bool focused, int hoverPart )
+{
+    const ZRect &f = chrome.frame;
+    const int rad = 10;
+
+    RiDrawGlow ( f.x, f.y, f.w, f.h, kBlack, focused ? 0.40f : 0.25f, 12 );
+    // ReImagined: nearly solid underneath, so whatever is behind the window (link icons, text) never shows through
+    ZFillRound ( f, rad, RiPal ( RI_PAL_BASE ), 0.93f, RiPal ( RI_PAL_BASE ), 0.93f );
+    ZGlass ( f, rad, 1.0f );
+
+    // title bar a shade lighter, a hairline of the app's accent at the very top, a divider below
+    ZFillRound ( ZRectMake ( chrome.title.x, chrome.title.y, chrome.title.w, chrome.title.h + rad ), rad,
+                 kWhite, 0.06f, kWhite, 0.02f );
+    ZFillRound ( ZRectMake ( f.x + rad, f.y, f.w - 2 * rad, 1 ), 0, ZHex ( accent ), focused ? 0.85f : 0.35f,
+                 ZHex ( accent ), focused ? 0.85f : 0.35f );
+    ZFillRound ( ZRectMake ( f.x, chrome.body.y, f.w, 1 ), 0, kWhite, 0.08f, kWhite, 0.08f );
+    ZOutlineRound ( f, rad, kWhite, focused ? 0.18f : 0.10f );
+
+    // window controls: close, minimise, zoom
+    ZDrawWindowLights ( chrome, focused, hoverPart );
 
     if ( title && title[0] ) {
         int tw = ZTextWidth ( title, HELVETICA_10 );

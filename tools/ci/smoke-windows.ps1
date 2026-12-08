@@ -14,7 +14,10 @@ param(
     [string]   $OutDir = "build\smoke",
     [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "missionsweep", "story", "opening", "economy", "ransom", "coverup", "botplay", "timetrial", "rivalsui", "startscreen", "disconnect", "savefixtures", "uitour", "uiinteract"),   # features covers the A5 notepad, ui the window/pointer handlers
     [int]      $TimeoutSec = 180,
-    [string]   $Renderer = ""
+    [string]   $Renderer = "",
+    # ReImagined: "WxH" runs the game with that logical screen size at UI scale 100% (e.g. 1920x1080), so the UI modes
+    # check a layout beyond the default window; the window may be larger than the runner's desktop
+    [string]   $Screen = ""
 )
 $ErrorActionPreference = "Stop"
 # No modal error boxes (a failed assert must exit non-zero, not wait for a click) and a fixed world, so a mode never
@@ -63,6 +66,7 @@ foreach ($mode in $Modes) {
 
     Write-Host "::group::smoke test: $mode"
     $gameArgs = @("-graphics_fullscreen", "--smoketest=$mode", "--smoketest-out=$out", "--smoketest-timeout=$TimeoutSec")
+    if ($Screen -match '^(\d+)x(\d+)$') { $gameArgs += @("!graphics_screenwidth", $Matches[1], "!graphics_screenheight", $Matches[2], "!graphics_uiscale", "100") }
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $BinDir -PassThru
     $null = $p.Handle   # keep a handle so ExitCode is available after the wait

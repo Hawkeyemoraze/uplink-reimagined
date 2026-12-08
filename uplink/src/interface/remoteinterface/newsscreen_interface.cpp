@@ -35,7 +35,21 @@
 #include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/remoteglass.h"
+#include "reimagined/ui/windowdrag.h"
 #include "mmgr.h"
+
+// ReImagined: rows of the news list, as many as the original but never so many that the Exit button
+// lands under the dock (the screen is tall) or the glass window's control strip
+static int RiNewsRows ()
+{
+	int rows = SY(260) / 40;
+	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+	int maxBottom = screenh - WindowLayoutReservedBottom () - RiRemoteGlassMarginY () - 4;
+	int fit = ( maxBottom - 66 - SY(105) ) / 40;
+	if ( fit < 3 ) fit = 3;
+	return rows < fit ? rows : fit;
+}
 
 // === Initialise static variables ============================================
 
@@ -315,7 +329,7 @@ void NewsScreenInterface::ScrollChange ( char *scrollname, int newValue )
 
     baseoffset = newValue;
 
-    int numRows = SY(260) / 40;
+    int numRows = RiNewsRows ();	// ReImagined: fits above the dock
 
 	for ( int i = 0; i < numRows; ++i ) {
 
@@ -335,7 +349,7 @@ void NewsScreenInterface::Create ( ComputerScreen *newcs )
 		UplinkAssert ( newcs );
 		cs = newcs;
 
-        int numRows = SY(260) / 40;
+        int numRows = RiNewsRows ();	// ReImagined: fits above the dock
         int itemWidth = SX(390);
 
 		EclRegisterButton ( 20, 34, 104, 15, UT("remote.newsscreen.date", "Date"), UT("remote.newsscreen.this_column_shows_the_date_tip", "This column shows the date the story was posted"), "news_date" );		// ReImagined (D1-bulk)
@@ -372,7 +386,7 @@ void NewsScreenInterface::Remove ()
 
 	if ( IsVisible () ) {
 
-        int numRows = SY(260) / 40;
+        int numRows = RiNewsRows ();	// ReImagined: fits above the dock
 
 		for ( int i = 0; i < numRows; ++ i ) {
 
@@ -413,7 +427,7 @@ void NewsScreenInterface::Update ()
 
 	if ( newnummessages != previousnummessages ) {
 
-        int numRows = SY(260) / 40;
+        int numRows = RiNewsRows ();	// ReImagined: fits above the dock
 
 		for ( int i = 0; i < numRows; ++ i ) {
 

@@ -12,6 +12,9 @@ class Button;
 void RiLinksPanelCreate ();
 void RiLinksPanelRemove ();
 
+// The glass window around the link screen on show (false: none drawn)
+bool RiLinksWindowRect ( int &x, int &y, int &w, int &h );
+
 // True with a glass theme: the screen's own rows must not clear the background (that would punch holes in the panel).
 bool RiLinksGlass ();
 
