@@ -265,7 +265,7 @@ void Observe ()
         bool puzzle = cs && cs->GetOBJECTID () >= 2400 && cs->GetOBJECTID () < 2500;
         if ( puzzle ) Mark ( E_PUZZLE_START, now ); else if ( R.t [E_PUZZLE_START] >= 0 ) Mark ( E_PUZZLE_END, now );
         if ( HasPrefix ( "menuscreentext" ) ) Mark ( E_LOGIN, now );
-        if ( HasPrefix ( "filecopier_title " ) ) Mark ( E_COPY_START, now );
+        if ( HasPrefix ( "filecopier_title " ) && R.t [E_LOGIN] >= 0 ) Mark ( E_COPY_START, now );      // ReImagined: a File_Copier window left over from an earlier run is not this run's copy
     }
     if ( p->gateway.databank.GetData ( (char *) R.file.c_str () ) ) {
         Mark ( E_COPY_START, now ); Mark ( E_COPY_END, now );
