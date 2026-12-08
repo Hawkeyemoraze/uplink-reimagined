@@ -709,6 +709,26 @@ void LinksScreenInterface::Create ()
 
 }
 
+// ReImagined: every row button of the link list, whatever the row count was when it was built. The
+// count follows the window's size (WindowLayoutRemoteRows) and can differ between Create and Remove; rows
+// left behind kept their old places, and a new Create (which skips names that exist) then drew them over
+// the new rows.
+static void RiRemoveLinkRows ()
+{
+	static const char *prefixes [] = { "linksscreen_link ", "linksscreen_deletelink ", "linksscreen_showlink ", "linksscreen_addlink " };
+	for ( int i = EclGetNumButtons () - 1; i >= 0; --i ) {
+		Button *b = EclGetButtonAtIndex ( i );
+		if ( !b || !b->name ) continue;
+		for ( int k = 0; k < 4; ++k )
+			if ( strncmp ( b->name, prefixes [k], strlen ( prefixes [k] ) ) == 0 ) {
+				char name [128];
+				UplinkStrncpy ( name, b->name, sizeof ( name ) );
+				EclRemoveButton ( name );
+				break;
+			}
+	}
+}
+
 void LinksScreenInterface::Create ( ComputerScreen *newcs )
 {
 
@@ -716,6 +736,8 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 	cs = newcs;
 
 	if ( !IsVisible () ) {
+
+		RiRemoveLinkRows ();		// ReImagined: rows left behind by an earlier screen would keep their old places
 
 		// Draw the screen titles
 
@@ -888,30 +910,7 @@ void LinksScreenInterface::Remove ()
 		EclRemoveButton ( "linksscreen_iptitle" );
 		EclRemoveButton ( "linksscreen_comptitle" );
 
-		for ( int i = 0; i < NumLinksOnScreen(); ++i ) {
-
-			char name [128];
-			UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %d", i );
-			EclRemoveButton ( name );
-
-			if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PLAYERLINKS ) {
-
-			    UplinkSnprintf ( name, sizeof ( name ), "linksscreen_deletelink %d", i );
-			    EclRemoveButton ( name );
-
-                char displaylink [128];
-                UplinkSnprintf ( displaylink, sizeof ( displaylink ), "linksscreen_showlink %d", i );
-                EclRemoveButton ( displaylink );
-
-            }
-            else {
-
-			    UplinkSnprintf ( name, sizeof ( name ), "linksscreen_addlink %d", i );
-			    EclRemoveButton ( name );
-
-            }
-
-		}
+		RiRemoveLinkRows ();		// ReImagined: all rows, not only as many as the list would build now
 
         if ( ScrollBox::GetScrollBox( "linksscreen_scroll" ) != NULL ) {
 		

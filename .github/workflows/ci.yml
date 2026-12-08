@@ -202,7 +202,7 @@ jobs:
       # suite, and they already run without ASan in the Linux job). Pushes to main and manual runs run all modes.
       - name: Smoke tests under ASan/UBSan (pull request subset)
         if: github.event_name == 'pull_request'
-        run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates missionsweep savefixtures endgame endgame_nameless coverup swbalance playtest zephyr startscreen disconnect
+        run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates missionsweep savefixtures endgame endgame_nameless coverup swbalance playtest zephyr startscreen gatewaylinks disconnect
 
       - name: Smoke tests under ASan/UBSan (all modes)
         if: github.event_name != 'pull_request'
