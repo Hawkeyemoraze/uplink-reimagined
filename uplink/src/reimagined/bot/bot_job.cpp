@@ -1,7 +1,7 @@
 // ReImagined: bot command "job" - plays a paid contract end to end (docs/reimagined/BOT.md, "Paid jobs").
 //
 //   job list              player missions the bot can play (steal or destroy one named file), with the target
-//   job take [steal]      take the best-paying playable contract from the Uplink BBS (rolls new ones if the board has none)
+//   job take [steal] [real]  take the best-paying playable contract (real: only targets Password_Breaker alone can open, no proxy / firewall) from the Uplink BBS (rolls new ones if the board has none)
 //   job do <n>            play player mission n: bounce route, connect, copy or delete the file, clear our logs,
 //                         disconnect, mail the employer, get paid
 //   job auto [count]      take + do, up to <count> contracts (default 1)
@@ -31,6 +31,8 @@
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/logbank.h"
+#include "world/computer/security.h"
+#include "world/computer/securitysystem.h"
 #include "world/company/company.h"
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
@@ -52,7 +54,7 @@ std::string F ( const char *fmt, ... )
     return buf;
 }
 
-bool Playable ( Mission *m, std::string *why = NULL )
+bool Playable ( Mission *m, std::string *why = NULL, bool real = false )
 {
     if ( !m ) return false;
     if ( m->TYPE != MISSION_STEALFILE && m->TYPE != MISSION_DESTROYFILE ) { if ( why ) *why = "type not played by the bot"; return false; }
@@ -60,6 +62,13 @@ bool Playable ( Mission *m, std::string *why = NULL )
     VLocation *vl = game->GetWorld ()->GetVLocation ( m->completionA );
     if ( !vl || !vl->GetComputer () ) { if ( why ) *why = "target computer missing"; return false; }
     Data *d = vl->GetComputer ()->databank.GetData ( m->completionB );
+    if ( real ) {      // real play has only Password_Breaker and Log_Deleter: a proxy or firewall needs a bypasser the bot does not buy
+        Security &sec = vl->GetComputer ()->security;
+        for ( int i = 0; i < sec.NumSystems (); ++i ) {
+            SecuritySystem *ss = sec.GetSystem ( i );
+            if ( ss && ss->enabled && ( ss->TYPE == SECURITY_TYPE_PROXY || ss->TYPE == SECURITY_TYPE_FIREWALL ) ) { if ( why ) *why = "needs a proxy or firewall bypasser"; return false; }
+        }
+    }
     if ( m->TYPE == MISSION_STEALFILE && d && d->encrypted > 0 &&
          !game->GetWorld ()->GetPlayer ()->gateway.databank.ContainsData ( (char *) "Decrypter" ) ) { if ( why ) *why = "encrypted file and no Decrypter"; return false; }
     return true;
@@ -81,7 +90,7 @@ std::string List ()
     return out.empty () ? "none\n" : out;
 }
 
-std::string Take ( bool stealOnly = false )
+std::string Take ( bool stealOnly = false, bool real = false )
 {
     CompanyUplink *cu = Bbs ();
     Player *p = game->GetWorld ()->GetPlayer ();
@@ -91,7 +100,7 @@ std::string Take ( bool stealOnly = false )
         for ( int i = 0; i < cu->missions.Size (); ++i ) {
             if ( !cu->missions.ValidIndex ( i ) ) continue;
             Mission *m = cu->missions.GetData ( i );
-            if ( Playable ( m ) && ( !stealOnly || m->TYPE == MISSION_STEALFILE ) && m->payment > pay ) { best = i; pay = m->payment; }
+            if ( Playable ( m, NULL, real ) && ( !stealOnly || m->TYPE == MISSION_STEALFILE ) && m->payment > pay ) { best = i; pay = m->payment; }
         }
         if ( best >= 0 ) {
             Mission *m = cu->missions.GetData ( best );
@@ -227,7 +236,7 @@ std::string BotJob ( const std::string &args )
     int n = rest.empty () ? -1 : atoi ( rest.c_str () );
     if ( sub == "list" ) return List ();
     if ( sub == "stats" ) return Stats ();
-    if ( sub == "take" ) return Take ( rest == "steal" );
+    if ( sub == "take" ) return Take ( rest.find ( "steal" ) != std::string::npos, rest.find ( "real" ) != std::string::npos );
     if ( sub == "do" ) return Do ( n, 3 );
     if ( sub == "auto" ) {
         std::string out;

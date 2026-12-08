@@ -178,7 +178,7 @@ std::string Start ()
     int idx = -1;
     if ( S.adopt && p->missions.Size () > 0 ) { idx = p->missions.Size () - 1; S.adopt = 0; }   // the time trial took it already
     else {
-        t = X ( "job take" );
+        t = X ( "job take real" );      // ReImagined: only targets the starting tools can open (a person at this rating picks those too)
         if ( t.compare ( 0, 5, "error" ) == 0 ) return t;
         idx = Field ( t, "index", -1 );
     }
@@ -295,7 +295,7 @@ std::string Step ()
             if ( S.phase == FILEWORK ) {
                 bool gone = row < 0, onGate = p->gateway.databank.GetData ( (char *) S.cur.file.c_str () ) != NULL;
                 std::string tool = FindPrefix ( S.cur.type == MISSION_STEALFILE ? "filecopier_title " : "filedeleter_title " );
-                if ( ( S.cur.type == MISSION_DESTROYFILE && gone ) || ( S.cur.type == MISSION_STEALFILE && onGate && tool.empty () ) ) { S.cur.fileSec = GameSec (); S.phase = TOADMIN; S.toolStage = 0; return std::string ( head ) + "file done\n"; }
+                if ( ( S.cur.type == MISSION_DESTROYFILE && gone ) || ( S.cur.type == MISSION_STEALFILE && onGate ) ) { /* ReImagined: File_Copier stays open after a finished copy; the file on the gateway is the proof */ S.cur.fileSec = GameSec (); S.phase = TOADMIN; S.toolStage = 0; return std::string ( head ) + "file done\n"; }
                 if ( S.toolStage == 1 ) {                            // the tool follows the mouse: click the file's row to start it
                     // ReImagined: the list may have moved since the row was picked: bring the row back into view first
                     if ( row - offset < 0 ) { X ( "click scrollup fileserverscreen_scroll" ); return std::string ( head ) + "scrolling up to the file\n"; }
