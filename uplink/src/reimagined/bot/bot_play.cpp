@@ -354,7 +354,16 @@ std::string Step ()
         }
         std::string tool = FindPrefix ( "logdeleter_title " );
         if ( S.toolStage == 1 && !S.pendingLog.empty () ) { X ( "click " + S.pendingLog ); S.toolStage = 2; return std::string ( head ) + "aimed Log_Deleter\n"; }
-        if ( !tool.empty () ) return std::string ( head ) + "Log_Deleter working\n";
+        if ( !tool.empty () ) {
+            // ReImagined: a finished Log_Deleter stays open on "Finished" (like File_Copier). Waiting for it to go away stuck the
+            // bot in the log phase until the 60 s watchdog failed the job: close it and go on with the next log.
+            std::string prog = FindPrefix ( "logdeleter_progress " );
+            if ( !prog.empty () && Caption ( prog.c_str () ) == UT ( "taskmgr.logdeleter.finished", "Finished" ) ) {
+                std::string c = FindPrefix ( "logdeleter_close " );
+                if ( !c.empty () ) { X ( "click " + c ); S.toolStage = 0; return std::string ( head ) + "closed the finished Log_Deleter\n"; }
+            }
+            return std::string ( head ) + "Log_Deleter working\n";
+        }
         if ( FindPrefix ( "logscreen_log " ).empty () ) {
             Trace ( "LOGSCREEN no log rows, buttons: " + X ( "list" ) );
             if ( ++S.logWait > 8 ) { S.cur.logSec = GameSec (); S.phase = LEAVE; return std::string ( head ) + "no logs screen; leaving\n"; }
