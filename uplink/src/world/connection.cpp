@@ -378,9 +378,11 @@ void Connection::Disconnect ()
 
         // Change admin passwords if trace is more than 50% complete
 
+        // ReImagined: only when a trace actually ran. With no trace, a short connection (e.g. gateway -> target)
+        // gave rumbledindex 0 and revoked the login on a plain connect/disconnect.
         int rumbledindex = traceprogress - (GetSize () - 1) / 2;
 
-        if ( rumbledindex >= 0 ) {
+        if ( traceinprogress && traceprogress > 0 && rumbledindex >= 0 ) {
 
             for ( int i = rumbledindex; i >= 0; --i ) {
 
