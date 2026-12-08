@@ -360,6 +360,18 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # ReImagined: symbols for a crash dump of the verify run (game-CRASH.DMP in verify-play-windows): the exe and its pdb of this build
+      - name: Upload verify-build symbols
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, '[verify-build]')) }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: verify-symbols-windows
+          path: |
+            build/windows-x64/bin/RelWithDebInfo/uplink.exe
+            build/windows-x64/bin/RelWithDebInfo/uplink.pdb
+          retention-days: 3
+          if-no-files-found: ignore
+
       - name: Upload playtest-all report
         if: always()
         uses: actions/upload-artifact@v5
