@@ -1,6 +1,7 @@
 # ReImagined CI triage: smoke mode (or log pattern) -> path prefixes that own it. Tab-free, "pattern|prefixes (space separated)|area".
 # Add a line when a new smoke mode ships (see docs/reimagined/DEVTOOLS.md).
 missiontemplates|uplink/src/reimagined/missions uplink/src/mission|missions (D2-c/B6)
+missionsweep|uplink/src/reimagined/missions uplink/src/world/generator uplink/src/world/company|mission sweep (every kind finishable)
 missions|uplink/src/reimagined/missions uplink/src/mission|missions
 economy|uplink/src/reimagined/economy|economy (Batch 4)
 worldecon|uplink/src/reimagined/economy uplink/src/reimagined/market|living economy / stock market

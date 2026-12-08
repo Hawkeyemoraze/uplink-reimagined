@@ -335,8 +335,16 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
     //
     // Make sure there is enough space on the new computer to store the mission files
 
-    if ( totalsize > ourcomp->databank.GetSize() ) {
-        ourcomp->databank.SetSize( totalsize );
+    // ReImagined: the dump server is reused for every steal-all contract of this employer (GenerateEmptyFileServer returns the
+    // existing one), and the files of an earlier contract stay on it. Count what is already stored, or a second contract can be
+    // impossible to finish (found by the mission sweep: 'dump server has no room').
+    int usedsize = 0;
+    for ( int di = 0; di < ourcomp->databank.GetDataSize (); ++di ) {
+        Data *stored = ourcomp->databank.GetDataFile ( di );
+        if ( stored ) usedsize += stored->size;
+    }
+    if ( totalsize + usedsize > ourcomp->databank.GetSize() ) {
+        ourcomp->databank.SetSize( totalsize + usedsize );
     }
 
     //

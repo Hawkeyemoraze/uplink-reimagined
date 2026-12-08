@@ -69,8 +69,26 @@ can push a company into a crunch and watch what it stops posting.
 
 Automated tests: unit tests `ri_b6_tests` (conditions, parsing); smoke mode `missiontemplates`
 (`tools/ci/smoke-linux.sh build/linux/bin build/smoke missiontemplates`, `tools\playtest.bat -Modes missiontemplates`
-on Windows; also in the `standard` and `full` suites); `tools\bot\scenarios\missions.ps1 -Dir C:\temp\bot` drives
+on Windows; also in the `standard` and `full` suites);
+smoke mode `missionsweep` (below); `tools\bot\scenarios\missions.ps1 -Dir C:\temp\bot` drives
 a running, logged-in game with the bot only.
+
+## Mission sweep: can every contract be finished?
+
+Smoke mode `missionsweep` (`tools/ci/smoke-linux.sh build/linux/bin build/smoke missionsweep`; `RI_SWEEP_REPEAT=<n>`
+contracts per kind, default 3; `tools/ci/seed-sweep.sh --random --count 20 missionsweep` for many worlds). For every kind
+the game posts (vanilla steal / destroy single and all, change record academic / social / criminal / generic, find
+financial, change account, remove computer, remove user, frame user, investigation, the five B8 DNS kinds) and both
+chains it generates contracts, accepts them, checks the employer refuses the mail before the work, does the work in the
+world the way the screens do (copy / delete the file, change the record, transfer the money, shut the machine down,
+convict the person, edit the DNS record), mails the employer and requires the mission check to accept it and the
+payment to arrive. Chains must hand over every later stage. The table `missionsweep.txt` lists, per contract, what
+protects the target and the file size. It does **not** play the cracking tools, game time or the trace: that is the
+bot's real play (`BOT.md`, steal and destroy of one file behind a plain login), `tools\bot\extra\missionplay.ps1` on Windows.
+`traceuser` contracts are never posted on the board (they come from consequences), so the investigation kind stands in.
+Found by it: a chain's second stage was silently lost when the target had an industry theme (the fingerprint was taken
+before the flavour text rewrote the description); a steal-all dump server reused for the employer's next contract could be
+too small for the new files.
 
 ## Lifetime counters
 

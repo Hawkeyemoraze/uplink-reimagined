@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 # World-dependent modes: they generate a world and walk missions, story, generators and saves.
-[ ${#MODES[@]} -eq 0 ] && MODES=(saveload missions story b3 puzzles features pentest coverup missiontemplates tutorial)
+[ ${#MODES[@]} -eq 0 ] && MODES=(saveload missions story b3 puzzles features pentest coverup missiontemplates missionsweep tutorial)
 
 if [ -z "$SEEDS" ]; then
     if [ $HOW = daily ]; then base=$(( $(date -u +%Y%m%d) % 100000 * 10 )); else base=$(( (RANDOM << 15 | RANDOM) % 900000 + 1000 )); fi

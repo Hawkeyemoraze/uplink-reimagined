@@ -356,6 +356,11 @@ Mission *RiMissionStartChain ( const RiMissionChainDef &def, Company *employer, 
     if ( def.hoursPerStage > 0 ) { t.hours = def.hoursPerStage; t.flags |= RI_OFFER_TIMED; }
     Fingerprint ( t );
     Notify ( RI_MISSION_POSTED, m, &t, &c, m->payment );
+    // ReImagined: observers may rewrite the description (the industry flavour text does) while the contract is announced.
+    // Take the fingerprint again, as RiMissionTrack does, or the first update drops the tracking and silently kills the chain
+    // (the second stage never arrives). Only worlds whose target has an industry theme were hit.
+    Tracked *after = FindTracked ( m );
+    if ( after ) Fingerprint ( *after );
     return m;
 }
 
