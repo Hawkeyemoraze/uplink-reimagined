@@ -12,7 +12,7 @@
 param(
     [string]   $BinDir = "build\windows-x64\bin\RelWithDebInfo",
     [string]   $OutDir = "build\smoke",
-    [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "missionsweep", "story", "opening", "economy", "ransom", "coverup", "botplay", "timetrial", "rivalsui", "startscreen", "disconnect", "savefixtures", "uitour", "uiinteract"),   # features covers the A5 notepad, ui the window/pointer handlers
+    [string[]] $Modes  = @("menu", "saveload", "features", "ui", "missions", "missionsweep", "story", "opening", "economy", "ransom", "coverup", "botplay", "timetrial", "rivalsui", "startscreen", "gatewaylinks", "disconnect", "savefixtures", "uitour", "uiinteract"),   # features covers the A5 notepad, ui the window/pointer handlers
     [int]      $TimeoutSec = 180,
     [string]   $Renderer = "",
     # ReImagined: "WxH" runs the game with that logical screen size at UI scale 100% (e.g. 1920x1080), so the UI modes

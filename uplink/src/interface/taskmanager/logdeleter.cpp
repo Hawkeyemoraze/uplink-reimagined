@@ -46,6 +46,7 @@ LogDeleter::LogDeleter () : UplinkTask ()
 	status = LOGDELETER_OFF;
 	numticksrequired = 0;
 	progress = 0;
+	finishedticks = 0;			// ReImagined
 
 }
 
@@ -295,6 +296,12 @@ void LogDeleter::Tick ( int n )
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "logdeleter_progress %d", pid );
 
 		for ( int tick = 0; tick < n; ++tick ) {
+
+			// ReImagined: "Finished" is shown for a moment, then the bar says it is ready for the next log
+			if ( finishedticks > 0 && ++finishedticks > 40 ) {
+				finishedticks = 0;
+				if ( status == LOGDELETER_OFF && !source ) EclRegisterCaptionChange ( sprogress, UT("taskmgr.logdeleter.select_target_log", "Select target log") );
+			}
 
 			if ( status == LOGDELETER_OFF ) {
 
@@ -567,6 +574,7 @@ void LogDeleter::Tick ( int n )
 				numticksrequired = 0;
 				progress = 0;
 				EclRegisterCaptionChange ( sprogress, UT("taskmgr.logdeleter.finished", "Finished") );		// ReImagined (D1-bulk)
+				finishedticks = 1;		// ReImagined
 				status = LOGDELETER_OFF;		
 
 				LogDeleter_ReSetTargetProgram ( pid );

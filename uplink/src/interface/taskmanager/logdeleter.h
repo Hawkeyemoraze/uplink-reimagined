@@ -31,6 +31,7 @@ protected:
 	int status;						// 0 = off, 1 = in progress, 2 = fnished
 	int numticksrequired;
 	int progress;					// 0.0 - numticksrequired
+	int finishedticks;				// ReImagined: ticks since "Finished" was shown (0 = not showing it)
 	
 protected:
 

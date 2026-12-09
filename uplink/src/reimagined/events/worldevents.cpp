@@ -569,6 +569,20 @@ static void PhantomUpdate ( long long day )
 // An account in a dead man's name is still trading. His lawyer wants a
 // witness: own some of what he owned and see what he knew.
 
+// ReImagined: the lawyer only writes to someone who already owns shares.
+static bool PlayerOwnsShares ()
+{
+    if ( !PlayerExists () ) return false;
+    Player *player = game->GetWorld ()->GetPlayer ();
+    RiMarket &market = RiMarketGet ();
+    bool any = false;
+    for ( int i = 0; i < market.NumCompanies () && !any; ++i ) {
+        const RiMktCompany *c = market.GetCompany ( i );
+        if ( c && player->NumSharesOwned ( (char *) c->name.c_str () ) > 0 ) any = true;
+    }
+    return any;
+}
+
 static void DeadManUpdate ( long long day )
 {
     RiMarket &market = RiMarketGet ();
@@ -577,7 +591,7 @@ static void DeadManUpdate ( long long day )
 
         case 0:
         {
-            if ( day - g_state.firstDay < 12 || Roll ( 6 ) != 0 ) return;
+            if ( day - g_state.firstDay < 12 || !PlayerOwnsShares () || Roll ( 6 ) != 0 ) return;
             const RiMktCompany *c = RandomCompany ( RI_LIFE_STABLE );
             Person *person = WorldGenerator::GetRandomPerson ();
             if ( !c || !person ) return;
@@ -885,7 +899,23 @@ bool RiWorldEventsSelfTest ( std::string &report )
     if ( ok && g_state.blackmailDay != 0 ) EFAIL ( "the blackmail never resolved" );
     if ( ok && g_state.phantomStage != 2 ) EFAIL ( "Phantom Trader is at stage %d after 60 days, expected 2", g_state.phantomStage );
     if ( ok && g_state.numbersStage < 3 ) EFAIL ( "Numbers Station sent %d broadcasts in 60 days", g_state.numbersStage );
-    if ( ok && g_state.deadStage < 1 ) EFAIL ( "Dead Man's Portfolio never started" );
+    if ( ok && g_state.deadStage != 0 ) EFAIL ( "Dead Man's Portfolio started although the player owns no shares" );
+    if ( ok ) {                                         // buy in, and it can start
+        const RiMktCompany *any = RandomCompany ( RI_LIFE_STABLE );
+        if ( any ) {
+            int before = player->GetBalance ();
+            player->ChangeBalance ( 1000000, "Self test" );
+            player->TradeShares ( (char *) any->name.c_str (), 1 );
+            player->ChangeBalance ( before - player->GetBalance (), "Self test" );
+        }
+        for ( int d = 0; ok && any && d < 120 && g_state.deadStage < 1; ++d ) {
+            game->GetWorld ()->date.AdvanceDay ( 1 );
+            RiMarketTick ();
+            RiWorldEventsDaily ();
+        }
+        if ( ok && any && g_state.deadStage < 1 ) EFAIL ( "Dead Man's Portfolio never started for a shareholder" );
+        if ( any ) player->TradeShares ( (char *) any->name.c_str (), -1 );
+    }
 
     // Bring the ledger home: the mystery is solved and pays.
     if ( ok ) {
