@@ -17,6 +17,7 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/computer/logbank.h"
+#include "world/computer/securitysystem.h"    // ReImagined: SecuritySystem::Enable
 #include "world/computer/lanmonitor.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
 
@@ -403,6 +404,15 @@ void Connection::Disconnect ()
                 }
 
             }
+
+        }
+        else {
+
+            // ReImagined: the old code re-enabled the target's security here as a side effect of changing its
+            // codes. Keep that, without touching the login, so disabled monitors don't stay off after you leave.
+            if ( game->GetWorld ()->GetPlayer ()->HasAccount ( comp->ip ) != -1 )
+            for ( int s = 0; s < comp->security.NumSystems (); ++s )
+                if ( comp->security.GetSystem (s) ) comp->security.GetSystem (s)->Enable ();
 
         }
 
